@@ -42,6 +42,44 @@
       #view-smart-hub > div, #hub-actions-container > *, #hub-quick-grid > * { animation: none !important; }
     }
 
+    /* Premium hub theme: black + gold (only when card's Premium Page is ON) */
+    #view-smart-hub.hub-premium { --hub-accent: #d4af37; }
+    #view-smart-hub.hub-premium > div {
+      background: #0f1115 !important;
+      border-color: rgba(212,175,55,.35) !important;
+      border-color: color-mix(in srgb, var(--hub-accent) 35%, transparent) !important;
+    }
+    #view-smart-hub.hub-premium #hub-business-title { font-family: 'Playfair Display', serif; font-size: 21px; letter-spacing: .2px; }
+    #view-smart-hub.hub-premium #hub-cover.hub-cover-default {
+      height: 72px;
+      background-image: linear-gradient(135deg, rgba(212,175,55,.28), #0f1115 70%);
+      background-image: linear-gradient(135deg, color-mix(in srgb, var(--hub-accent) 28%, #0f1115), #0f1115 70%);
+      border-bottom: 1px solid var(--hub-accent);
+    }
+    #view-smart-hub.hub-premium #hub-default-icon {
+      width: 64px; height: 64px; border-radius: 9999px;
+      background: #0f1115 !important; border: 2px solid var(--hub-accent);
+      color: var(--hub-accent); font-size: 20px; font-weight: 600; box-shadow: none !important;
+    }
+    #view-smart-hub.hub-premium #hub-logo { border-radius: 9999px; border-color: var(--hub-accent); }
+    #view-smart-hub.hub-premium #hub-rating {
+      color: var(--hub-accent);
+      border-color: rgba(212,175,55,.4);
+      border-color: color-mix(in srgb, var(--hub-accent) 40%, transparent);
+    }
+    #view-smart-hub.hub-premium #hub-offer { border-color: var(--hub-accent); color: #f4f1ea; }
+    #view-smart-hub.hub-premium #hub-btn-google { background: var(--hub-accent) !important; box-shadow: none !important; color: var(--hub-on, #111) !important; }
+    #view-smart-hub.hub-premium #hub-btn-google .text-blue-100, #view-smart-hub.hub-premium #hub-btn-google .text-blue-200 { color: var(--hub-on, #111) !important; opacity: .75; }
+    #view-smart-hub.hub-premium #hub-btn-insta, #view-smart-hub.hub-premium #hub-btn-whatsapp, #view-smart-hub.hub-premium #hub-btn-save-contact {
+      background: #181b21 !important; border: 0.5px solid #2a2e36 !important; box-shadow: none !important;
+    }
+    #view-smart-hub.hub-premium #hub-btn-insta .text-pink-100, #view-smart-hub.hub-premium #hub-btn-insta .text-pink-200,
+    #view-smart-hub.hub-premium #hub-btn-whatsapp .text-emerald-100, #view-smart-hub.hub-premium #hub-btn-whatsapp .text-emerald-200 { color: #9a968c !important; }
+    #view-smart-hub.hub-premium #hub-btn-insta > div > div:first-child, #view-smart-hub.hub-premium #hub-btn-whatsapp > div > div:first-child, #view-smart-hub.hub-premium #hub-btn-save-contact > div > div:first-child {
+      background: rgba(212,175,55,.15) !important; color: var(--hub-accent) !important;
+    }
+    #view-smart-hub.hub-premium #hub-quick-grid svg { color: var(--hub-accent) !important; }
+
     /* Print sheet formatting - iPad/Safari 100% Guaranteed Zero-Cut 2 Cards Per A4 Page */
     @media print {
       @page {
@@ -927,6 +965,17 @@
           <input type="checkbox" id="edit-input-ai" class="w-4 h-4 accent-indigo-500 rounded cursor-pointer">
         </div>
 
+        <div id="edit-group-premium" class="p-3 bg-amber-950/30 border border-amber-500/30 rounded-xl flex items-center justify-between">
+          <div>
+            <div class="text-xs font-bold text-white flex items-center gap-1.5">
+              <i data-lucide="crown" class="w-3.5 h-3.5 text-amber-400"></i>
+              <span>Premium Page (Black + Gold)</span>
+            </div>
+            <div class="text-[10px] text-slate-400">ON: premium hub page. OFF: seedha purana tarika</div>
+          </div>
+          <input type="checkbox" id="edit-input-premium" class="w-4 h-4 accent-amber-500 rounded cursor-pointer">
+        </div>
+
         <div id="edit-group-bizname">
           <label class="block text-[11px] font-bold text-slate-400 uppercase">Business Name</label>
           <input type="text" id="edit-input-name" placeholder="Business Name" class="w-full mt-1 bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-indigo-500 font-sans">
@@ -1278,6 +1327,15 @@
       }).catch(err => alert("Toggle failed: " + err.message));
     }
 
+    function togglePremium(cardId, currentStatus) {
+      const nextStatus = !currentStatus;
+      db.collection(COLLECTION_NAME).doc(cardId).update({
+        premiumPage: nextStatus
+      }).then(() => {
+        showToast(nextStatus ? `${cardId}: Premium Page ON` : `${cardId}: Premium Page OFF`);
+      }).catch(err => alert("Toggle failed: " + err.message));
+    }
+
     // ==========================================
     // SECRET TRIPLE TAP DETECTOR (FOR MERCHANT EDIT)
     // ==========================================
@@ -1382,9 +1440,9 @@
             const hasInsta = card.insta && card.insta.trim() !== "";
             const hasWp = card.whatsapp && card.whatsapp.trim() !== "";
 
-            const hasExtras = EXTRA_FIELDS.some(f => card[f.key] !== undefined && card[f.key] !== null && String(card[f.key]).trim() !== "");
+            const premiumOn = card.premiumPage !== false;
 
-            if (!isHubCard && !isAiPro && !hasInsta && !hasWp && !hasExtras) {
+            if (!isHubCard && !premiumOn && !isAiPro && !hasInsta && !hasWp) {
               window.location.replace(card.url);
               return;
             }
@@ -1761,7 +1819,9 @@
         btnSaveContact.classList.add('hidden');
       }
 
-      applyHubExtras(card);
+      const premiumOn = card.premiumPage !== false;
+      document.getElementById('view-smart-hub').classList.toggle('hub-premium', premiumOn);
+      if (premiumOn) applyHubExtras(card);
       lucide.createIcons();
     }
 
@@ -1973,11 +2033,19 @@
       const logoEl = $('hub-logo');
       const iconEl = $('hub-default-icon');
 
+      coverEl.classList.remove('hidden');
       if (cover) {
         coverEl.style.backgroundImage = `url("${cover.replace(/"/g, '%22')}")`;
-        coverEl.classList.remove('hidden');
+        coverEl.classList.remove('hub-cover-default');
       } else {
-        coverEl.classList.add('hidden');
+        coverEl.style.backgroundImage = '';
+        coverEl.classList.add('hub-cover-default');
+      }
+
+      if (card.title && card.title !== card.id) {
+        const initials = String(card.title).trim().split(/\s+/).filter(Boolean).slice(0, 2)
+          .map(w => Array.from(w)[0]).join('').toUpperCase();
+        if (initials) iconEl.textContent = initials;
       }
 
       if (logo) {
@@ -1989,7 +2057,7 @@
         logoEl.classList.add('hidden');
         iconEl.classList.remove('hidden');
       }
-      [logoEl, iconEl].forEach(el => ['-mt-10', 'relative', 'z-10'].forEach(c => el.classList.toggle(c, Boolean(cover))));
+      [logoEl, iconEl].forEach(el => ['-mt-9', 'relative', 'z-10'].forEach(c => el.classList.add(c)));
 
       const tagEl = $('hub-tagline');
       if (has(card.tagline)) { tagEl.textContent = String(card.tagline); tagEl.classList.remove('hidden'); }
@@ -2037,19 +2105,15 @@
       $('hub-quick-grid').classList.toggle('hidden', !anyTile);
 
       const color = /^#[0-9a-fA-F]{6}$/.test(String(card.brandColor || '')) ? card.brandColor : '';
-      const googleBtn = $('hub-btn-google');
+      const hubRoot = $('view-smart-hub');
       if (color) {
-        googleBtn.style.background = color;
-        googleBtn.style.boxShadow = `0 10px 24px ${color}33`;
-        ratingEl.style.color = color;
-        ratingEl.style.borderColor = color + '66';
-        offerEl.style.borderColor = color + '99';
+        const r = parseInt(color.slice(1, 3), 16), g = parseInt(color.slice(3, 5), 16), bl = parseInt(color.slice(5, 7), 16);
+        const lum = (0.299 * r + 0.587 * g + 0.114 * bl) / 255;
+        hubRoot.style.setProperty('--hub-accent', color);
+        hubRoot.style.setProperty('--hub-on', lum > 0.6 ? '#111111' : '#ffffff');
       } else {
-        googleBtn.style.background = '';
-        googleBtn.style.boxShadow = '';
-        ratingEl.style.color = '';
-        ratingEl.style.borderColor = '';
-        offerEl.style.borderColor = '';
+        hubRoot.style.removeProperty('--hub-accent');
+        hubRoot.style.removeProperty('--hub-on');
       }
     }
 
@@ -2159,6 +2223,17 @@
             <span>BASIC (OFF)</span>
            </button>`;
 
+      const isPremium = tag.premiumPage !== false;
+      const premiumButtonHtml = isPremium
+        ? `<button onclick="togglePremium('${tag.id}', true)" title="Click to turn OFF Premium Page" class="mt-1 px-2.5 py-1 rounded-lg text-[10px] font-bold bg-amber-500/15 text-amber-300 border border-amber-500/40 hover:bg-amber-500/25 transition flex items-center gap-1.5">
+            <span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
+            <span>PREMIUM PAGE (ON)</span>
+           </button>`
+        : `<button onclick="togglePremium('${tag.id}', false)" title="Click to turn ON Premium Page" class="mt-1 px-2.5 py-1 rounded-lg text-[10px] font-bold bg-slate-800 text-slate-400 border border-slate-700 hover:border-slate-500 hover:text-white transition flex items-center gap-1.5">
+            <span class="w-1.5 h-1.5 rounded-full bg-slate-500"></span>
+            <span>PREMIUM PAGE (OFF)</span>
+           </button>`;
+
       const welcomeBtnHtml = isLinked
         ? `<button onclick="sendClientWhatsApp('${tag.id}', 'welcome')" title="${hasWp ? 'Send 1-Click Welcome WhatsApp' : 'Add WhatsApp number first'}" class="px-2 py-1 rounded-lg text-[10px] font-sans font-bold inline-flex items-center gap-1 transition ${tag.welcomeSent ? 'bg-slate-800 text-emerald-400 border border-emerald-500/30' : 'bg-emerald-600 hover:bg-emerald-500 text-white'}">
             <i data-lucide="message-circle" class="w-3 h-3"></i>
@@ -2184,7 +2259,7 @@
           <div class="font-bold text-white truncate">${tag.title && tag.title !== tag.id ? tag.title : 'Not Linked'}</div>
           <div class="text-[10px] text-slate-400 truncate">${tag.category || 'Auto-detect'}</div>
         </td>
-        <td class="py-3 px-4">${aiButtonHtml}</td>
+        <td class="py-3 px-4">${aiButtonHtml}${premiumButtonHtml}</td>
         <td class="py-3 px-4 font-mono text-emerald-400 font-bold bg-slate-950/40 rounded">${tag.pin}</td>
         <td class="py-3 px-4 text-center font-bold text-slate-200">${tag.taps || 0}</td>
         <td class="py-3 px-4 text-right space-x-1.5 whitespace-nowrap">
@@ -2700,6 +2775,8 @@
       document.getElementById('edit-input-pin').value = card.pin;
 
       document.getElementById('edit-group-ai').style.display = (isMenu || isSaf) ? 'none' : 'flex';
+      document.getElementById('edit-group-premium').style.display = (isMenu || isSaf) ? 'none' : 'flex';
+      document.getElementById('edit-input-premium').checked = card.premiumPage !== false;
       document.getElementById('edit-group-bizname').style.display = isMenu ? 'none' : 'block';
       document.getElementById('edit-group-category').style.display = (isMenu || isSaf) ? 'none' : 'block';
       document.getElementById('edit-group-insta').style.display = (isMenu || isSaf) ? 'none' : 'block';
@@ -2733,6 +2810,7 @@
 
       db.collection(COLLECTION_NAME).doc(currentEditingId).update({
         aiEnabled: document.getElementById('edit-input-ai').checked,
+        premiumPage: document.getElementById('edit-input-premium').checked,
         title: document.getElementById('edit-input-name').value.trim() || currentEditingId,
         category: document.getElementById('edit-input-category').value,
         url: document.getElementById('edit-input-url').value.trim(),
