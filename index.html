@@ -3,13 +3,12 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="robots" content="noindex, nofollow">
-  <title>TapSpot</title>
+  <title>TapSpot Studio | Dynamic NFC & Smart Standee Ecosystem</title>
 
-  <!-- Tailwind CSS CDN (production me build karke use karna better hai) -->
+  <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Lucide Icons (version pinned) -->
-  <script src="https://unpkg.com/lucide@0.469.0/dist/umd/lucide.min.js"></script>
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
   <!-- QR Code Generator CDN -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 
@@ -17,17 +16,38 @@
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-functions-compat.js"></script>
 
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Playfair+Display:ital,wght@0,600;0,800;1,600&display=swap');
 
-    body { font-family: 'Inter', sans-serif; }
-    .font-serif-menu { font-family: 'Playfair Display', serif; }
+    body {
+      font-family: 'Inter', sans-serif;
+    }
+    .font-serif-menu {
+      font-family: 'Playfair Display', serif;
+    }
 
-    /* Print sheet formatting - 2 big cards per A4, SafeTag small cards flow */
+    /* Premium hub: soft fade-in (all optional visuals) */
+    @keyframes hubIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to   { opacity: 1; transform: none; }
+    }
+    #view-smart-hub > div { animation: hubIn .45s ease both; }
+    #hub-actions-container > *, #hub-quick-grid > * { animation: hubIn .5s ease both; }
+    #hub-actions-container > *:nth-child(2), #hub-quick-grid > *:nth-child(1) { animation-delay: .06s; }
+    #hub-actions-container > *:nth-child(3), #hub-quick-grid > *:nth-child(2) { animation-delay: .12s; }
+    #hub-actions-container > *:nth-child(4), #hub-quick-grid > *:nth-child(3) { animation-delay: .18s; }
+    #hub-actions-container > *:nth-child(5), #hub-quick-grid > *:nth-child(4) { animation-delay: .24s; }
+    @media (prefers-reduced-motion: reduce) {
+      #view-smart-hub > div, #hub-actions-container > *, #hub-quick-grid > * { animation: none !important; }
+    }
+
+    /* Print sheet formatting - iPad/Safari 100% Guaranteed Zero-Cut 2 Cards Per A4 Page */
     @media print {
-      @page { size: A4 portrait; margin: 5mm; }
+      @page {
+        size: A4 portrait;
+        margin: 5mm;
+      }
       html, body {
         background: #ffffff !important;
         color: #000000 !important;
@@ -35,31 +55,34 @@
         padding: 0 !important;
         width: 100% !important;
       }
-      .no-print, header, nav, #admin-controls, .toast, #modal-edit, #admin-auth-modal, #modal-merchant-pin,
-      #tab-tags, #tab-hub-tags, #tab-menu-tags, #tab-saf-tags, #domain-warning {
+      .no-print, header, nav, #admin-controls, .toast, #modal-edit, #admin-auth-modal, #modal-merchant-pin, #tab-tags, #tab-hub-tags, #tab-menu-tags, #tab-saf-tags {
         display: none !important;
       }
-      body:not(.printing-qr-studio) #tab-qr-studio { display: none !important; }
+      body:not(.printing-qr-studio) #tab-qr-studio {
+        display: none !important;
+      }
       body:not(.printing-qr-studio) #tab-batch, body:not(.printing-qr-studio) #print-area {
         display: block !important;
         width: 100% !important;
         margin: 0 !important;
         padding: 0 !important;
       }
-      body.printing-qr-studio #tab-batch { display: none !important; }
+      body.printing-qr-studio #tab-batch {
+        display: none !important;
+      }
       body.printing-qr-studio #tab-qr-studio, body.printing-qr-studio #qr-studio-print-area {
         display: block !important;
         width: 100% !important;
         margin: 0 !important;
         padding: 0 !important;
       }
-
+      
       #standees-grid, #qr-studio-grid {
         display: block !important;
         width: 100% !important;
         text-align: center !important;
       }
-
+      
       .standee-card, .hub-card, .menu-card, .custom-qr-card {
         display: flex !important;
         width: 4.1in !important;
@@ -75,23 +98,10 @@
         print-color-adjust: exact !important;
       }
 
+      /* Force clean page break after every 2nd card */
       .standee-card:nth-child(2n), .hub-card:nth-child(2n), .menu-card:nth-child(2n), .custom-qr-card:nth-child(2n) {
         page-break-after: always !important;
         break-after: page !important;
-      }
-
-      /* SafeTag small cards: flow side by side, never split */
-      .saf-card {
-        display: inline-flex !important;
-        width: 2.6in !important;
-        height: 2.6in !important;
-        margin: 6px !important;
-        vertical-align: top !important;
-        page-break-inside: avoid !important;
-        break-inside: avoid !important;
-        box-shadow: none !important;
-        -webkit-print-color-adjust: exact !important;
-        print-color-adjust: exact !important;
       }
     }
   </style>
@@ -99,54 +109,25 @@
 <body class="bg-slate-950 text-slate-100 min-h-screen antialiased flex flex-col">
 
   <!-- ========================================== -->
-  <!-- LOADER -->
-  <!-- ========================================== -->
-  <div id="view-loading" class="min-h-screen flex items-center justify-center bg-slate-950">
-    <div class="flex flex-col items-center gap-3 text-slate-400">
-      <div class="w-10 h-10 rounded-full border-4 border-slate-800 border-t-indigo-500 animate-spin"></div>
-      <span class="text-xs font-semibold tracking-wider uppercase">Loading...</span>
-    </div>
-  </div>
-
-  <!-- ========================================== -->
-  <!-- LANDING (base URL par normal visitors) -->
-  <!-- ========================================== -->
-  <div id="view-landing" class="hidden min-h-screen flex items-center justify-center p-4 bg-slate-950">
-    <div class="max-w-sm w-full bg-slate-900 border border-slate-800 rounded-3xl p-8 shadow-2xl text-center">
-      <div class="w-14 h-14 mx-auto rounded-2xl bg-gradient-to-tr from-indigo-600 to-violet-600 flex items-center justify-center text-white mb-4 shadow-lg shadow-indigo-600/30">
-        <i data-lucide="nfc" class="w-7 h-7"></i>
-      </div>
-      <h1 class="text-xl font-black text-white">TapSpot</h1>
-      <p class="text-xs text-slate-400 mt-2">Smart NFC Review Standees, Connect Hub cards, Digital Menu tiles & SafeTag for your business.</p>
-      <a href="https://wa.me/917665219980?text=Hello%20Yash%2C%20mujhe%20TapSpot%20NFC%20Card%20ke%20baare%20me%20jaanna%20hai!" target="_blank" rel="noopener noreferrer"
-         class="mt-6 w-full py-3 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-bold transition flex items-center justify-center gap-2">
-        <i data-lucide="message-circle" class="w-4 h-4"></i>
-        <span>Order / Enquire on WhatsApp</span>
-      </a>
-      <a href="?admin=1" class="inline-block mt-6 text-[11px] text-slate-600 hover:text-slate-400 transition">Admin</a>
-    </div>
-  </div>
-
-  <!-- ========================================== -->
-  <!-- 0. ADMIN LOGIN MODAL -->
+  <!-- 0. ADMIN MASTER PIN LOCK MODAL -->
   <!-- ========================================== -->
   <div id="admin-auth-modal" class="hidden fixed inset-0 bg-slate-950/95 backdrop-blur-md z-50 flex items-center justify-center p-4">
     <div class="max-w-sm w-full bg-slate-900 border border-slate-800 rounded-3xl p-6 sm:p-8 text-center shadow-2xl">
       <div class="w-14 h-14 mx-auto rounded-2xl bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center text-indigo-400 mb-4">
-        <i data-lucide="shield-check" class="w-7 h-7"></i>
+        <i data-lucide="shield-lock" class="w-7 h-7"></i>
       </div>
       <h2 class="text-lg font-black text-white">TapSpot Admin Access</h2>
       <p class="text-xs text-slate-400 mt-1 mb-5">Master administrator panel to manage NFC batches and live routing.</p>
-
+      
       <form onsubmit="handleAdminLogin(event)" class="space-y-3 text-left">
         <div>
-          <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">Admin Email</label>
-          <input type="email" id="input-admin-email" placeholder="admin@tapspot.in" required autocomplete="username"
+          <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Admin Email</label>
+          <input type="email" id="input-admin-email" placeholder="admin@tapspot.in" required autofocus
             class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-indigo-500">
         </div>
         <div>
-          <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">Password</label>
-          <input type="password" id="input-admin-password" placeholder="••••••••" required autocomplete="current-password"
+          <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Password</label>
+          <input type="password" id="input-admin-password" placeholder="••••••••" required
             class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-indigo-500">
         </div>
         <button type="submit" id="btn-admin-login" class="w-full py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-xs font-bold transition flex items-center justify-center gap-2 mt-2">
@@ -159,37 +140,48 @@
   </div>
 
   <!-- ========================================== -->
-  <!-- 1. CUSTOMER SMART ACTION HUB -->
+  <!-- 1. CUSTOMER SMART ACTION HUB (BASIC + SMART REVIEWS) -->
   <!-- ========================================== -->
   <div id="view-smart-hub" class="hidden min-h-screen flex items-center justify-center p-4 bg-slate-950">
     <div class="max-w-sm w-full bg-slate-900 border border-slate-800 rounded-3xl p-6 shadow-2xl text-center relative select-none">
 
+      <!-- OPTIONAL COVER PHOTO -->
+      <div id="hub-cover" class="hidden -mx-6 -mt-6 mb-3 h-28 rounded-t-3xl bg-slate-800 bg-cover bg-center"></div>
+      
       <!-- SECRET TRIPLE TAP ZONE (FOR OWNER EDIT) -->
       <div onclick="handleSecretTripleTap()" class="cursor-pointer group">
-        <div class="w-12 h-12 mx-auto rounded-2xl bg-gradient-to-tr from-indigo-600 to-violet-600 flex items-center justify-center text-white mb-2 shadow-lg shadow-indigo-600/30 transition-transform active:scale-95">
+        <img id="hub-logo" alt="" class="hidden w-16 h-16 mx-auto rounded-2xl object-cover bg-slate-900 border-2 border-slate-700 mb-2 shadow-lg">
+        <div id="hub-default-icon" class="w-12 h-12 mx-auto rounded-2xl bg-gradient-to-tr from-indigo-600 to-violet-600 flex items-center justify-center text-white mb-2 shadow-lg shadow-indigo-600/30 transition-transform active:scale-95">
           <i data-lucide="sparkles" class="w-6 h-6"></i>
         </div>
         <h2 id="hub-business-title" class="text-base font-black text-white transition group-active:text-indigo-400">Connect With Us</h2>
       </div>
 
-      <p id="hub-subtitle" class="text-xs text-slate-400 mt-0.5 mb-5">Choose an action below to connect instantly</p>
+      <p id="hub-tagline" class="hidden text-xs text-slate-400 mt-0.5"></p>
+      <div id="hub-rating" class="hidden inline-flex items-center gap-1.5 mt-2 px-3 py-1 rounded-full border border-amber-500/30 text-[11px] font-semibold text-amber-300"></div>
+      <div id="hub-offer" class="hidden mt-3 px-3 py-2 rounded-xl border border-dashed border-amber-400/60 bg-amber-500/5 text-xs font-semibold text-amber-100"></div>
 
-      <!-- REVIEW IDEAS WRAPPER (WHEN ENABLED IN ADMIN) -->
+      <p id="hub-subtitle" class="text-[11px] text-slate-400 mt-2 mb-5">Choose an action below to connect instantly</p>
+
+      <!-- SMART REVIEW SUGGESTIONS WRAPPER (WHEN ENABLED IN ADMIN) -->
       <div id="ai-feature-wrapper" class="hidden">
+        <!-- GENERATED REVIEW CHIPS -->
         <div id="ai-reviews-container" class="space-y-2 mb-3 text-left"></div>
 
+        <!-- GENERATE MORE REVIEWS BUTTON -->
         <div id="ai-more-box" class="mb-4">
-          <button type="button" onclick="handleGenerateMore()"
-            class="w-full py-2.5 px-3 bg-slate-950 hover:bg-slate-800 border border-indigo-500/30 hover:border-indigo-500 rounded-xl text-xs font-bold text-indigo-300 hover:text-white transition flex items-center justify-center gap-2 active:scale-95 shadow-sm">
+          <button type="button" onclick="handleGenerateMore()" 
+            class="w-full py-2.5 px-3 bg-slate-950 hover:bg-slate-800 border border-indigo-500/30 hover:border-indigo-500 rounded-xl text-[11px] font-bold text-indigo-300 hover:text-white transition flex items-center justify-center gap-2 active:scale-98 shadow-sm">
             <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
-            <span>Show 5 More Ideas</span>
+            <span>Generate 5 New Reviews</span>
           </button>
         </div>
       </div>
 
       <!-- DIRECT ACTIONS CONTAINER -->
       <div class="space-y-2.5" id="hub-actions-container">
-        <a id="hub-btn-google" href="#" target="_blank" rel="noopener noreferrer" class="w-full p-3.5 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white rounded-2xl flex items-center justify-between shadow-lg shadow-blue-600/20 transition active:scale-95">
+        <!-- Google Review Button -->
+        <a id="hub-btn-google" href="#" target="_blank" class="w-full p-3.5 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white rounded-2xl flex items-center justify-between shadow-lg shadow-blue-600/20 transition active:scale-98">
           <div class="flex items-center gap-3">
             <div class="w-9 h-9 rounded-xl bg-white text-slate-900 flex items-center justify-center font-bold">
               <svg class="w-5 h-5" viewBox="0 0 24 24">
@@ -201,56 +193,75 @@
             </div>
             <div class="text-left">
               <div id="hub-google-title" class="text-xs font-bold leading-tight">Rate on Google</div>
-              <div class="text-[11px] text-blue-100">★★★★★ Google Review</div>
+              <div class="text-[10px] text-blue-100">★★★★★ 5-Star Google Review</div>
             </div>
           </div>
           <i data-lucide="chevron-right" class="w-4 h-4 text-blue-200"></i>
         </a>
 
-        <a id="hub-btn-insta" href="#" target="_blank" rel="noopener noreferrer" class="hidden w-full p-3 bg-gradient-to-r from-pink-600 via-purple-600 to-indigo-600 hover:opacity-95 text-white rounded-2xl flex items-center justify-between shadow-lg shadow-pink-600/20 transition active:scale-95">
+        <!-- Instagram Profile Button -->
+        <a id="hub-btn-insta" href="#" target="_blank" class="hidden w-full p-3 bg-gradient-to-r from-pink-600 via-purple-600 to-indigo-600 hover:opacity-95 text-white rounded-2xl flex items-center justify-between shadow-lg shadow-pink-600/20 transition active:scale-98">
           <div class="flex items-center gap-3">
             <div class="w-8 h-8 rounded-xl bg-white/20 backdrop-blur flex items-center justify-center text-white font-bold">
               <i data-lucide="instagram" class="w-4 h-4"></i>
             </div>
             <div class="text-left">
               <div class="text-xs font-bold leading-tight">Follow on Instagram</div>
-              <div class="text-[11px] text-pink-100">See Latest Posts & Updates</div>
+              <div class="text-[9.5px] text-pink-100">See Latest Posts & Updates</div>
             </div>
           </div>
           <i data-lucide="chevron-right" class="w-4 h-4 text-pink-200"></i>
         </a>
 
-        <a id="hub-btn-whatsapp" href="#" target="_blank" rel="noopener noreferrer" class="hidden w-full p-3 bg-gradient-to-r from-emerald-600 to-green-600 hover:from-emerald-500 hover:to-green-500 text-white rounded-2xl flex items-center justify-between shadow-lg shadow-emerald-600/20 transition active:scale-95">
+        <!-- WhatsApp Chat Button -->
+        <a id="hub-btn-whatsapp" href="#" target="_blank" class="hidden w-full p-3 bg-gradient-to-r from-emerald-600 to-green-600 hover:from-emerald-500 hover:to-green-500 text-white rounded-2xl flex items-center justify-between shadow-lg shadow-emerald-600/20 transition active:scale-98">
           <div class="flex items-center gap-3">
             <div class="w-8 h-8 rounded-xl bg-white/20 backdrop-blur flex items-center justify-center text-white font-bold">
               <i data-lucide="message-circle" class="w-4 h-4"></i>
             </div>
             <div class="text-left">
               <div class="text-xs font-bold leading-tight">Chat on WhatsApp</div>
-              <div class="text-[11px] text-emerald-100">Instant Support & Inquiries</div>
+              <div class="text-[9.5px] text-emerald-100">Instant Support & Inquiries</div>
             </div>
           </div>
           <i data-lucide="chevron-right" class="w-4 h-4 text-emerald-200"></i>
         </a>
 
-        <button type="button" id="hub-btn-save-contact" onclick="downloadShopVCard()" class="hidden w-full p-3 bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white rounded-2xl flex items-center justify-between shadow-md transition active:scale-95">
+        <!-- One-Tap Save Contact (vCard) Button -->
+        <button type="button" id="hub-btn-save-contact" onclick="downloadShopVCard()" class="hidden w-full p-3 bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white rounded-2xl flex items-center justify-between shadow-md transition active:scale-98">
           <div class="flex items-center gap-3">
             <div class="w-8 h-8 rounded-xl bg-amber-500/20 text-amber-400 flex items-center justify-center font-bold">
               <i data-lucide="user-plus" class="w-4 h-4"></i>
             </div>
             <div class="text-left">
               <div class="text-xs font-bold leading-tight">Save Shop Contact</div>
-              <div class="text-[11px] text-slate-400">1-Tap Save Number to Phonebook</div>
+              <div class="text-[9.5px] text-slate-400">1-Tap Save Number to Phonebook</div>
             </div>
           </div>
           <i data-lucide="download" class="w-4 h-4 text-slate-400"></i>
         </button>
+
+        <!-- OPTIONAL QUICK ACTIONS -->
+        <div id="hub-quick-grid" class="hidden grid grid-cols-2 gap-2.5 pt-0.5">
+          <a id="hub-btn-maps" href="#" target="_blank" rel="noopener noreferrer" class="hidden flex flex-col items-center justify-center gap-1 p-3 bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-2xl text-[11px] font-bold text-white transition active:scale-95">
+            <i data-lucide="map-pin" class="w-5 h-5 text-amber-400"></i><span>Directions</span>
+          </a>
+          <a id="hub-btn-call" href="#" class="hidden flex flex-col items-center justify-center gap-1 p-3 bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-2xl text-[11px] font-bold text-white transition active:scale-95">
+            <i data-lucide="phone" class="w-5 h-5 text-amber-400"></i><span>Call</span>
+          </a>
+          <a id="hub-btn-upi" href="#" class="hidden flex flex-col items-center justify-center gap-1 p-3 bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-2xl text-[11px] font-bold text-white transition active:scale-95">
+            <i data-lucide="indian-rupee" class="w-5 h-5 text-amber-400"></i><span>Pay by UPI</span>
+          </a>
+          <a id="hub-btn-menu" href="#" target="_blank" rel="noopener noreferrer" class="hidden flex flex-col items-center justify-center gap-1 p-3 bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-2xl text-[11px] font-bold text-white transition active:scale-95">
+            <i data-lucide="globe" class="w-5 h-5 text-amber-400"></i><span>Menu / Website</span>
+          </a>
+        </div>
       </div>
 
       <div class="mt-5 pt-3 border-t border-slate-800 flex flex-col items-center gap-1">
-        <span class="text-[11px] text-slate-500 tracking-wider uppercase font-semibold">Powered by TapSpot NFC</span>
+        <span class="text-[9px] text-slate-500 tracking-wider uppercase font-semibold">Powered by TapSpot NFC</span>
         <a href="https://wa.me/917665219980?text=Hello%20Yash%2C%20maine%20aapka%20TapSpot%20NFC%20Card%20dekha%20hai.%20Mujhe%20apne%20business%20ke%20liye%20order%20karna%20hai!"
-           target="_blank" rel="noopener noreferrer"
+           target="_blank"
            class="text-[11px] font-mono font-bold text-indigo-400 hover:text-indigo-300 tracking-wider transition">
           7665219980
         </a>
@@ -259,60 +270,61 @@
   </div>
 
   <!-- ========================================== -->
-  <!-- 1B. SAFETAG VIEW -->
+  <!-- 1B. CUSTOMER SAFETAG PRIVACY ALERT VIEW (SAF SERIES) -->
   <!-- ========================================== -->
   <div id="view-safetag" class="hidden min-h-screen flex items-center justify-center p-4 bg-slate-950">
     <div class="max-w-sm w-full bg-slate-900 border border-slate-800 rounded-3xl p-6 shadow-2xl text-center relative select-none">
+      <!-- SECRET TRIPLE TAP ZONE (FOR OWNER EDIT) -->
       <div onclick="handleSecretTripleTap()" class="cursor-pointer group">
         <div class="w-14 h-14 mx-auto rounded-2xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-amber-400 mb-3 shadow-lg">
           <i data-lucide="shield-alert" class="w-7 h-7"></i>
         </div>
-        <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 mb-2">
+        <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 mb-2">
           <i data-lucide="lock" class="w-3 h-3"></i>
-          <span>Number is not displayed on screen</span>
+          <span>Privacy Protected • Number Hidden</span>
         </span>
         <h1 id="saf-title" class="text-xl font-black text-white tracking-tight">My Vehicle / Item</h1>
-        <p class="text-xs text-slate-400 mt-1 mb-5">Tap a button below to notify the owner instantly on WhatsApp.</p>
+        <p class="text-[11px] text-slate-400 mt-1 mb-5">Tap a button below to notify the owner instantly without seeing their personal number.</p>
       </div>
 
       <div class="space-y-3 text-left">
-        <a id="btn-saf-parking" href="#" target="_blank" rel="noopener noreferrer"
-          class="flex items-center justify-between w-full p-3.5 bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-400 hover:to-orange-500 text-white rounded-2xl shadow-lg transition transform active:scale-95">
+        <a id="btn-saf-parking" href="#" target="_blank"
+          class="flex items-center justify-between w-full p-3.5 bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-400 hover:to-orange-500 text-white rounded-2xl shadow-lg transition transform active:scale-98">
           <div class="flex items-center gap-3">
             <div class="w-9 h-9 rounded-xl bg-white/20 flex items-center justify-center">
               <i data-lucide="car" class="w-5 h-5"></i>
             </div>
             <div>
               <div class="text-xs font-black">Wrong Parking / Move Vehicle</div>
-              <div class="text-[11px] text-amber-100">Send instant WhatsApp alert</div>
+              <div class="text-[10px] text-amber-100">Send instant WhatsApp alert</div>
             </div>
           </div>
           <i data-lucide="chevron-right" class="w-4 h-4 text-white/80"></i>
         </a>
 
-        <a id="btn-saf-found" href="#" target="_blank" rel="noopener noreferrer"
-          class="flex items-center justify-between w-full p-3.5 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white rounded-2xl shadow-lg transition transform active:scale-95">
+        <a id="btn-saf-found" href="#" target="_blank"
+          class="flex items-center justify-between w-full p-3.5 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white rounded-2xl shadow-lg transition transform active:scale-98">
           <div class="flex items-center gap-3">
             <div class="w-9 h-9 rounded-xl bg-white/20 flex items-center justify-center">
               <i data-lucide="key-round" class="w-5 h-5"></i>
             </div>
             <div>
               <div class="text-xs font-black">Found Lost Item / Keys / Bag</div>
-              <div class="text-[11px] text-emerald-100">Message owner to return safely</div>
+              <div class="text-[10px] text-emerald-100">Message owner to return safely</div>
             </div>
           </div>
           <i data-lucide="chevron-right" class="w-4 h-4 text-white/80"></i>
         </a>
 
         <a id="btn-saf-emergency" href="#"
-          class="hidden flex items-center justify-between w-full p-3.5 bg-rose-600/20 hover:bg-rose-600/30 border border-rose-500/40 text-rose-200 rounded-2xl transition transform active:scale-95">
+          class="hidden flex items-center justify-between w-full p-3.5 bg-rose-600/20 hover:bg-rose-600/30 border border-rose-500/40 text-rose-200 rounded-2xl transition transform active:scale-98">
           <div class="flex items-center gap-3">
             <div class="w-9 h-9 rounded-xl bg-rose-500/20 flex items-center justify-center text-rose-400">
               <i data-lucide="phone-call" class="w-5 h-5"></i>
             </div>
             <div>
               <div class="text-xs font-black text-white">Emergency Family Call</div>
-              <div class="text-[11px] text-rose-300">Urgent contact only</div>
+              <div class="text-[10px] text-rose-300">Urgent contact only</div>
             </div>
           </div>
           <i data-lucide="chevron-right" class="w-4 h-4 text-rose-300"></i>
@@ -320,8 +332,8 @@
       </div>
 
       <div class="mt-6 pt-4 border-t border-slate-800/80 flex flex-col items-center gap-1.5">
-        <span class="text-[11px] font-bold tracking-widest text-slate-600 uppercase">POWERED BY TAPSPOT SAFETAG</span>
-        <a href="https://wa.me/917665219980?text=Hi%20Yash%2C%20I%20scanned%20a%20TapSpot%20SafeTag%20and%20want%20one%20for%20my%20bike%2Fcar!" target="_blank" rel="noopener noreferrer"
+        <span class="text-[10px] font-bold tracking-widest text-slate-600 uppercase">POWERED BY TAPSPOT SAFETAG</span>
+        <a href="https://wa.me/917665219980?text=Hi%20Yash%2C%20I%20scanned%20a%20TapSpot%20SafeTag%20and%20want%20one%20for%20my%20bike%2Fcar!" target="_blank"
           class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-amber-400 hover:text-amber-300 transition">
           <i data-lucide="message-circle" class="w-3.5 h-3.5"></i>
           <span>Want a SafeTag for your bike/car? Order on WhatsApp</span>
@@ -331,7 +343,7 @@
   </div>
 
   <!-- ========================================== -->
-  <!-- 2. MERCHANT PIN MODAL -->
+  <!-- 2. MERCHANT SECRET PIN PROMPT MODAL -->
   <!-- ========================================== -->
   <div id="modal-merchant-pin" class="fixed inset-0 bg-black/85 backdrop-blur-md z-50 hidden flex items-center justify-center p-4">
     <div class="bg-slate-900 border border-slate-800 rounded-3xl max-w-sm w-full p-6 text-center text-white shadow-2xl relative">
@@ -346,10 +358,10 @@
       <p class="text-xs text-slate-400 mt-1 mb-4">Enter this card's 6-digit Secret PIN to edit destinations.</p>
 
       <form onsubmit="handleMerchantPinSubmit(event)" class="space-y-4">
-        <input type="password" inputmode="numeric" id="input-merchant-pin" placeholder="Enter Card PIN" maxlength="6" autocomplete="off"
+        <input type="password" id="input-merchant-pin" placeholder="Enter Card PIN" maxlength="6" autofocus
           class="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2.5 text-center text-lg font-mono tracking-widest text-white focus:outline-none focus:border-indigo-500">
-        <button type="submit" id="btn-merchant-pin" class="w-full py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-xs font-bold transition flex items-center justify-center gap-2">
-          <i data-lucide="lock-open" class="w-4 h-4"></i>
+        <button type="submit" class="w-full py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-xs font-bold transition flex items-center justify-center gap-2">
+          <i data-lucide="unlock" class="w-4 h-4"></i>
           <span>Verify & Open Settings</span>
         </button>
       </form>
@@ -384,19 +396,23 @@
       </div>
 
       <form id="form-activation" onsubmit="handleActivationSubmit(event)" class="space-y-3.5">
+        <!-- Business Name -->
         <div id="act-group-bizname">
           <label class="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-1">
             Shop / Business Name <span class="text-rose-400">*</span>
           </label>
           <div class="relative">
             <i data-lucide="store" class="w-4 h-4 absolute left-3.5 top-3 text-slate-500"></i>
-            <input type="text" id="act-input-name" maxlength="80" placeholder="e.g. Ahuja Fitness Club ya Chai Junction" required
+            <input type="text" id="act-input-name" placeholder="e.g. Ahuja Fitness Club ya Chai Junction" required
               class="w-full bg-slate-950 border border-slate-800 rounded-xl pl-10 pr-4 py-2 text-xs text-white placeholder-slate-600 focus:outline-none focus:border-indigo-500 font-sans">
           </div>
         </div>
 
+        <!-- Category Dropdown -->
         <div id="act-group-category">
-          <label class="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-1">Business Category</label>
+          <label class="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-1">
+            Business Category
+          </label>
           <div class="relative">
             <i data-lucide="layers" class="w-4 h-4 absolute left-3.5 top-3 text-slate-500"></i>
             <select id="act-input-category"
@@ -415,51 +431,61 @@
           </div>
         </div>
 
+        <!-- Review / Destination 1 -->
         <div>
           <label id="act-label-url" class="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-1">
-            Google Review / Primary Link *
+            Google Review / Primary Link <span class="text-rose-400">*</span>
           </label>
           <div class="relative">
             <i data-lucide="link" class="w-4 h-4 absolute left-3.5 top-3 text-slate-500"></i>
-            <input type="url" id="act-input-url" placeholder="https://..." required maxlength="500"
+            <input type="url" id="act-input-url" placeholder="https://..." required
               class="w-full bg-slate-950 border border-slate-800 rounded-xl pl-10 pr-4 py-2 text-xs text-white placeholder-slate-600 focus:outline-none focus:border-indigo-500 font-mono">
           </div>
         </div>
 
+        <!-- Instagram Profile -->
         <div id="act-group-insta">
           <label class="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-1">
-            Instagram Handle or Link <span class="text-slate-500 text-[11px]">(Optional)</span>
+            Instagram Handle or Link <span class="text-slate-500 text-[10px]">(Optional)</span>
           </label>
           <div class="relative">
             <i data-lucide="instagram" class="w-4 h-4 absolute left-3.5 top-3 text-pink-500"></i>
-            <input type="text" id="act-input-insta" maxlength="200" placeholder="username ya https://instagram.com/..."
+            <input type="text" id="act-input-insta" placeholder="username ya https://instagram.com/..."
               class="w-full bg-slate-950 border border-slate-800 rounded-xl pl-10 pr-4 py-2 text-xs text-white placeholder-slate-600 focus:outline-none focus:border-indigo-500 font-mono">
           </div>
         </div>
 
+        <!-- WhatsApp / Contact Number -->
         <div id="act-group-wp">
           <label class="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-1">
-            WhatsApp & Contact Number <span class="text-slate-500 text-[11px]">(10 Digits)</span>
+            WhatsApp & Contact Number <span class="text-slate-500 text-[10px]">(Optional - 10 Digits)</span>
           </label>
           <div class="relative">
             <i data-lucide="phone" class="w-4 h-4 absolute left-3.5 top-3 text-emerald-500"></i>
-            <input type="tel" id="act-input-wp" placeholder="e.g. 9829012345" maxlength="14"
+            <input type="tel" id="act-input-wp" placeholder="e.g. 9829012345" maxlength="12"
               class="w-full bg-slate-950 border border-slate-800 rounded-xl pl-10 pr-4 py-2 text-xs text-white placeholder-slate-600 focus:outline-none focus:border-indigo-500 font-mono">
           </div>
         </div>
 
+        <!-- Premium Page Options (all optional) -->
+        <details id="act-group-extra" class="rounded-xl border border-slate-800 bg-slate-950/40 px-3 py-2">
+          <summary class="cursor-pointer select-none text-xs font-bold uppercase tracking-wider text-slate-300">
+            Premium Page Options <span class="text-slate-500 text-[10px] normal-case font-medium">(sab optional)</span>
+          </summary>
+          <div id="act-extra-fields" class="mt-3 space-y-3"></div>
+        </details>
+
+        <!-- Card Security PIN -->
         <div id="act-group-pin">
           <label class="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-1">
             Card Security PIN <span class="text-rose-400">*</span>
           </label>
           <div class="relative">
             <i data-lucide="lock" class="w-4 h-4 absolute left-3.5 top-3 text-slate-500"></i>
-            <input type="password" inputmode="numeric" id="act-input-pin" maxlength="6" placeholder="6-digit PIN" required autocomplete="off"
+            <input type="password" id="act-input-pin" maxlength="6" placeholder="6-digit PIN" required
               class="w-full bg-slate-950 border border-slate-800 rounded-xl pl-10 pr-4 py-2 text-xs text-white placeholder-slate-600 focus:outline-none focus:border-indigo-500 font-mono tracking-widest">
           </div>
         </div>
-
-        <p id="act-form-err" class="text-[11px] text-rose-400 hidden"></p>
 
         <button type="submit" id="btn-activate-submit"
           class="w-full mt-2 py-3 bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 text-white rounded-xl text-xs sm:text-sm font-bold shadow-lg shadow-indigo-600/20 transition flex items-center justify-center gap-2">
@@ -476,10 +502,10 @@
   <div id="view-invalid" class="hidden min-h-screen flex items-center justify-center p-6 bg-slate-950">
     <div class="max-w-md w-full bg-slate-900 border border-slate-800 rounded-3xl p-8 text-center shadow-2xl">
       <div class="w-16 h-16 mx-auto rounded-2xl bg-rose-500/10 border border-rose-500/20 flex items-center justify-center text-rose-400 mb-4">
-        <i data-lucide="triangle-alert" class="w-8 h-8"></i>
+        <i data-lucide="alert-triangle" class="w-8 h-8"></i>
       </div>
       <h2 class="text-xl font-bold text-white">Tag Not Found</h2>
-      <p class="text-xs text-slate-400 mt-2">Yeh card registered nahi hai ya link galat hai.</p>
+      <p class="text-xs text-slate-400 mt-2">Yeh card cloud database me registered nahi hai.</p>
     </div>
   </div>
 
@@ -487,6 +513,7 @@
   <!-- 5. OWNER / ADMIN PORTAL -->
   <!-- ========================================== -->
   <div id="view-admin" class="hidden flex-1 flex flex-col">
+    <!-- Navbar -->
     <header class="no-print border-b border-slate-800 bg-slate-900/90 backdrop-blur sticky top-0 z-40">
       <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
         <div class="flex items-center gap-3">
@@ -506,12 +533,24 @@
         </div>
 
         <nav class="hidden md:flex items-center gap-1 bg-slate-950 p-1 rounded-xl border border-slate-800">
-          <button onclick="switchTab('tags')" id="nav-btn-tags" class="px-3.5 py-1.5 rounded-lg text-xs font-bold text-white bg-slate-800 transition">Review Standees (TAP)</button>
-          <button onclick="switchTab('hub-tags')" id="nav-btn-hub-tags" class="px-3.5 py-1.5 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition">Connect Hub (HUB)</button>
-          <button onclick="switchTab('menu-tags')" id="nav-btn-menu-tags" class="px-3.5 py-1.5 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition">Menu Tiles (MNU)</button>
-          <button onclick="switchTab('saf-tags')" id="nav-btn-saf-tags" class="px-3.5 py-1.5 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition">SafeTag (SAF)</button>
-          <button onclick="switchTab('batch')" id="nav-btn-batch" class="px-3.5 py-1.5 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition">Bulk Generator & Print</button>
-          <button onclick="switchTab('qr-studio')" id="nav-btn-qr-studio" class="px-3.5 py-1.5 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition">Custom QR Studio</button>
+          <button onclick="switchTab('tags')" id="nav-btn-tags" class="px-3.5 py-1.5 rounded-lg text-xs font-bold text-white bg-slate-800 transition">
+            Review Standees (TAP)
+          </button>
+          <button onclick="switchTab('hub-tags')" id="nav-btn-hub-tags" class="px-3.5 py-1.5 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition">
+            Connect Hub (HUB)
+          </button>
+          <button onclick="switchTab('menu-tags')" id="nav-btn-menu-tags" class="px-3.5 py-1.5 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition">
+            Menu Tiles (MNU)
+          </button>
+          <button onclick="switchTab('saf-tags')" id="nav-btn-saf-tags" class="px-3.5 py-1.5 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition">
+            SafeTag (SAF)
+          </button>
+          <button onclick="switchTab('batch')" id="nav-btn-batch" class="px-3.5 py-1.5 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition">
+            Bulk Generator & Print
+          </button>
+          <button onclick="switchTab('qr-studio')" id="nav-btn-qr-studio" class="px-3.5 py-1.5 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition">
+            Custom QR Studio
+          </button>
         </nav>
 
         <div class="flex items-center gap-2">
@@ -524,6 +563,7 @@
           </button>
         </div>
       </div>
+      <!-- Mobile Tab Bar -->
       <div class="flex md:hidden items-center gap-1 px-4 pb-2 overflow-x-auto">
         <button onclick="switchTab('tags')" class="px-3 py-1 rounded-lg text-[11px] font-bold bg-slate-800 text-white whitespace-nowrap">TAP Standees</button>
         <button onclick="switchTab('hub-tags')" class="px-3 py-1 rounded-lg text-[11px] font-bold bg-slate-950 text-sky-300 whitespace-nowrap">HUB 3-in-1</button>
@@ -539,22 +579,22 @@
       <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
         <div class="flex items-center gap-2 text-slate-400">
           <i data-lucide="globe" class="w-4 h-4 text-indigo-400"></i>
-          <span>Base Deployment URL (QR isi se banenge):</span>
+          <span>Base Deployment URL:</span>
         </div>
         <div class="flex items-center gap-2 w-full sm:w-auto">
           <input type="text" id="cfg-domain" onchange="updateSystemDomain(this.value)"
             class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-1 text-xs text-indigo-300 font-mono w-full sm:w-80 focus:outline-none focus:border-indigo-500">
-          <button onclick="resetDomainToCurrent()" title="Reset to current browser URL" class="px-2.5 py-1 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-lg text-xs font-semibold">Current</button>
+          <button onclick="resetDomainToCurrent()" title="Reset to current browser URL" class="px-2.5 py-1 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-lg text-xs font-semibold">
+            Current
+          </button>
         </div>
-      </div>
-      <div id="domain-warning" class="hidden max-w-7xl mx-auto mt-2 px-3 py-2 bg-rose-500/10 border border-rose-500/30 rounded-lg text-[11px] text-rose-300 font-semibold">
-        ⚠ Ye URL local / test jaisa lag raha hai. Is domain se print kiye QR customers ke phone par nahi khulenge. Print se pehle apna asli live URL daalo.
       </div>
     </div>
 
+    <!-- Main Admin Container -->
     <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6">
 
-      <!-- TAB 1: TAP -->
+      <!-- TAB 1: REVIEW STANDEES (TAP SERIES ONLY) -->
       <section id="tab-tags" class="space-y-6">
         <div class="flex items-center justify-between">
           <div>
@@ -574,19 +614,21 @@
                 <tr>
                   <th class="py-3 px-4">Card ID</th>
                   <th class="py-3 px-4">Business & Category</th>
-                  <th class="py-3 px-4">Review Ideas (Click to Toggle)</th>
+                  <th class="py-3 px-4">Smart Reviews (Click to Toggle)</th>
                   <th class="py-3 px-4">Secret PIN</th>
                   <th class="py-3 px-4 text-center">Taps</th>
                   <th class="py-3 px-4 text-right">Actions & WhatsApp</th>
                 </tr>
               </thead>
-              <tbody id="tags-table-body" class="divide-y divide-slate-800/60 font-mono"></tbody>
+              <tbody id="tags-table-body" class="divide-y divide-slate-800/60 font-mono">
+                <!-- Injected via JS -->
+              </tbody>
             </table>
           </div>
         </div>
       </section>
 
-      <!-- TAB 2: HUB -->
+      <!-- TAB 2: CONNECT HUB 3-IN-1 CARDS (HUB SERIES ONLY) -->
       <section id="tab-hub-tags" class="hidden space-y-6">
         <div class="flex items-center justify-between">
           <div>
@@ -606,19 +648,21 @@
                 <tr>
                   <th class="py-3 px-4">Card ID</th>
                   <th class="py-3 px-4">Business & Category</th>
-                  <th class="py-3 px-4">Review Ideas (Click to Toggle)</th>
+                  <th class="py-3 px-4">Smart Reviews (Click to Toggle)</th>
                   <th class="py-3 px-4">Secret PIN</th>
                   <th class="py-3 px-4 text-center">Taps</th>
                   <th class="py-3 px-4 text-right">Actions & WhatsApp</th>
                 </tr>
               </thead>
-              <tbody id="hub-table-body" class="divide-y divide-slate-800/60 font-mono"></tbody>
+              <tbody id="hub-table-body" class="divide-y divide-slate-800/60 font-mono">
+                <!-- Injected via JS -->
+              </tbody>
             </table>
           </div>
         </div>
       </section>
 
-      <!-- TAB 3: MNU -->
+      <!-- TAB 3: MENU TILES (MNU SERIES ONLY) -->
       <section id="tab-menu-tags" class="hidden space-y-6">
         <div class="flex items-center justify-between">
           <div>
@@ -644,18 +688,20 @@
                   <th class="py-3 px-4 text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody id="menu-table-body" class="divide-y divide-slate-800/60 font-mono"></tbody>
+              <tbody id="menu-table-body" class="divide-y divide-slate-800/60 font-mono">
+                <!-- Injected via JS -->
+              </tbody>
             </table>
           </div>
         </div>
       </section>
 
-      <!-- TAB 3B: SAF -->
+      <!-- TAB 3B: SAFETAG (SAF SERIES ONLY) -->
       <section id="tab-saf-tags" class="hidden space-y-6">
         <div class="flex items-center justify-between">
           <div>
             <h2 class="text-xl font-bold text-orange-300">TapSpot SafeTag (SAF Series)</h2>
-            <p class="text-xs text-slate-400 mt-0.5">Bike, Car, Helmet & Keychain alert tags.</p>
+            <p class="text-xs text-slate-400 mt-0.5">Privacy-protected Bike, Car, Helmet & Keychain alert tags.</p>
           </div>
           <button onclick="setBatchDefaults('saf'); switchTab('batch');" class="px-3.5 py-2 bg-orange-600 hover:bg-orange-500 text-white rounded-xl text-xs font-bold flex items-center gap-2">
             <i data-lucide="plus" class="w-4 h-4"></i>
@@ -676,13 +722,14 @@
                   <th class="py-3 px-4 text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody id="saf-table-body" class="divide-y divide-slate-800/60 font-mono"></tbody>
+              <tbody id="saf-table-body" class="divide-y divide-slate-800/60 font-mono">
+              </tbody>
             </table>
           </div>
         </div>
       </section>
 
-      <!-- TAB 4: BATCH -->
+      <!-- TAB 4: BATCH GENERATOR & PRINT -->
       <section id="tab-batch" class="hidden space-y-6">
         <div class="no-print bg-slate-900 border border-slate-800 rounded-3xl p-6 shadow-xl space-y-5">
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-800">
@@ -722,6 +769,7 @@
             </div>
           </form>
 
+          <!-- PRINT CUSTOMIZATION: BLACK/WHITE THEME + CUSTOM TEXT -->
           <div class="pt-4 border-t border-slate-800 grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">Card Theme (Print Color)</label>
@@ -732,7 +780,7 @@
             </div>
             <div>
               <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">Custom Text on Card (Optional)</label>
-              <input type="text" id="print-custom-text" oninput="renderStandeesDebounced()" maxlength="40" placeholder="e.g. Powered by TapSpot or Shop Name"
+              <input type="text" id="print-custom-text" oninput="renderStandees()" placeholder="e.g. Powered by TapSpot or Shop Name"
                 class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500">
             </div>
           </div>
@@ -747,11 +795,13 @@
             <span class="text-xs text-slate-500">Print on <strong>A4</strong> at <strong>100% Scale</strong></span>
           </div>
 
-          <div id="standees-grid" class="w-full text-center"></div>
+          <div id="standees-grid" class="w-full text-center">
+            <!-- Standee Badges injected here -->
+          </div>
         </div>
       </section>
 
-      <!-- TAB 5: QR STUDIO -->
+      <!-- TAB 5: CUSTOM DESIGN + QR STUDIO -->
       <section id="tab-qr-studio" class="hidden space-y-6">
         <div class="no-print bg-slate-900 border border-slate-800 rounded-3xl p-6 shadow-xl space-y-5">
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-800">
@@ -781,9 +831,9 @@
                   <option value="menu">MNU Series</option>
                   <option value="saf">SAF Series</option>
                 </select>
-                <input type="number" id="qr-range-start" min="1" placeholder="From" oninput="renderQrStudioDebounced()" title="Start number (e.g. 16)"
+                <input type="number" id="qr-range-start" min="1" placeholder="From" oninput="renderQrStudio()" title="Start number (e.g. 16)"
                   class="w-16 bg-slate-950 border border-slate-700 rounded-xl px-2 py-2 text-xs font-mono text-white placeholder-slate-500 focus:outline-none focus:border-pink-500">
-                <input type="number" id="qr-range-end" min="1" placeholder="To" oninput="renderQrStudioDebounced()" title="End number (e.g. 25)"
+                <input type="number" id="qr-range-end" min="1" placeholder="To" oninput="renderQrStudio()" title="End number (e.g. 25)"
                   class="w-16 bg-slate-950 border border-slate-700 rounded-xl px-2 py-2 text-xs font-mono text-white placeholder-slate-500 focus:outline-none focus:border-pink-500">
               </div>
             </div>
@@ -809,21 +859,21 @@
                 <span>Left / Right (X)</span>
                 <span id="qr-val-x" class="text-pink-400 font-mono">62%</span>
               </div>
-              <input type="range" id="qr-pos-x" min="5" max="90" value="62" oninput="renderQrStudioDebounced()" class="w-full accent-pink-500">
+              <input type="range" id="qr-pos-x" min="5" max="90" value="62" oninput="renderQrStudio()" class="w-full accent-pink-500">
             </div>
             <div>
               <div class="flex justify-between text-[11px] font-bold text-slate-400 mb-1">
                 <span>Top / Bottom (Y)</span>
                 <span id="qr-val-y" class="text-pink-400 font-mono">54%</span>
               </div>
-              <input type="range" id="qr-pos-y" min="5" max="90" value="54" oninput="renderQrStudioDebounced()" class="w-full accent-pink-500">
+              <input type="range" id="qr-pos-y" min="5" max="90" value="54" oninput="renderQrStudio()" class="w-full accent-pink-500">
             </div>
             <div>
               <div class="flex justify-between text-[11px] font-bold text-slate-400 mb-1">
                 <span>QR Size</span>
                 <span id="qr-val-size" class="text-pink-400 font-mono">105px</span>
               </div>
-              <input type="range" id="qr-size" min="60" max="170" value="105" oninput="renderQrStudioDebounced()" class="w-full accent-pink-500">
+              <input type="range" id="qr-size" min="60" max="170" value="105" oninput="renderQrStudio()" class="w-full accent-pink-500">
             </div>
           </div>
         </div>
@@ -837,7 +887,9 @@
             <span class="text-xs text-slate-500">Print on <strong>A4</strong> at <strong>100% Scale</strong></span>
           </div>
 
-          <div id="qr-studio-grid" class="w-full text-center"></div>
+          <div id="qr-studio-grid" class="w-full text-center">
+            <!-- Custom QR Cards injected here -->
+          </div>
         </div>
       </section>
 
@@ -863,20 +915,21 @@
       </div>
 
       <form onsubmit="handleEditSubmit(event)" class="space-y-3">
+        <!-- Admin Smart Reviews Feature Toggle -->
         <div id="edit-group-ai" class="p-3 bg-indigo-950/40 border border-indigo-500/30 rounded-xl flex items-center justify-between">
           <div>
             <div class="text-xs font-bold text-white flex items-center gap-1.5">
               <i data-lucide="sparkles" class="w-3.5 h-3.5 text-indigo-400"></i>
-              <span>Review Ideas (Pro)</span>
+              <span>Smart Review Suggestions (Pro)</span>
             </div>
-            <div class="text-[10px] text-slate-400">Show 5 review idea chips on the hub</div>
+            <div class="text-[10px] text-slate-400">Show 5 dynamic review chips (65,000+ combos)</div>
           </div>
           <input type="checkbox" id="edit-input-ai" class="w-4 h-4 accent-indigo-500 rounded cursor-pointer">
         </div>
 
         <div id="edit-group-bizname">
           <label class="block text-[11px] font-bold text-slate-400 uppercase">Business Name</label>
-          <input type="text" id="edit-input-name" maxlength="80" placeholder="Business Name" class="w-full mt-1 bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-indigo-500 font-sans">
+          <input type="text" id="edit-input-name" placeholder="Business Name" class="w-full mt-1 bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-indigo-500 font-sans">
         </div>
         <div id="edit-group-category">
           <label class="block text-[11px] font-bold text-slate-400 uppercase">Category</label>
@@ -895,43 +948,50 @@
         </div>
         <div>
           <label class="block text-[11px] font-bold text-slate-400 uppercase">Primary URL (Review / Menu PDF)</label>
-          <input type="text" id="edit-input-url" maxlength="500" placeholder="https://..." class="w-full mt-1 bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-indigo-500 font-mono">
+          <input type="url" id="edit-input-url" placeholder="https://..." class="w-full mt-1 bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-indigo-500 font-mono">
         </div>
         <div id="edit-group-insta">
           <label class="block text-[11px] font-bold text-slate-400 uppercase">Instagram Profile</label>
-          <input type="text" id="edit-input-insta" maxlength="200" placeholder="username or URL" class="w-full mt-1 bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-indigo-500 font-mono">
+          <input type="text" id="edit-input-insta" placeholder="username or URL" class="w-full mt-1 bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-indigo-500 font-mono">
         </div>
         <div id="edit-group-wp">
           <label class="block text-[11px] font-bold text-slate-400 uppercase">WhatsApp & Contact Number</label>
-          <input type="tel" id="edit-input-wp" maxlength="14" placeholder="10-digit number" class="w-full mt-1 bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-indigo-500 font-mono">
+          <input type="tel" id="edit-input-wp" placeholder="10-digit number" class="w-full mt-1 bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-indigo-500 font-mono">
         </div>
+        <details id="edit-group-extra" class="rounded-xl border border-slate-700 bg-slate-950/40 px-3 py-2">
+          <summary class="cursor-pointer select-none text-[11px] font-bold text-slate-400 uppercase">
+            Premium Page Options <span class="normal-case font-medium text-slate-500">(optional)</span>
+          </summary>
+          <div id="edit-extra-fields" class="mt-3 space-y-3"></div>
+        </details>
         <div>
-          <label class="block text-[11px] font-bold text-slate-400 uppercase">Security PIN (6 digits)</label>
-          <input type="text" inputmode="numeric" id="edit-input-pin" maxlength="6" class="w-full mt-1 bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-indigo-500 font-mono">
+          <label class="block text-[11px] font-bold text-slate-400 uppercase">Security PIN</label>
+          <input type="text" id="edit-input-pin" maxlength="6" class="w-full mt-1 bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-indigo-500 font-mono">
         </div>
-
-        <p id="edit-form-err" class="text-[11px] text-rose-400 hidden"></p>
 
         <div class="pt-2 flex items-center gap-2">
-          <button type="submit" class="flex-1 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-xs font-bold">Update Card</button>
-          <button type="button" onclick="unlinkActiveTag()" class="px-3 py-2 bg-rose-500/10 text-rose-400 hover:bg-rose-500/20 rounded-xl text-xs font-semibold">Unlink</button>
+          <button type="submit" class="flex-1 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-xs font-bold">
+            Update Card
+          </button>
+          <button type="button" onclick="unlinkActiveTag()" class="px-3 py-2 bg-rose-500/10 text-rose-400 hover:bg-rose-500/20 rounded-xl text-xs font-semibold">
+            Unlink
+          </button>
         </div>
       </form>
     </div>
   </div>
 
-  <!-- Toast -->
+  <!-- Toast Notification -->
   <div id="toast" class="no-print fixed bottom-6 right-6 z-50 transform translate-y-20 opacity-0 transition-all duration-300 pointer-events-none">
     <div class="bg-slate-900 border border-slate-700 text-white px-4 py-3 rounded-2xl shadow-2xl text-xs font-semibold flex items-center gap-2.5">
-      <i data-lucide="circle-check" class="w-4 h-4 text-emerald-400"></i>
+      <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400"></i>
       <span id="toast-msg">Success</span>
     </div>
   </div>
 
+  <!-- Application Logic & Firebase Firestore -->
   <script>
-    // ==========================================
-    // CONFIG
-    // ==========================================
+    // 1. Firebase Configuration
     const firebaseConfig = {
       apiKey: "AIzaSyDTi4NRid5Yc72ATBfxg995GAWg1fUOBNs",
       authDomain: "winter-arc-tracker-6544e.firebaseapp.com",
@@ -942,149 +1002,64 @@
       measurementId: "G-P63QXDBSQD"
     };
 
-    // SECURE_MODE = false -> purana tarika (PIN card doc me, client-side check). Insecure hai.
-    // SECURE_MODE = true  -> PIN alag "nfcSecrets" collection me + Cloud Functions se verify.
-    // Pehle functions/ deploy karo + firestore.rules publish karo, phir true karo. (README dekho)
-    const SECURE_MODE = false;
-    const FUNCTIONS_REGION = "asia-south1";
-
-    // Apna live domain yaha daalo (e.g. "https://tapspot.in/"). Khali chhodoge to current URL use hoga.
-    const PRODUCTION_URL = "";
-
     firebase.initializeApp(firebaseConfig);
     const db = firebase.firestore();
     const auth = firebase.auth();
-    const fns = SECURE_MODE ? firebase.app().functions(FUNCTIONS_REGION) : null;
     const COLLECTION_NAME = 'nfcStandees';
-    const SECRETS_COLLECTION = 'nfcSecrets';
     const ADMIN_UIDS = ["nuNglcyiBPPIhfzAdFn1uma9Mbh1"];
     const DOMAIN_KEY = 'tapspot_base_domain_v1';
 
     let currentEditingId = null;
     let tags = [];
-    let pinsMap = {};
     let baseDomain = "";
     let activeCardDoc = null;
-    let verifiedPin = "";
     let shownReviewsHistory = new Set();
-    let currentTab = 'tags';
-    let unsubTags = null;
-    let unsubSecrets = null;
-    let lastIdSig = "";
-    let renderTimer = null;
 
+    // Triple Tap Tracker Variables
     let tapCount = 0;
     let tapResetTimeout = null;
 
-    // ==========================================
-    // HELPERS (security / validation)
-    // ==========================================
-    const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c =>
-      ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-
-    const safeUrl = (u) => {
-      const s = String(u || '').trim();
-      return /^https?:\/\//i.test(s) ? s : '';
-    };
-
-    function normalizePhone(raw) {
-      const d = String(raw || '').replace(/\D/g, '');
-      if (d.length === 10) return d;
-      if (d.length === 12 && d.startsWith('91')) return d.slice(2);
-      return null;
-    }
-
-    function formatWhatsAppNumber(rawPhone) {
-      const p = normalizePhone(rawPhone);
-      return p ? "91" + p : null;
-    }
-
-    const isValidPin = (p) => /^\d{6}$/.test(String(p || ''));
-
-    function generatePin() {
-      const buf = new Uint32Array(1);
-      crypto.getRandomValues(buf);
-      return String(100000 + (buf[0] % 900000));
-    }
-
-    function getPin(tag) {
-      return SECURE_MODE ? (pinsMap[tag.id] || '—') : (tag.pin || '—');
-    }
-
-    function debounce(fn, ms) {
-      let t;
-      return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); };
-    }
-
-    function cardUrl(id, isMenu) {
-      try {
-        const u = new URL(baseDomain);
-        u.search = "";
-        u.hash = "";
-        u.searchParams.set(isMenu ? 'menu' : 'card', id);
-        return u.toString();
-      } catch (e) {
-        return `${baseDomain}?${isMenu ? 'menu' : 'card'}=${id}`;
-      }
-    }
-
-    function isUnsafeDomain(d) {
-      return /localhost|127\.0\.0\.1|192\.168\.|^file:|^blob:|\.local(\/|:|$)/i.test(d || '');
-    }
-
-    function updateDomainWarning() {
-      const w = document.getElementById('domain-warning');
-      if (w) w.classList.toggle('hidden', !isUnsafeDomain(baseDomain));
-    }
-
-    const VIEWS = ['view-loading', 'view-landing', 'view-smart-hub', 'view-safetag', 'view-activation', 'view-invalid', 'view-admin'];
-    function showView(id) {
-      VIEWS.forEach(v => document.getElementById(v).classList.toggle('hidden', v !== id));
-      lucide.createIcons();
-    }
-
-    function showToast(msg) {
-      const toast = document.getElementById('toast');
-      document.getElementById('toast-msg').innerText = msg;
-      toast.classList.remove('translate-y-20', 'opacity-0');
-      setTimeout(() => toast.classList.add('translate-y-20', 'opacity-0'), 3000);
-    }
-
-    // ==========================================
-    // BOOTSTRAP
-    // ==========================================
+    // Bootstrap
     window.addEventListener('DOMContentLoaded', () => {
-      const saved = localStorage.getItem(DOMAIN_KEY);
-      const current = window.location.origin + window.location.pathname;
-      if (PRODUCTION_URL) {
-        baseDomain = (saved && !isUnsafeDomain(saved)) ? saved : PRODUCTION_URL;
+      buildExtraFields('act');
+      buildExtraFields('edit');
+      const savedDomain = localStorage.getItem(DOMAIN_KEY);
+      if (savedDomain) {
+        baseDomain = savedDomain;
       } else {
-        baseDomain = saved || current;
+        baseDomain = window.location.origin + window.location.pathname;
       }
       document.getElementById('cfg-domain').value = baseDomain;
-      updateDomainWarning();
 
-      const params = new URLSearchParams(window.location.search);
-      const cardParam = params.get('card') || params.get('menu');
+      // Router check: ?card=ID or ?menu=ID
+      const urlParams = new URLSearchParams(window.location.search);
+      const cardParam = urlParams.get('card') || urlParams.get('menu');
 
       if (cardParam) {
         handleCardRouting(cardParam.trim().toUpperCase());
-      } else if (params.has('admin') || window.location.hash === '#admin') {
-        checkAdminAuth();
       } else {
-        showView('view-landing');
+        checkAdminAuth();
       }
+
       lucide.createIcons();
     });
 
     // ==========================================
-    // WHATSAPP WELCOME & 7-DAY CHECK-IN
+    // ONE-CLICK WHATSAPP WELCOME & 7-DAY CHECK-IN
     // ==========================================
+    function formatWhatsAppNumber(rawPhone) {
+      if (!rawPhone) return null;
+      let cleanNum = rawPhone.replace(/[^0-9]/g, '');
+      if (cleanNum.length === 10) cleanNum = "91" + cleanNum;
+      return cleanNum.length >= 10 ? cleanNum : null;
+    }
+
     function isSevenDaysDue(tag) {
       if (!tag.url || tag.url.trim() === "" || tag.checkinSent === true) return false;
       const ts = tag.activatedAt || tag.createdAt;
       if (!ts || typeof ts.toDate !== 'function') return false;
-      return (Date.now() - ts.toDate().getTime()) >= 7 * 24 * 60 * 60 * 1000;
+      const diffMs = Date.now() - ts.toDate().getTime();
+      return diffMs >= 7 * 24 * 60 * 60 * 1000;
     }
 
     function sendClientWhatsApp(cardId, msgType) {
@@ -1112,7 +1087,7 @@
           "2. 3 second mein aapka Google Review / Connect Hub page khul jayega.",
           "3. Agar kisi phone mein NFC off ho, toh card par diya QR scan kar sakte hain.",
           "",
-          `*Aapka Secret Edit PIN:* *${getPin(tag)}*`,
+          `*Aapka Secret Edit PIN:* *${tag.pin || "N/A"}*`,
           "_(Card page ke neeche 3 baar tap karke is PIN se aap khud bhi apne links aur Total Taps dekh/update kar sakte hain.)_",
           "",
           "*Support & Updates:*",
@@ -1129,7 +1104,7 @@
         ].join("\n");
       }
 
-      window.open(`https://wa.me/${cleanNum}?text=${encodeURIComponent(msg)}`, '_blank', 'noopener');
+      window.open(`https://wa.me/${cleanNum}?text=${encodeURIComponent(msg)}`, '_blank');
 
       const updatePayload = msgType === 'welcome'
         ? { welcomeSent: true, welcomeSentAt: firebase.firestore.FieldValue.serverTimestamp() }
@@ -1141,25 +1116,27 @@
     }
 
     // ==========================================
-    // VCARD
+    // ONE-TAP SAVE CONTACT (VCARD GENERATOR)
     // ==========================================
-    const escV = (s) => String(s).replace(/\\/g, '\\\\').replace(/\r?\n/g, '\\n').replace(/,/g, '\\,').replace(/;/g, '\\;');
-
     function downloadShopVCard() {
       if (!activeCardDoc || !activeCardDoc.whatsapp) return;
-      const phone = normalizePhone(activeCardDoc.whatsapp);
-      if (!phone) return;
 
       const bizName = (activeCardDoc.title && activeCardDoc.title !== activeCardDoc.id)
-        ? activeCardDoc.title.trim() : "Business Contact";
-      const websiteUrl = safeUrl(activeCardDoc.url);
+        ? activeCardDoc.title.trim()
+        : "Business Contact";
+
+      let cleanNum = activeCardDoc.whatsapp.replace(/[^0-9]/g, '');
+      if (cleanNum.length === 10) cleanNum = "+91" + cleanNum;
+      else if (!cleanNum.startsWith('+')) cleanNum = "+" + cleanNum;
+
+      const websiteUrl = activeCardDoc.url || "";
 
       const vcardLines = [
         "BEGIN:VCARD",
         "VERSION:3.0",
-        `FN:${escV(bizName)}`,
-        `ORG:${escV(bizName)}`,
-        `TEL;TYPE=CELL,VOICE:+91${phone}`,
+        `FN:${bizName}`,
+        `ORG:${bizName}`,
+        `TEL;TYPE=CELL,VOICE:${cleanNum}`,
         websiteUrl ? `URL:${websiteUrl}` : "",
         "END:VCARD"
       ].filter(Boolean).join("\r\n");
@@ -1167,17 +1144,17 @@
       const blob = new Blob([vcardLines], { type: "text/vcard;charset=utf-8;" });
       const link = document.createElement("a");
       link.href = URL.createObjectURL(blob);
-      link.download = `${bizName.replace(/[^a-zA-Z0-9]/g, "_") || "Contact"}.vcf`;
+      const safeFileName = bizName.replace(/[^a-zA-Z0-9]/g, "_") || "Contact";
+      link.download = `${safeFileName}.vcf`;
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
-      setTimeout(() => URL.revokeObjectURL(link.href), 2000);
 
       showToast("Contact card ready! Tap to save.");
     }
 
     // ==========================================
-    // ADMIN AUTH
+    // ADMIN AUTHENTICATION
     // ==========================================
     function isAdminSession() {
       return Boolean(auth.currentUser && ADMIN_UIDS.includes(auth.currentUser.uid));
@@ -1190,8 +1167,7 @@
           modal.classList.add('hidden');
           showAdminView();
         } else {
-          showView('view-loading');
-          document.getElementById('view-loading').classList.add('hidden');
+          document.getElementById('view-admin').classList.add('hidden');
           modal.classList.remove('hidden');
           lucide.createIcons();
         }
@@ -1212,11 +1188,12 @@
       try {
         const cred = await auth.signInWithEmailAndPassword(email, password);
         if (!ADMIN_UIDS.includes(cred.user.uid)) {
+          const badUid = cred.user.uid;
           await auth.signOut();
-          throw new Error("unauthorized");
+          throw new Error(`Unauthorized UID: ${badUid}`);
         }
       } catch (err) {
-        errEl.innerText = "Invalid email or password!";
+        errEl.innerText = err.message || "Invalid email or password!";
         errEl.classList.remove('hidden');
         document.getElementById('input-admin-password').value = "";
       } finally {
@@ -1227,72 +1204,45 @@
     }
 
     function lockAdmin() {
-      if (unsubTags) unsubTags();
-      if (unsubSecrets) unsubSecrets();
-      auth.signOut().then(() => { window.location.href = window.location.pathname + '?admin=1'; });
+      auth.signOut().then(() => location.reload());
     }
 
     function showAdminView() {
-      showView('view-admin');
+      document.getElementById('view-admin').classList.remove('hidden');
       listenToFirebaseTags();
+      lucide.createIcons();
     }
 
     // ==========================================
-    // REALTIME LISTENERS (no duplicates, debounced, active-tab-only)
+    // REALTIME FIRESTORE LISTENER
     // ==========================================
     function listenToFirebaseTags() {
-      if (unsubTags) unsubTags();
-      if (unsubSecrets) unsubSecrets();
-
-      unsubTags = db.collection(COLLECTION_NAME).onSnapshot((snapshot) => {
+      db.collection(COLLECTION_NAME).onSnapshot((snapshot) => {
         tags = [];
-        snapshot.forEach(doc => tags.push({ id: doc.id, ...doc.data() }));
+        snapshot.forEach(doc => {
+          tags.push({ id: doc.id, ...doc.data() });
+        });
+
         tags.sort((a, b) => a.id.localeCompare(b.id, undefined, { numeric: true, sensitivity: 'base' }));
-        scheduleRender();
+
+        renderTagsTable();
+        renderHubTable();
+        renderMenuTable();
+        renderSafTable();
+        renderStandees();
+        renderQrStudio();
       }, (error) => {
         console.error("Firestore Error: ", error);
-        showToast("Database error: " + error.code);
       });
-
-      if (SECURE_MODE) {
-        unsubSecrets = db.collection(SECRETS_COLLECTION).onSnapshot((snap) => {
-          pinsMap = {};
-          snap.forEach(d => { pinsMap[d.id] = d.data().pin; });
-          scheduleRender();
-        }, (err) => console.error("Secrets Error: ", err));
-      }
-    }
-
-    function scheduleRender(force = false) {
-      clearTimeout(renderTimer);
-      renderTimer = setTimeout(() => renderActiveTab(force), 150);
-    }
-
-    function renderActiveTab(force = false) {
-      const idSig = tags.map(t => t.id).join('|');
-      const idsChanged = idSig !== lastIdSig;
-
-      if (currentTab === 'tags') renderTagsTable();
-      else if (currentTab === 'hub-tags') renderHubTable();
-      else if (currentTab === 'menu-tags') renderMenuTable();
-      else if (currentTab === 'saf-tags') renderSafTable();
-      else if (currentTab === 'batch') { if (force || idsChanged) renderStandees(); }
-      else if (currentTab === 'qr-studio') { if (force || idsChanged) renderQrStudio(); }
-
-      lastIdSig = idSig;
     }
 
     function updateSystemDomain(val) {
-      const v = val.trim();
-      if (v && !/^https?:\/\//i.test(v)) {
-        showToast("URL http:// ya https:// se shuru hona chahiye");
-        document.getElementById('cfg-domain').value = baseDomain;
-        return;
-      }
-      baseDomain = v;
+      baseDomain = val.trim();
       localStorage.setItem(DOMAIN_KEY, baseDomain);
-      updateDomainWarning();
-      scheduleRender(true);
+      renderStandees();
+      renderTagsTable();
+      renderHubTable();
+      renderMenuTable();
       showToast("Domain updated!");
     }
 
@@ -1300,31 +1250,36 @@
       baseDomain = window.location.origin + window.location.pathname;
       document.getElementById('cfg-domain').value = baseDomain;
       localStorage.setItem(DOMAIN_KEY, baseDomain);
-      updateDomainWarning();
-      scheduleRender(true);
+      renderStandees();
+      renderTagsTable();
+      renderHubTable();
+      renderMenuTable();
       showToast("Domain reset to current URL.");
     }
 
     function triggerPrintSheet() {
-      if (isUnsafeDomain(baseDomain) &&
-          !confirm("Base URL local/test jaisa hai. Is se bane QR customers ke phone par nahi khulenge. Phir bhi print karna hai?")) {
-        return;
-      }
       document.body.classList.remove('printing-qr-studio');
       switchTab('batch');
       renderStandees();
-      setTimeout(() => window.print(), 350);
-    }
-
-    function toggleAiPlan(cardId, currentStatus) {
-      const nextStatus = !currentStatus;
-      db.collection(COLLECTION_NAME).doc(cardId).update({ aiEnabled: nextStatus })
-        .then(() => showToast(nextStatus ? `${cardId}: Review Ideas Activated!` : `${cardId}: Switched to Basic Plan`))
-        .catch(err => alert("Toggle failed: " + err.message));
+      setTimeout(() => {
+        window.print();
+      }, 350);
     }
 
     // ==========================================
-    // SECRET TRIPLE TAP (MERCHANT)
+    // QUICK ONE-CLICK SMART REVIEWS TOGGLE (ADMIN)
+    // ==========================================
+    function toggleAiPlan(cardId, currentStatus) {
+      const nextStatus = !currentStatus;
+      db.collection(COLLECTION_NAME).doc(cardId).update({
+        aiEnabled: nextStatus
+      }).then(() => {
+        showToast(nextStatus ? `${cardId}: Smart Reviews Activated!` : `${cardId}: Switched to Basic Plan`);
+      }).catch(err => alert("Toggle failed: " + err.message));
+    }
+
+    // ==========================================
+    // SECRET TRIPLE TAP DETECTOR (FOR MERCHANT EDIT)
     // ==========================================
     function handleSecretTripleTap() {
       tapCount++;
@@ -1335,9 +1290,10 @@
         document.getElementById('input-merchant-pin').value = "";
         document.getElementById('merchant-pin-err').classList.add('hidden');
         document.getElementById('modal-merchant-pin').classList.remove('hidden');
-        setTimeout(() => document.getElementById('input-merchant-pin').focus(), 50);
       } else {
-        tapResetTimeout = setTimeout(() => { tapCount = 0; }, 900);
+        tapResetTimeout = setTimeout(() => {
+          tapCount = 0;
+        }, 900);
       }
     }
 
@@ -1345,142 +1301,110 @@
       document.getElementById('modal-merchant-pin').classList.add('hidden');
     }
 
-    async function handleMerchantPinSubmit(e) {
+    function handleMerchantPinSubmit(e) {
       e.preventDefault();
+      const enteredPin = document.getElementById('input-merchant-pin').value.trim();
+      
       if (!activeCardDoc) return;
 
-      const enteredPin = document.getElementById('input-merchant-pin').value.trim();
-      const errEl = document.getElementById('merchant-pin-err');
-      const btn = document.getElementById('btn-merchant-pin');
-      errEl.classList.add('hidden');
-
-      let ok = false;
-      let errMsg = "Incorrect PIN for this card!";
-
-      btn.disabled = true;
-      try {
-        if (isAdminSession()) {
-          ok = true;
-        } else if (SECURE_MODE) {
-          const res = await fns.httpsCallable('verifyPin')({ cardId: activeCardDoc.id, pin: enteredPin });
-          ok = Boolean(res.data && res.data.ok);
-        } else {
-          ok = enteredPin === activeCardDoc.pin;
+      if (enteredPin === activeCardDoc.pin || isAdminSession()) {
+        closeMerchantPinModal();
+        document.getElementById('view-smart-hub').classList.add('hidden');
+        document.getElementById('view-safetag').classList.add('hidden');
+        document.getElementById('view-activation').classList.remove('hidden');
+        configureActivationForm(activeCardDoc.id);
+        
+        document.getElementById('act-card-id').innerText = activeCardDoc.id;
+        const tapsBadge = document.getElementById('act-taps-badge');
+        if (tapsBadge) {
+          tapsBadge.innerText = `${activeCardDoc.taps || 0} Taps`;
+          tapsBadge.classList.remove('hidden');
         }
-      } catch (err) {
-        ok = false;
-        if (err && err.code && String(err.code).includes('resource-exhausted')) {
-          errMsg = "Bahut zyada galat try. 15 minute baad dobara try karein.";
-        }
-      } finally {
-        btn.disabled = false;
+        document.getElementById('act-screen-title').innerText = "Update Your Standee Links";
+        document.getElementById('act-input-name').value = (activeCardDoc.title && activeCardDoc.title !== activeCardDoc.id) ? activeCardDoc.title : "";
+        document.getElementById('act-input-category').value = activeCardDoc.category || "Auto-detect from Business Name";
+        document.getElementById('act-input-url').value = activeCardDoc.url || "";
+        document.getElementById('act-input-insta').value = activeCardDoc.insta || "";
+        document.getElementById('act-input-wp').value = activeCardDoc.whatsapp || "";
+        document.getElementById('act-input-pin').value = activeCardDoc.pin;
+        fillExtras('act', activeCardDoc);
+      } else {
+        document.getElementById('merchant-pin-err').classList.remove('hidden');
       }
-
-      if (!ok) {
-        errEl.innerText = errMsg;
-        errEl.classList.remove('hidden');
-        return;
-      }
-
-      verifiedPin = enteredPin;
-      closeMerchantPinModal();
-      showView('view-activation');
-      configureActivationForm(activeCardDoc.id);
-
-      document.getElementById('act-card-id').innerText = activeCardDoc.id;
-      const tapsBadge = document.getElementById('act-taps-badge');
-      tapsBadge.innerText = `${activeCardDoc.taps || 0} Taps`;
-      tapsBadge.classList.remove('hidden');
-      document.getElementById('act-screen-title').innerText = "Update Your Standee Links";
-      document.getElementById('act-input-name').value = (activeCardDoc.title && activeCardDoc.title !== activeCardDoc.id) ? activeCardDoc.title : "";
-      document.getElementById('act-input-category').value = activeCardDoc.category || "Auto-detect from Business Name";
-      document.getElementById('act-input-url').value = activeCardDoc.url || "";
-      document.getElementById('act-input-insta').value = activeCardDoc.insta || "";
-      document.getElementById('act-input-wp').value = activeCardDoc.whatsapp || "";
-      document.getElementById('act-input-pin').value = enteredPin;
     }
 
     // ==========================================
-    // CARD ROUTING
+    // ROUTING & BASIC vs SMART PRO ENGINE
     // ==========================================
-    async function handleCardRouting(cardId) {
-      showView('view-loading');
-
-      if (!/^[A-Z]{3}\d{3,}$/.test(cardId)) {
-        showView('view-invalid');
-        return;
-      }
+    function handleCardRouting(cardId) {
+      document.getElementById('view-admin').classList.add('hidden');
+      document.getElementById('admin-auth-modal').classList.add('hidden');
 
       const isMenuCard = cardId.startsWith('MNU');
       const isHubCard = cardId.startsWith('HUB');
       const isSafCard = cardId.startsWith('SAF');
 
-      try {
-        // wait for auth state so admin test-taps are not counted
-        await new Promise(res => { const u = auth.onAuthStateChanged(x => { u(); res(x); }); });
+      db.collection(COLLECTION_NAME).doc(cardId).get()
+        .then((doc) => {
+          if (!doc.exists) {
+            document.getElementById('view-invalid').classList.remove('hidden');
+            lucide.createIcons();
+            return;
+          }
 
-        const doc = await db.collection(COLLECTION_NAME).doc(cardId).get();
-        if (!doc.exists) { showView('view-invalid'); return; }
+          const card = doc.data();
+          activeCardDoc = { id: doc.id, ...card };
 
-        const card = doc.data();
-        activeCardDoc = { id: doc.id, ...card };
-        document.title = (card.title && card.title !== doc.id) ? card.title : "TapSpot";
-
-        // Count one tap per browser session; skip admin
-        const tapKey = 'tapped_' + cardId;
-        let alreadyCounted = false;
-        try { alreadyCounted = Boolean(sessionStorage.getItem(tapKey)); } catch (e) {}
-        if (!isAdminSession() && !alreadyCounted) {
-          try { sessionStorage.setItem(tapKey, '1'); } catch (e) {}
           db.collection(COLLECTION_NAME).doc(cardId).update({
             taps: firebase.firestore.FieldValue.increment(1),
             lastTapAt: firebase.firestore.FieldValue.serverTimestamp()
           }).catch(e => console.warn(e));
-        }
 
-        if (isSafCard) {
-          if (card.whatsapp && card.whatsapp.trim() !== "" && formatWhatsAppNumber(card.whatsapp)) {
-            renderSafeTagView(card);
+          if (isSafCard) {
+            if (card.whatsapp && card.whatsapp.trim() !== "") {
+              renderSafeTagView(card);
+            } else {
+              document.getElementById('view-activation').classList.remove('hidden');
+              document.getElementById('act-card-id').innerText = doc.id;
+              configureActivationForm(doc.id);
+              lucide.createIcons();
+            }
+            return;
+          }
+
+          if (card.url && card.url.trim() !== "") {
+            if (isMenuCard) {
+              window.location.replace(card.url);
+              return;
+            }
+
+            const isAiPro = card.aiEnabled === true;
+            const hasInsta = card.insta && card.insta.trim() !== "";
+            const hasWp = card.whatsapp && card.whatsapp.trim() !== "";
+
+            const hasExtras = EXTRA_FIELDS.some(f => card[f.key] !== undefined && card[f.key] !== null && String(card[f.key]).trim() !== "");
+
+            if (!isHubCard && !isAiPro && !hasInsta && !hasWp && !hasExtras) {
+              window.location.replace(card.url);
+              return;
+            }
+
+            renderSmartHub(card);
           } else {
-            showView('view-activation');
+            document.getElementById('view-activation').classList.remove('hidden');
             document.getElementById('act-card-id').innerText = doc.id;
             configureActivationForm(doc.id);
+            lucide.createIcons();
           }
-          return;
-        }
-
-        if (card.url && card.url.trim() !== "") {
-          const target = safeUrl(card.url);
-          if (!target) { showView('view-invalid'); return; }
-
-          if (isMenuCard) {
-            window.location.replace(target);
-            return;
-          }
-
-          const isAiPro = card.aiEnabled === true;
-          const hasInsta = card.insta && card.insta.trim() !== "";
-          const hasWp = card.whatsapp && card.whatsapp.trim() !== "";
-
-          if (!isHubCard && !isAiPro && !hasInsta && !hasWp) {
-            window.location.replace(target);
-            return;
-          }
-
-          renderSmartHub(card);
-        } else {
-          showView('view-activation');
-          document.getElementById('act-card-id').innerText = doc.id;
-          configureActivationForm(doc.id);
-        }
-      } catch (err) {
-        console.error(err);
-        showView('view-invalid');
-      }
+        })
+        .catch(err => {
+          console.error(err);
+          document.getElementById('view-invalid').classList.remove('hidden');
+        });
     }
 
     // ==========================================
-    // REVIEW IDEAS GENERATOR
+    // ZERO-API COMBINATORIAL REVIEW GENERATOR (65,000+ UNIQUE REVIEWS)
     // ==========================================
     const reviewFragments = {
       openers: [
@@ -1648,11 +1572,11 @@
       const urlInput = document.getElementById('act-input-url');
       const wpInput = document.getElementById('act-input-wp');
 
-      document.getElementById('act-form-err').classList.add('hidden');
       document.getElementById('act-group-bizname').classList.toggle('hidden', isMenuCard);
       document.getElementById('act-group-category').classList.toggle('hidden', isMenuCard || isSafCard);
       document.getElementById('act-group-insta').classList.toggle('hidden', isMenuCard || isSafCard);
       document.getElementById('act-group-wp').classList.toggle('hidden', isMenuCard);
+      document.getElementById('act-group-extra').classList.toggle('hidden', isMenuCard || isSafCard);
 
       if (isSafCard) {
         document.getElementById('act-screen-title').innerText = "Activate Your TapSpot SafeTag";
@@ -1666,19 +1590,17 @@
         document.getElementById('act-label-url').innerText = "Menu PDF or Website Link *";
         urlInput.type = "url";
         urlInput.required = true;
-        urlInput.placeholder = "https://...";
         wpInput.required = false;
       } else {
         document.getElementById('act-label-url').innerText = "Google Review / Primary Link *";
         urlInput.type = "url";
         urlInput.required = true;
-        urlInput.placeholder = "https://...";
         wpInput.required = false;
       }
     }
 
     function renderSafeTagView(card) {
-      showView('view-safetag');
+      document.getElementById('view-safetag').classList.remove('hidden');
       const itemLabel = (card.title && card.title !== card.id) ? card.title.trim() : "My Vehicle / Item";
       document.getElementById('saf-title').innerText = itemLabel;
 
@@ -1690,9 +1612,9 @@
       document.getElementById('btn-saf-found').href = `https://wa.me/${cleanWp}?text=${encodeURIComponent(foundMsg)}`;
 
       const emgBtn = document.getElementById('btn-saf-emergency');
-      const emgNum = normalizePhone(card.url);
-      if (emgNum) {
-        emgBtn.href = `tel:+91${emgNum}`;
+      const emgDigits = (card.url || "").replace(/[^0-9+]/g, '');
+      if (emgDigits.length >= 10) {
+        emgBtn.href = `tel:${emgDigits}`;
         emgBtn.classList.remove('hidden');
       } else {
         emgBtn.classList.add('hidden');
@@ -1729,7 +1651,11 @@
       while (results.length < count && safetyCounter < 150) {
         safetyCounter++;
         const opener = pickRandomItem(reviewFragments.openers).replace("{SHOP}", cleanShopName);
-        const sentence = `${opener} ${pickRandomItem(catData.core)} ${pickRandomItem(catData.staff)} ${pickRandomItem(reviewFragments.closers)}`;
+        const core = pickRandomItem(catData.core);
+        const staff = pickRandomItem(catData.staff);
+        const closer = pickRandomItem(reviewFragments.closers);
+
+        const sentence = `${opener} ${core} ${staff} ${closer}`;
 
         if (!shownReviewsHistory.has(sentence) && !results.includes(sentence)) {
           shownReviewsHistory.add(sentence);
@@ -1737,56 +1663,44 @@
         }
       }
 
-      if (shownReviewsHistory.size > 500) shownReviewsHistory.clear();
+      if (shownReviewsHistory.size > 500) {
+        shownReviewsHistory.clear();
+      }
+
       return results;
     }
 
     function handleGenerateMore() {
       if (!activeCardDoc) return;
-      renderAiChips(generateUniqueSmartReviews(activeCardDoc, 5), activeCardDoc.url);
-      showToast("5 fresh ideas ready!");
+      const freshFive = generateUniqueSmartReviews(activeCardDoc, 5);
+      renderAiChips(freshFive, activeCardDoc.url);
+      showToast("5 fresh reviews generated!");
     }
 
     function renderAiChips(reviewsList, targetUrl) {
       const container = document.getElementById('ai-reviews-container');
       container.innerHTML = "";
-      const dest = safeUrl(targetUrl);
 
       reviewsList.slice(0, 5).forEach((reviewText) => {
         const chip = document.createElement('div');
-        chip.className = "p-2.5 bg-slate-950/80 hover:bg-slate-800 border border-slate-800 hover:border-indigo-500/50 rounded-xl cursor-pointer transition active:scale-95 flex items-start gap-2 group";
-
-        const star = document.createElement('div');
-        star.className = "mt-0.5 text-amber-400 text-xs";
-        star.textContent = "★";
-
-        const body = document.createElement('div');
-        body.className = "flex-1";
-        const p = document.createElement('p');
-        p.className = "text-xs text-slate-300 group-hover:text-white leading-snug";
-        p.textContent = `"${reviewText}"`;
-        const hint = document.createElement('span');
-        hint.className = "text-[11px] text-indigo-400 font-semibold uppercase tracking-wider block mt-1";
-        hint.textContent = "Tap to copy idea & open Google";
-        body.appendChild(p);
-        body.appendChild(hint);
-
-        const icon = document.createElement('i');
-        icon.setAttribute('data-lucide', 'copy');
-        icon.className = "w-3.5 h-3.5 text-slate-500 group-hover:text-indigo-400 mt-0.5";
-
-        chip.appendChild(star);
-        chip.appendChild(body);
-        chip.appendChild(icon);
+        chip.className = "p-2.5 bg-slate-950/80 hover:bg-slate-800 border border-slate-800 hover:border-indigo-500/50 rounded-xl cursor-pointer transition active:scale-98 flex items-start gap-2 group";
+        chip.innerHTML = `
+          <div class="mt-0.5 text-amber-400 text-xs">★</div>
+          <div class="flex-1">
+            <p class="text-[11.5px] text-slate-300 group-hover:text-white leading-snug">"${reviewText}"</p>
+            <span class="text-[9px] text-indigo-400 font-semibold uppercase tracking-wider block mt-1">Tap to copy & open Google</span>
+          </div>
+          <i data-lucide="copy" class="w-3.5 h-3.5 text-slate-500 group-hover:text-indigo-400 mt-0.5"></i>
+        `;
 
         chip.onclick = async () => {
-          let copied = false;
           try {
             await navigator.clipboard.writeText(reviewText);
-            copied = true;
-          } catch (e) {}
-          showToast(copied ? "Copied! Edit in your own words & paste on Google." : "Copy nahi hua. Apne words me likh dein.");
-          if (dest) setTimeout(() => { window.location.href = dest; }, 700);
+          } catch(e) {}
+          showToast("Review copied! Opening Google...");
+          setTimeout(() => {
+            window.location.href = targetUrl;
+          }, 600);
         };
 
         container.appendChild(chip);
@@ -1795,12 +1709,15 @@
     }
 
     function renderSmartHub(card) {
-      showView('view-smart-hub');
+      document.getElementById('view-smart-hub').classList.remove('hidden');
 
-      document.getElementById('hub-business-title').innerText =
-        (card.title && card.title !== card.id) ? card.title : "Connect With Us";
+      if (card.title && card.title !== card.id) {
+        document.getElementById('hub-business-title').innerText = card.title;
+      } else {
+        document.getElementById('hub-business-title').innerText = "Connect With Us";
+      }
 
-      document.getElementById('hub-btn-google').href = safeUrl(card.url) || '#';
+      document.getElementById('hub-btn-google').href = card.url;
 
       const isAiPro = card.aiEnabled === true;
       const aiWrapper = document.getElementById('ai-feature-wrapper');
@@ -1809,9 +1726,10 @@
 
       if (isAiPro) {
         aiWrapper.classList.remove('hidden');
-        hubSubtitle.innerText = "Need ideas? Tap one to copy, then edit it in your own words on Google:";
+        hubSubtitle.innerText = "Tap any suggestion below to copy & post to Google:";
         googleBtnTitle.innerText = "Write Your Own Review";
-        renderAiChips(generateUniqueSmartReviews(card, 5), card.url);
+        const initialFive = generateUniqueSmartReviews(card, 5);
+        renderAiChips(initialFive, card.url);
       } else {
         aiWrapper.classList.add('hidden');
         hubSubtitle.innerText = "Choose an action below to connect instantly";
@@ -1821,26 +1739,21 @@
       const btnInsta = document.getElementById('hub-btn-insta');
       if (card.insta && card.insta.trim() !== "") {
         let instaLink = card.insta.trim();
-        if (/^https?:\/\//i.test(instaLink)) {
-          instaLink = safeUrl(instaLink);
-        } else {
-          instaLink = `https://instagram.com/${instaLink.replace(/[^a-zA-Z0-9._]/g, '')}`;
+        if (!instaLink.startsWith('http')) {
+          instaLink = `https://instagram.com/${instaLink.replace('@', '')}`;
         }
-        if (instaLink) {
-          btnInsta.href = instaLink;
-          btnInsta.classList.remove('hidden');
-        } else {
-          btnInsta.classList.add('hidden');
-        }
+        btnInsta.href = instaLink;
+        btnInsta.classList.remove('hidden');
       } else {
         btnInsta.classList.add('hidden');
       }
 
       const btnWp = document.getElementById('hub-btn-whatsapp');
       const btnSaveContact = document.getElementById('hub-btn-save-contact');
-      const wpNum = formatWhatsAppNumber(card.whatsapp);
-      if (wpNum) {
-        btnWp.href = `https://wa.me/${wpNum}?text=Hello!`;
+      if (card.whatsapp && card.whatsapp.trim() !== "") {
+        let cleanNum = card.whatsapp.replace(/[^0-9]/g, '');
+        if (cleanNum.length === 10) cleanNum = "91" + cleanNum;
+        btnWp.href = `https://wa.me/${cleanNum}?text=Hello!`;
         btnWp.classList.remove('hidden');
         btnSaveContact.classList.remove('hidden');
       } else {
@@ -1848,93 +1761,347 @@
         btnSaveContact.classList.add('hidden');
       }
 
+      applyHubExtras(card);
       lucide.createIcons();
     }
 
     // ==========================================
-    // SAVE FROM CUSTOMER / MERCHANT SCREEN
+    // PREMIUM PAGE OPTIONS (ALL OPTIONAL)
     // ==========================================
-    function showActError(msg) {
-      const el = document.getElementById('act-form-err');
-      el.innerText = msg;
-      el.classList.remove('hidden');
+    const EXTRA_FIELDS = [
+      { key: 'logo',       label: 'Logo (photo upload)',        ph: 'ya image link: https://...', type: 'image', maxSide: 256, mime: 'image/png' },
+      { key: 'cover',      label: 'Cover Photo (photo upload)', ph: 'ya image link: https://...', type: 'image', maxSide: 900, mime: 'image/jpeg' },
+      { key: 'tagline',    label: 'Tagline',                ph: 'e.g. Since 2015 • Jaipur',                type: 'text', max: 60 },
+      { key: 'rating',     label: 'Google Rating (1 to 5)', ph: 'e.g. 4.8 (apni Google rating)',           type: 'rating' },
+      { key: 'reviewCount',label: 'Total Google Reviews',   ph: 'e.g. 320',                                type: 'int' },
+      { key: 'offer',      label: 'Offer Banner',           ph: 'e.g. Aaj sab par 10% off',                type: 'text', max: 80 },
+      { key: 'maps',       label: 'Google Maps Link',       ph: 'https://maps.app.goo.gl/...',             type: 'url' },
+      { key: 'phone',      label: 'Call Number',            ph: '10-digit number',                         type: 'phone' },
+      { key: 'upi',        label: 'UPI ID',                 ph: 'e.g. shopname@okhdfcbank',                type: 'upi' },
+      { key: 'menuUrl',    label: 'Menu / Website Link',    ph: 'https://...',                             type: 'url' },
+      { key: 'brandColor', label: 'Brand Color (hex)',      ph: '#d4af37',                                 type: 'color' }
+    ];
+    const EXTRA_BLANK = Object.fromEntries(EXTRA_FIELDS.map(f => [f.key, ""]));
+
+    function fileToDataUrl(file, maxSide, mime) {
+      return new Promise((resolve, reject) => {
+        if (!file || !/^image\/(png|jpe?g|webp)$/i.test(file.type)) {
+          return reject(new Error("Sirf PNG, JPG ya WEBP photo chunein."));
+        }
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error("Photo padh nahi paaye."));
+        reader.onload = () => {
+          const img = new Image();
+          img.onerror = () => reject(new Error("Ye photo khul nahi rahi."));
+          img.onload = () => {
+            const scale = Math.min(1, maxSide / Math.max(img.width, img.height));
+            const w = Math.max(1, Math.round(img.width * scale));
+            const h = Math.max(1, Math.round(img.height * scale));
+            const canvas = document.createElement('canvas');
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext('2d');
+            if (mime === 'image/jpeg') { ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, w, h); }
+            ctx.drawImage(img, 0, 0, w, h);
+            const out = canvas.toDataURL(mime, 0.8);
+            if (out.length > 250000) return reject(new Error("Photo bahut badi hai. Koi chhoti photo chunein."));
+            resolve(out);
+          };
+          img.src = reader.result;
+        };
+        reader.readAsDataURL(file);
+      });
     }
 
-    async function persistCard(cardId, pin, payload) {
-      const ts = firebase.firestore.FieldValue.serverTimestamp();
-
-      if (isAdminSession()) {
-        return db.collection(COLLECTION_NAME).doc(cardId).update({ ...payload, activatedAt: ts });
+    function setImgState(prefix, key, dataUrl) {
+      const input = document.getElementById(`${prefix}-x-${key}`);
+      const prev = document.getElementById(`${prefix}-prev-${key}`);
+      const rm = document.getElementById(`${prefix}-rm-${key}`);
+      if (!input) return;
+      if (dataUrl) {
+        input.dataset.img = dataUrl;
+        if (prev) { prev.src = dataUrl; prev.classList.remove('hidden'); }
+        if (rm) rm.classList.remove('hidden');
+      } else {
+        delete input.dataset.img;
+        if (prev) { prev.removeAttribute('src'); prev.classList.add('hidden'); }
+        if (rm) rm.classList.add('hidden');
       }
-      if (SECURE_MODE) {
-        return fns.httpsCallable('merchantUpdate')({ cardId, pin, data: payload });
-      }
-      if (pin !== activeCardDoc.pin) throw new Error("Galat PIN! Standee par diya hua 6-digit PIN dalein.");
-      return db.collection(COLLECTION_NAME).doc(cardId).update({ ...payload, activatedAt: ts });
     }
 
-    async function handleActivationSubmit(e) {
-      e.preventDefault();
-      if (!activeCardDoc) return;
-      document.getElementById('act-form-err').classList.add('hidden');
+    function buildExtraFields(prefix) {
+      const box = document.getElementById(`${prefix}-extra-fields`);
+      if (!box) return;
+      box.innerHTML = "";
+      const inputCls = "w-full mt-1 bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white placeholder-slate-600 focus:outline-none focus:border-indigo-500 font-mono";
 
-      const cardId = activeCardDoc.id;
-      const isSaf = cardId.startsWith('SAF');
-      const isMenu = cardId.startsWith('MNU');
+      EXTRA_FIELDS.forEach(f => {
+        const wrap = document.createElement('div');
+        const label = document.createElement('label');
+        label.className = "block text-[11px] font-bold text-slate-400 uppercase";
+        label.textContent = f.label;
+        wrap.appendChild(label);
 
-      const pin = document.getElementById('act-input-pin').value.trim();
-      const name = document.getElementById('act-input-name').value.trim();
-      const category = document.getElementById('act-input-category').value;
-      let url = document.getElementById('act-input-url').value.trim();
-      const insta = document.getElementById('act-input-insta').value.trim();
-      const wpRaw = document.getElementById('act-input-wp').value.trim();
+        const input = document.createElement('input');
+        input.type = "text";
+        input.id = `${prefix}-x-${f.key}`;
+        input.placeholder = f.ph;
+        input.maxLength = f.max || 300;
+        input.className = inputCls;
 
-      if (!isValidPin(pin)) return showActError("PIN 6 digit ka hona chahiye (sirf numbers).");
+        if (f.type === 'image') {
+          const row = document.createElement('div');
+          row.className = "mt-1 flex items-center gap-2";
 
-      let wp = "";
-      if (wpRaw) {
-        wp = normalizePhone(wpRaw);
-        if (!wp) return showActError("Phone number 10 digit ka hona chahiye.");
+          const file = document.createElement('input');
+          file.type = "file";
+          file.accept = "image/png,image/jpeg,image/webp";
+          file.id = `${prefix}-file-${f.key}`;
+          file.className = "flex-1 min-w-0 bg-slate-950 border border-slate-700 rounded-xl px-2 py-1.5 text-[11px] text-slate-300 file:mr-2 file:py-1 file:px-2 file:rounded-lg file:border-0 file:text-[11px] file:font-bold file:bg-indigo-600 file:text-white";
+
+          const prev = document.createElement('img');
+          prev.id = `${prefix}-prev-${f.key}`;
+          prev.alt = "";
+          prev.className = "hidden w-10 h-10 rounded-lg object-cover border border-slate-700";
+
+          const rm = document.createElement('button');
+          rm.type = "button";
+          rm.id = `${prefix}-rm-${f.key}`;
+          rm.textContent = "Remove";
+          rm.className = "hidden px-2 py-1 rounded-lg text-[10px] font-bold bg-rose-500/15 text-rose-300 border border-rose-500/30";
+
+          file.onchange = async () => {
+            const chosen = file.files && file.files[0];
+            if (!chosen) return;
+            try {
+              const url = await fileToDataUrl(chosen, f.maxSide, f.mime);
+              input.value = "";
+              setImgState(prefix, f.key, url);
+            } catch (err) {
+              alert(err.message || "Photo upload nahi hui.");
+              file.value = "";
+            }
+          };
+          rm.onclick = () => { setImgState(prefix, f.key, ""); input.value = ""; file.value = ""; };
+          input.oninput = () => { if (input.value.trim()) { setImgState(prefix, f.key, ""); file.value = ""; } };
+
+          row.appendChild(file);
+          row.appendChild(prev);
+          row.appendChild(rm);
+          wrap.appendChild(row);
+        }
+
+        wrap.appendChild(input);
+        box.appendChild(wrap);
+      });
+    }
+
+    function fillExtras(prefix, card) {
+      EXTRA_FIELDS.forEach(f => {
+        const el = document.getElementById(`${prefix}-x-${f.key}`);
+        if (!el) return;
+        const v = (card && card[f.key] !== undefined && card[f.key] !== null) ? card[f.key] : "";
+        if (f.type === 'image') {
+          const fileEl = document.getElementById(`${prefix}-file-${f.key}`);
+          if (fileEl) fileEl.value = "";
+          if (typeof v === 'string' && v.startsWith('data:image/')) {
+            el.value = "";
+            setImgState(prefix, f.key, v);
+          } else {
+            el.value = v;
+            setImgState(prefix, f.key, "");
+          }
+        } else {
+          el.value = v;
+        }
+      });
+    }
+
+    // Returns { data, error }. Empty fields are stored as "" (= feature hidden).
+    function readExtras(prefix) {
+      const data = {};
+      for (const f of EXTRA_FIELDS) {
+        const el = document.getElementById(`${prefix}-x-${f.key}`);
+        let v = el ? el.value.trim() : "";
+
+        if (f.type === 'image' && el && el.dataset && el.dataset.img) {
+          data[f.key] = el.dataset.img;
+          continue;
+        }
+        if (v === "") { data[f.key] = ""; continue; }
+
+        if (f.type === 'url' || f.type === 'image') {
+          if (!/^https?:\/\//i.test(v)) return { data, error: `${f.label}: link https:// se shuru hona chahiye (ya photo upload karein).` };
+        } else if (f.type === 'text') {
+          v = v.slice(0, f.max || 80);
+        } else if (f.type === 'rating') {
+          const n = parseFloat(v);
+          if (isNaN(n) || n < 1 || n > 5) return { data, error: "Google Rating 1 se 5 ke beech hona chahiye." };
+          v = Math.round(n * 10) / 10;
+        } else if (f.type === 'int') {
+          const n = parseInt(v, 10);
+          if (isNaN(n) || n < 0) return { data, error: "Total Reviews ek number hona chahiye." };
+          v = n;
+        } else if (f.type === 'phone') {
+          let d = v.replace(/\D/g, '');
+          if (d.length === 12 && d.startsWith('91')) d = d.slice(2);
+          if (d.length !== 10) return { data, error: "Call Number 10 digit ka hona chahiye." };
+          v = d;
+        } else if (f.type === 'upi') {
+          if (!/^[A-Za-z0-9._-]{2,}@[A-Za-z0-9]{2,}$/.test(v)) return { data, error: "UPI ID sahi format me daalein (name@bank)." };
+        } else if (f.type === 'color') {
+          if (!/^#[0-9a-fA-F]{6}$/.test(v)) return { data, error: "Brand Color hex format me ho, jaise #d4af37." };
+          v = v.toLowerCase();
+        }
+        data[f.key] = v;
+      }
+      return { data, error: "" };
+    }
+
+    function applyHubExtras(card) {
+      const $ = (id) => document.getElementById(id);
+      const okUrl = (u) => /^https?:\/\//i.test(String(u || '').trim()) ? String(u).trim() : '';
+      const has = (v) => v !== undefined && v !== null && String(v).trim() !== '';
+
+      const okImg = (u) => {
+        const t = String(u || '').trim();
+        return (/^https?:\/\//i.test(t) || /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+\/=]+$/.test(t)) ? t : '';
+      };
+      const cover = okImg(card.cover);
+      const logo = okImg(card.logo);
+      const coverEl = $('hub-cover');
+      const logoEl = $('hub-logo');
+      const iconEl = $('hub-default-icon');
+
+      if (cover) {
+        coverEl.style.backgroundImage = `url("${cover.replace(/"/g, '%22')}")`;
+        coverEl.classList.remove('hidden');
+      } else {
+        coverEl.classList.add('hidden');
       }
 
-      if (isSaf) {
-        if (!wp) return showActError("SafeTag ke liye WhatsApp number zaruri hai.");
-        if (url) {
-          const emg = normalizePhone(url);
-          if (!emg) return showActError("Emergency number 10 digit ka hona chahiye.");
-          url = emg;
+      if (logo) {
+        logoEl.onerror = () => { logoEl.classList.add('hidden'); iconEl.classList.remove('hidden'); };
+        logoEl.src = logo;
+        logoEl.classList.remove('hidden');
+        iconEl.classList.add('hidden');
+      } else {
+        logoEl.classList.add('hidden');
+        iconEl.classList.remove('hidden');
+      }
+      [logoEl, iconEl].forEach(el => ['-mt-10', 'relative', 'z-10'].forEach(c => el.classList.toggle(c, Boolean(cover))));
+
+      const tagEl = $('hub-tagline');
+      if (has(card.tagline)) { tagEl.textContent = String(card.tagline); tagEl.classList.remove('hidden'); }
+      else tagEl.classList.add('hidden');
+
+      const ratingEl = $('hub-rating');
+      if (has(card.rating)) {
+        const r = parseFloat(card.rating);
+        const cnt = parseInt(card.reviewCount, 10);
+        ratingEl.textContent = '';
+        if (!isNaN(r)) {
+          ratingEl.textContent = `★ ${r.toFixed(1)}` + (!isNaN(cnt) && cnt > 0 ? ` • ${cnt} Google reviews` : ' on Google');
+          ratingEl.classList.remove('hidden');
+        } else {
+          ratingEl.classList.add('hidden');
         }
       } else {
-        if (!safeUrl(url)) return showActError("Link http:// ya https:// se shuru hona chahiye.");
+        ratingEl.classList.add('hidden');
       }
 
-      const payload = isMenu
-        ? { url }
-        : { title: name || cardId, category, url, insta, whatsapp: wp };
+      const offerEl = $('hub-offer');
+      if (has(card.offer)) { offerEl.textContent = String(card.offer); offerEl.classList.remove('hidden'); }
+      else offerEl.classList.add('hidden');
 
-      const btn = document.getElementById('btn-activate-submit');
-      btn.disabled = true;
-      btn.innerText = "Updating Cloud...";
+      const bizName = (card.title && card.title !== card.id) ? card.title : 'Shop';
+      const mapsUrl = okUrl(card.maps);
+      const menuUrl = okUrl(card.menuUrl);
+      let phone = String(card.phone || '').replace(/\D/g, '');
+      if (phone.length === 12 && phone.startsWith('91')) phone = phone.slice(2);
+      const upi = String(card.upi || '').trim();
+      const upiOk = /^[A-Za-z0-9._-]{2,}@[A-Za-z0-9]{2,}$/.test(upi);
 
-      try {
-        await persistCard(cardId, pin, payload);
-        alert("Successfully Updated!");
-        location.reload();
-      } catch (err) {
-        let msg = err.message || "Update failed";
-        if (err.code && String(err.code).includes('permission-denied')) msg = "Galat PIN! Standee par diya hua 6-digit PIN dalein.";
-        if (err.code && String(err.code).includes('resource-exhausted')) msg = "Bahut zyada galat try. 15 minute baad dobara try karein.";
-        showActError(msg);
-        btn.disabled = false;
-        btn.innerText = "Save Changes";
+      const tiles = [
+        ['hub-btn-maps', mapsUrl, mapsUrl],
+        ['hub-btn-call', phone.length === 10, `tel:+91${phone}`],
+        ['hub-btn-upi',  upiOk, `upi://pay?pa=${encodeURIComponent(upi)}&pn=${encodeURIComponent(bizName)}&cu=INR`],
+        ['hub-btn-menu', menuUrl, menuUrl]
+      ];
+      let anyTile = false;
+      tiles.forEach(([id, show, href]) => {
+        const el = $(id);
+        if (show) { el.href = href; el.classList.remove('hidden'); anyTile = true; }
+        else el.classList.add('hidden');
+      });
+      $('hub-quick-grid').classList.toggle('hidden', !anyTile);
+
+      const color = /^#[0-9a-fA-F]{6}$/.test(String(card.brandColor || '')) ? card.brandColor : '';
+      const googleBtn = $('hub-btn-google');
+      if (color) {
+        googleBtn.style.background = color;
+        googleBtn.style.boxShadow = `0 10px 24px ${color}33`;
+        ratingEl.style.color = color;
+        ratingEl.style.borderColor = color + '66';
+        offerEl.style.borderColor = color + '99';
+      } else {
+        googleBtn.style.background = '';
+        googleBtn.style.boxShadow = '';
+        ratingEl.style.color = '';
+        ratingEl.style.borderColor = '';
+        offerEl.style.borderColor = '';
       }
     }
 
+    function handleActivationSubmit(e) {
+      e.preventDefault();
+      if (!activeCardDoc) return;
+
+      const enteredPin = document.getElementById('act-input-pin').value.trim();
+      const enteredName = document.getElementById('act-input-name').value.trim();
+      const enteredCategory = document.getElementById('act-input-category').value;
+      const enteredUrl = document.getElementById('act-input-url').value.trim();
+      const enteredInsta = document.getElementById('act-input-insta').value.trim();
+      const enteredWp = document.getElementById('act-input-wp').value.trim();
+
+      if (enteredPin !== activeCardDoc.pin && !isAdminSession()) {
+        alert("Galat PIN! Standee par diya hua 6-digit PIN dalein.");
+        return;
+      }
+
+      const _axSpecial = activeCardDoc.id.startsWith('MNU') || activeCardDoc.id.startsWith('SAF');
+      const _ax = _axSpecial ? { data: {}, error: "" } : readExtras('act');
+      if (_ax.error) {
+        alert(_ax.error);
+        return;
+      }
+
+      const submitBtn = document.getElementById('btn-activate-submit');
+      submitBtn.disabled = true;
+      submitBtn.innerText = "Updating Cloud...";
+
+      db.collection(COLLECTION_NAME).doc(activeCardDoc.id).update({
+        title: enteredName || activeCardDoc.id,
+        category: enteredCategory,
+        url: enteredUrl,
+        insta: enteredInsta,
+        whatsapp: enteredWp,
+        ..._ax.data,
+        activatedAt: firebase.firestore.FieldValue.serverTimestamp()
+      }).then(() => {
+        alert("Successfully Updated!");
+        location.reload();
+      }).catch(err => {
+        alert("Update failed: " + err.message);
+        submitBtn.disabled = false;
+        submitBtn.innerText = "Save Changes";
+      });
+    }
+
     // ==========================================
-    // ADMIN UI (TABS)
+    // ADMIN UI MANAGEMENT (STRICTLY ISOLATED TABS)
     // ==========================================
     function switchTab(tab) {
-      currentTab = tab;
       ['tags', 'hub-tags', 'menu-tags', 'saf-tags', 'batch', 'qr-studio'].forEach(t => {
         document.getElementById(`tab-${t}`).classList.add('hidden');
         const navBtn = document.getElementById(`nav-btn-${t}`);
@@ -1945,7 +2112,8 @@
       const activeBtn = document.getElementById(`nav-btn-${tab}`);
       if (activeBtn) activeBtn.className = 'px-3.5 py-1.5 rounded-lg text-xs font-bold text-white bg-slate-800 transition';
 
-      renderActiveTab(true);
+      if (tab === 'batch') renderStandees();
+      if (tab === 'qr-studio') renderQrStudio();
       lucide.createIcons();
     }
 
@@ -1975,32 +2143,31 @@
     }
 
     function buildStandardCardRow(tag) {
-      const id = esc(tag.id);
       const isLinked = tag.url && tag.url.trim() !== "";
       const isAiPro = tag.aiEnabled === true;
-      const tagRouteUrl = esc(cardUrl(tag.id, false));
+      const tagRouteUrl = `${baseDomain}?card=${tag.id}`;
       const hasWp = Boolean(formatWhatsAppNumber(tag.whatsapp));
       const due7d = isSevenDaysDue(tag);
 
       const aiButtonHtml = isAiPro
-        ? `<button onclick="toggleAiPlan('${id}', true)" title="Click to turn OFF Review Ideas" class="px-2.5 py-1 rounded-lg text-[10px] font-bold bg-indigo-500/20 text-indigo-300 border border-indigo-500/40 hover:bg-indigo-500/30 transition flex items-center gap-1.5">
+        ? `<button onclick="toggleAiPlan('${tag.id}', true)" title="Click to turn OFF Smart Reviews" class="px-2.5 py-1 rounded-lg text-[10px] font-bold bg-indigo-500/20 text-indigo-300 border border-indigo-500/40 hover:bg-indigo-500/30 transition flex items-center gap-1.5">
             <span class="w-1.5 h-1.5 rounded-full bg-indigo-400 animate-pulse"></span>
-            <span>IDEAS PRO (ON)</span>
+            <span>SMART PRO (ON)</span>
            </button>`
-        : `<button onclick="toggleAiPlan('${id}', false)" title="Click to turn ON Review Ideas" class="px-2.5 py-1 rounded-lg text-[10px] font-bold bg-slate-800 text-slate-400 border border-slate-700 hover:border-slate-500 hover:text-white transition flex items-center gap-1.5">
+        : `<button onclick="toggleAiPlan('${tag.id}', false)" title="Click to turn ON Smart Reviews" class="px-2.5 py-1 rounded-lg text-[10px] font-bold bg-slate-800 text-slate-400 border border-slate-700 hover:border-slate-500 hover:text-white transition flex items-center gap-1.5">
             <span class="w-1.5 h-1.5 rounded-full bg-slate-500"></span>
             <span>BASIC (OFF)</span>
            </button>`;
 
       const welcomeBtnHtml = isLinked
-        ? `<button onclick="sendClientWhatsApp('${id}', 'welcome')" title="${hasWp ? 'Send 1-Click Welcome WhatsApp' : 'Add WhatsApp number first'}" class="px-2 py-1 rounded-lg text-[10px] font-sans font-bold inline-flex items-center gap-1 transition ${tag.welcomeSent ? 'bg-slate-800 text-emerald-400 border border-emerald-500/30' : 'bg-emerald-600 hover:bg-emerald-500 text-white'}">
+        ? `<button onclick="sendClientWhatsApp('${tag.id}', 'welcome')" title="${hasWp ? 'Send 1-Click Welcome WhatsApp' : 'Add WhatsApp number first'}" class="px-2 py-1 rounded-lg text-[10px] font-sans font-bold inline-flex items-center gap-1 transition ${tag.welcomeSent ? 'bg-slate-800 text-emerald-400 border border-emerald-500/30' : 'bg-emerald-600 hover:bg-emerald-500 text-white'}">
             <i data-lucide="message-circle" class="w-3 h-3"></i>
             <span>${tag.welcomeSent ? 'WA ✓' : 'Welcome'}</span>
            </button>`
         : '';
 
       const checkinBtnHtml = (isLinked && due7d)
-        ? `<button onclick="sendClientWhatsApp('${id}', 'checkin')" title="Send 7-Day Check-in on WhatsApp" class="px-2 py-1 rounded-lg text-[10px] font-sans font-bold inline-flex items-center gap-1 bg-amber-500 hover:bg-amber-400 text-slate-950 transition">
+        ? `<button onclick="sendClientWhatsApp('${tag.id}', 'checkin')" title="Send 7-Day Check-in on WhatsApp" class="px-2 py-1 rounded-lg text-[10px] font-sans font-bold inline-flex items-center gap-1 bg-amber-500 hover:bg-amber-400 text-slate-950 transition">
             <i data-lucide="clock" class="w-3 h-3"></i>
             <span>7d Due</span>
            </button>`
@@ -2011,25 +2178,25 @@
       tr.innerHTML = `
         <td class="py-3 px-4 font-bold text-white flex items-center gap-2">
           <span class="w-2 h-2 rounded-full ${isLinked ? 'bg-emerald-400' : 'bg-amber-400'}"></span>
-          <span>${id}</span>
+          <span>${tag.id}</span>
         </td>
         <td class="py-3 px-4 max-w-[200px] truncate text-slate-300">
-          <div class="font-bold text-white truncate">${tag.title && tag.title !== tag.id ? esc(tag.title) : 'Not Linked'}</div>
-          <div class="text-[10px] text-slate-400 truncate">${esc(tag.category || 'Auto-detect')}</div>
+          <div class="font-bold text-white truncate">${tag.title && tag.title !== tag.id ? tag.title : 'Not Linked'}</div>
+          <div class="text-[10px] text-slate-400 truncate">${tag.category || 'Auto-detect'}</div>
         </td>
         <td class="py-3 px-4">${aiButtonHtml}</td>
-        <td class="py-3 px-4 font-mono text-emerald-400 font-bold bg-slate-950/40 rounded">${esc(getPin(tag))}</td>
-        <td class="py-3 px-4 text-center font-bold text-slate-200">${esc(tag.taps || 0)}</td>
+        <td class="py-3 px-4 font-mono text-emerald-400 font-bold bg-slate-950/40 rounded">${tag.pin}</td>
+        <td class="py-3 px-4 text-center font-bold text-slate-200">${tag.taps || 0}</td>
         <td class="py-3 px-4 text-right space-x-1.5 whitespace-nowrap">
           ${welcomeBtnHtml}
           ${checkinBtnHtml}
-          <a href="${tagRouteUrl}" target="_blank" rel="noopener noreferrer" class="p-1.5 bg-slate-800 hover:bg-slate-700 rounded-lg text-slate-300 inline-block align-middle">
+          <a href="${tagRouteUrl}" target="_blank" class="p-1.5 bg-slate-800 hover:bg-slate-700 rounded-lg text-slate-300 inline-block align-middle">
             <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
           </a>
-          <button onclick="openEditModal('${id}')" class="p-1.5 bg-slate-800 hover:bg-slate-700 rounded-lg text-indigo-300 align-middle">
-            <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+          <button onclick="openEditModal('${tag.id}')" class="p-1.5 bg-slate-800 hover:bg-slate-700 rounded-lg text-indigo-300 align-middle">
+            <i data-lucide="edit-3" class="w-3.5 h-3.5"></i>
           </button>
-          <button onclick="deleteTag('${id}')" class="p-1.5 bg-slate-800 hover:bg-rose-900/50 rounded-lg text-rose-400 align-middle">
+          <button onclick="deleteTag('${tag.id}')" class="p-1.5 bg-slate-800 hover:bg-rose-900/50 rounded-lg text-rose-400 align-middle">
             <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
           </button>
         </td>
@@ -2040,11 +2207,14 @@
     function renderTagsTable() {
       const tbody = document.getElementById('tags-table-body');
       tbody.innerHTML = "";
+
       const reviewTags = tags.filter(t => !t.id.startsWith('MNU') && !t.id.startsWith('HUB') && !t.id.startsWith('SAF'));
+
       if (reviewTags.length === 0) {
         tbody.innerHTML = `<tr><td colspan="6" class="text-center py-6 text-slate-500">No TAP review standees registered yet.</td></tr>`;
         return;
       }
+
       reviewTags.forEach(tag => tbody.appendChild(buildStandardCardRow(tag)));
       lucide.createIcons();
     }
@@ -2052,18 +2222,23 @@
     function renderHubTable() {
       const tbody = document.getElementById('hub-table-body');
       tbody.innerHTML = "";
+
       const hubTags = tags.filter(t => t.id.startsWith('HUB'));
+
       if (hubTags.length === 0) {
         tbody.innerHTML = `<tr><td colspan="6" class="text-center py-6 text-slate-500">No HUB 3-in-1 cards generated yet. Click 'Add HUB Batch' above.</td></tr>`;
         return;
       }
+
       hubTags.forEach(tag => tbody.appendChild(buildStandardCardRow(tag)));
       lucide.createIcons();
     }
 
     function renderSafTable() {
       const tbody = document.getElementById('saf-table-body');
+      if (!tbody) return;
       tbody.innerHTML = "";
+
       const safTags = tags.filter(t => t.id.startsWith('SAF'));
       if (safTags.length === 0) {
         tbody.innerHTML = `<tr><td colspan="6" class="text-center py-6 text-slate-500">No SafeTag cards generated yet. Click 'Add SAF Batch' above.</td></tr>`;
@@ -2071,25 +2246,24 @@
       }
 
       safTags.forEach(tag => {
-        const id = esc(tag.id);
-        const tagRouteUrl = esc(cardUrl(tag.id, false));
+        const tagRouteUrl = `${baseDomain}?card=${tag.id}`;
         const hasWp = Boolean(formatWhatsAppNumber(tag.whatsapp));
         const tr = document.createElement('tr');
         tr.className = "hover:bg-slate-800/40 transition";
         tr.innerHTML = `
-          <td class="py-3 px-4 font-bold text-orange-300 font-mono">${id}</td>
-          <td class="py-3 px-4 text-white font-sans font-bold">${(tag.title && tag.title !== tag.id) ? esc(tag.title) : '<span class="text-slate-500 font-normal">Not Activated</span>'}</td>
-          <td class="py-3 px-4 font-mono ${hasWp ? 'text-emerald-400' : 'text-slate-500'}">${esc(tag.whatsapp || 'Pending')}</td>
-          <td class="py-3 px-4 font-mono text-emerald-400 font-bold bg-slate-950/40 rounded">${esc(getPin(tag))}</td>
-          <td class="py-3 px-4 text-center font-bold text-slate-200">${esc(tag.taps || 0)}</td>
+          <td class="py-3 px-4 font-bold text-orange-300 font-mono">${tag.id}</td>
+          <td class="py-3 px-4 text-white font-sans font-bold">${(tag.title && tag.title !== tag.id) ? tag.title : '<span class="text-slate-500 font-normal">Not Activated</span>'}</td>
+          <td class="py-3 px-4 font-mono ${hasWp ? 'text-emerald-400' : 'text-slate-500'}">${tag.whatsapp || 'Pending'}</td>
+          <td class="py-3 px-4 font-mono text-emerald-400 font-bold bg-slate-950/40 rounded">${tag.pin}</td>
+          <td class="py-3 px-4 text-center font-bold text-slate-200">${tag.taps || 0}</td>
           <td class="py-3 px-4 text-right space-x-2">
-            <a href="${tagRouteUrl}" target="_blank" rel="noopener noreferrer" class="p-1.5 bg-slate-800 hover:bg-slate-700 rounded-lg text-slate-300 inline-block">
+            <a href="${tagRouteUrl}" target="_blank" class="p-1.5 bg-slate-800 hover:bg-slate-700 rounded-lg text-slate-300 inline-block">
               <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
             </a>
-            <button onclick="openEditModal('${id}')" class="p-1.5 bg-slate-800 hover:bg-slate-700 rounded-lg text-orange-300">
-              <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+            <button onclick="openEditModal('${tag.id}')" class="p-1.5 bg-slate-800 hover:bg-slate-700 rounded-lg text-orange-300">
+              <i data-lucide="edit-3" class="w-3.5 h-3.5"></i>
             </button>
-            <button onclick="deleteTag('${id}')" class="p-1.5 bg-slate-800 hover:bg-rose-900/50 rounded-lg text-rose-400">
+            <button onclick="deleteTag('${tag.id}')" class="p-1.5 bg-slate-800 hover:bg-rose-900/50 rounded-lg text-rose-400">
               <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
             </button>
           </td>
@@ -2102,31 +2276,33 @@
     function renderMenuTable() {
       const tbody = document.getElementById('menu-table-body');
       tbody.innerHTML = "";
+
       const menuTags = tags.filter(t => t.id.startsWith('MNU'));
+
       if (menuTags.length === 0) {
         tbody.innerHTML = `<tr><td colspan="6" class="text-center py-6 text-slate-500">No menu tiles generated yet. Select 'Menu' in Bulk Generator.</td></tr>`;
         return;
       }
 
       menuTags.forEach(tag => {
-        const id = esc(tag.id);
-        const tagRouteUrl = esc(cardUrl(tag.id, true));
+        const tagRouteUrl = `${baseDomain}?menu=${tag.id}`;
+
         const tr = document.createElement('tr');
         tr.className = "hover:bg-slate-800/40 transition";
         tr.innerHTML = `
-          <td class="py-3 px-4 font-bold text-amber-300 font-mono">${id}</td>
-          <td class="py-3 px-4 text-slate-300 font-mono font-bold">${id}</td>
-          <td class="py-3 px-4 max-w-[200px] truncate text-slate-400 font-mono">${tag.url ? esc(tag.url) : '<span class="text-amber-500/70 font-sans">Not Linked</span>'}</td>
-          <td class="py-3 px-4 font-mono text-emerald-400 font-bold bg-slate-950/40 rounded">${esc(getPin(tag))}</td>
-          <td class="py-3 px-4 text-center font-bold text-slate-200">${esc(tag.taps || 0)}</td>
+          <td class="py-3 px-4 font-bold text-amber-300 font-mono">${tag.id}</td>
+          <td class="py-3 px-4 text-slate-300 font-mono font-bold">${tag.id}</td>
+          <td class="py-3 px-4 max-w-[200px] truncate text-slate-400 font-mono">${tag.url || '<span class="text-amber-500/70 font-sans">Not Linked</span>'}</td>
+          <td class="py-3 px-4 font-mono text-emerald-400 font-bold bg-slate-950/40 rounded">${tag.pin}</td>
+          <td class="py-3 px-4 text-center font-bold text-slate-200">${tag.taps || 0}</td>
           <td class="py-3 px-4 text-right space-x-2">
-            <a href="${tagRouteUrl}" target="_blank" rel="noopener noreferrer" class="p-1.5 bg-slate-800 hover:bg-slate-700 rounded-lg text-slate-300 inline-block">
+            <a href="${tagRouteUrl}" target="_blank" class="p-1.5 bg-slate-800 hover:bg-slate-700 rounded-lg text-slate-300 inline-block">
               <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
             </a>
-            <button onclick="openEditModal('${id}')" class="p-1.5 bg-slate-800 hover:bg-slate-700 rounded-lg text-amber-300">
-              <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+            <button onclick="openEditModal('${tag.id}')" class="p-1.5 bg-slate-800 hover:bg-slate-700 rounded-lg text-amber-300">
+              <i data-lucide="edit-3" class="w-3.5 h-3.5"></i>
             </button>
-            <button onclick="deleteTag('${id}')" class="p-1.5 bg-slate-800 hover:bg-rose-900/50 rounded-lg text-rose-400">
+            <button onclick="deleteTag('${tag.id}')" class="p-1.5 bg-slate-800 hover:bg-rose-900/50 rounded-lg text-rose-400">
               <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
             </button>
           </td>
@@ -2137,26 +2313,28 @@
     }
 
     // ==========================================
-    // BATCH GENERATOR
+    // BATCH GENERATOR (STRICTLY ISOLATED BY TYPE)
     // ==========================================
     function handleBatchGenerate(e) {
       e.preventDefault();
       const typeSelect = document.getElementById('gen-type').value;
       const prefix = typeSelect === 'saf' ? 'SAF' : (typeSelect === 'menu' ? 'MNU' : (typeSelect === 'hub' ? 'HUB' : 'TAP'));
-      const startNum = Math.max(1, parseInt(document.getElementById('gen-start').value, 10) || 1);
-      const count = Math.min(200, Math.max(1, parseInt(document.getElementById('gen-qty').value, 10) || 20));
+      const startNum = parseInt(document.getElementById('gen-start').value, 10) || 1;
+      const count = parseInt(document.getElementById('gen-qty').value, 10) || 20;
 
       const batch = db.batch();
       let createdCount = 0;
 
       for (let i = 0; i < count; i++) {
-        const id = `${prefix}${String(startNum + i).padStart(3, '0')}`;
+        const num = startNum + i;
+        const padded = String(num).padStart(3, '0');
+        const id = `${prefix}${padded}`;
 
         if (!tags.some(t => t.id === id)) {
-          const pin = generatePin();
+          const pin = Math.floor(100000 + Math.random() * 900000).toString();
           const docRef = db.collection(COLLECTION_NAME).doc(id);
-
-          const data = {
+          
+          batch.set(docRef, {
             url: "",
             insta: "",
             whatsapp: "",
@@ -2164,16 +2342,10 @@
             category: "Auto-detect from Business Name",
             aiEnabled: false,
             type: typeSelect,
+            pin: pin,
             taps: 0,
             createdAt: firebase.firestore.FieldValue.serverTimestamp()
-          };
-
-          if (SECURE_MODE) {
-            batch.set(db.collection(SECRETS_COLLECTION).doc(id), { pin, failCount: 0, lockedUntil: 0 });
-          } else {
-            data.pin = pin;
-          }
-          batch.set(docRef, data);
+          });
           createdCount++;
         }
       }
@@ -2183,16 +2355,14 @@
         return;
       }
 
-      batch.commit()
-        .then(() => showToast(`Batch of ${createdCount} ${prefix} cards generated!`))
-        .catch(err => alert("Error: " + err.message));
+      batch.commit().then(() => {
+        showToast(`Batch of ${createdCount} ${prefix} cards generated!`);
+      }).catch(err => alert("Error: " + err.message));
     }
 
     // ==========================================
-    // STANDEE PRINT RENDERER
+    // STANDEE PRINT RENDERER (ISOLATED TAP vs HUB vs MNU)
     // ==========================================
-    const renderStandeesDebounced = debounce(() => renderStandees(), 250);
-
     function renderStandees() {
       const container = document.getElementById('standees-grid');
       container.innerHTML = "";
@@ -2200,7 +2370,7 @@
       const currentType = document.getElementById('gen-type') ? document.getElementById('gen-type').value : 'review';
       const printTheme = document.getElementById('print-theme') ? document.getElementById('print-theme').value : 'white';
       const isDarkCard = printTheme === 'black';
-      const customTextVal = document.getElementById('print-custom-text') ? esc(document.getElementById('print-custom-text').value.trim()) : '';
+      const customTextVal = document.getElementById('print-custom-text') ? document.getElementById('print-custom-text').value.trim() : '';
       const itemsToPrint = tags.filter(t => {
         if (currentType === 'saf') return t.id.startsWith('SAF');
         if (currentType === 'menu') return t.id.startsWith('MNU');
@@ -2214,12 +2384,11 @@
       }
 
       itemsToPrint.forEach(item => {
-        const itemId = esc(item.id);
         const qrId = `qr-${item.id}`;
         const isMenu = item.id.startsWith('MNU');
         const isHub = item.id.startsWith('HUB');
         const isSaf = item.id.startsWith('SAF');
-        const scanUrl = cardUrl(item.id, isMenu);
+        const scanUrl = `${baseDomain}?${isMenu ? 'menu' : 'card'}=${item.id}`;
 
         const card = document.createElement('div');
 
@@ -2240,7 +2409,7 @@
             </div>
             <div class="w-full py-1 px-3 border-t ${isDarkCard ? 'border-slate-800 text-slate-400' : 'border-slate-200 text-slate-500'} flex items-center justify-between text-[7px] font-bold">
               <span>${customTextVal || 'PRIVACY PROTECTED'}</span>
-              <span class="font-mono">${itemId}</span>
+              <span class="font-mono">${item.id}</span>
             </div>
           `;
         } else if (isMenu) {
@@ -2259,7 +2428,7 @@
             </div>
 
             <div class="w-full pb-5 pt-1 px-4 flex flex-col items-center">
-              <span class="text-[15px] font-mono font-black text-amber-400 tracking-widest uppercase">${itemId}</span>
+              <span class="text-[15px] font-mono font-black text-amber-400 tracking-widest uppercase">${item.id}</span>
               <p class="text-[11px] text-slate-400 mt-1">Tap or Scan camera to browse food & drinks</p>
               <span class="text-[9px] font-semibold tracking-wider text-amber-500/80 uppercase mt-1">${customTextVal || 'Powered by TapSpot'}</span>
             </div>
@@ -2287,12 +2456,12 @@
               ${isDarkCard ? '' : `
               <svg viewBox="0 0 280 105" preserveAspectRatio="none" class="absolute inset-0 w-full h-full pointer-events-none">
                 <defs>
-                  <linearGradient id="hub-sky-${itemId}" x1="0" y1="0" x2="0" y2="1">
+                  <linearGradient id="hub-sky-${item.id}" x1="0" y1="0" x2="0" y2="1">
                     <stop offset="0%" stop-color="#60a5fa" stop-opacity="0.55"/>
                     <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
                   </linearGradient>
                 </defs>
-                <path d="M0,0 L280,0 L280,96 Q140,114 0,98 Z" fill="url(#hub-sky-${itemId})"/>
+                <path d="M0,0 L280,0 L280,96 Q140,114 0,98 Z" fill="url(#hub-sky-${item.id})"/>
                 <path d="M0,0 L280,0 L280,88 Q140,106 0,90 Z" fill="#17469e"/>
               </svg>`}
               <div class="relative z-10 flex items-center gap-2.5 text-[#facc15] text-[20px] leading-none mb-1.5 drop-shadow-sm">
@@ -2305,7 +2474,7 @@
               <p class="relative z-10 text-[10px] font-medium ${isDarkCard ? 'text-slate-400' : 'text-blue-100'} mt-0.5">— Your support helps us grow! —</p>
             </div>
 
-            <!-- 3-IN-1 ICONS ROW -->
+            <!-- 3-IN-1 LARGE SOCIAL & REVIEW ICONS ROW -->
             <div class="w-full px-3 py-1 grid grid-cols-3 items-start">
               <div class="flex flex-col items-center border-r ${isDarkCard ? 'border-slate-700' : 'border-sky-200'} px-1.5">
                 <div class="w-14 h-14 rounded-full ${isDarkCard ? 'bg-slate-900/80 ring-1 ring-slate-600/70' : 'bg-white shadow-sm'} flex items-center justify-center mb-1.5">
@@ -2357,16 +2526,22 @@
                     </svg>
                   </div>
                   <svg class="w-[88px] h-[88px] -ml-3.5 relative z-10" viewBox="0 0 80 80" fill="none">
+                    <!-- Hand palm/wrist behind & right -->
                     <path d="M26 52 L34 68 L56 60 L50 38" fill="${phoneFill}" stroke="${handStroke}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+                    <!-- Phone body -->
                     <rect x="22" y="8" width="28" height="46" rx="4.5" fill="${phoneFill}" stroke="${handStroke}" stroke-width="2.6"/>
+                    <!-- Top speaker -->
                     <line x1="32" y1="13" x2="40" y2="13" stroke="${handStroke}" stroke-width="2.2" stroke-linecap="round"/>
+                    <!-- NFC waves inside phone -->
                     <path d="M30 24a8 8 0 0 1 12 0" stroke="${handStroke}" stroke-width="2.1" stroke-linecap="round"/>
                     <path d="M32.5 27.5a5 5 0 0 1 7 0" stroke="${handStroke}" stroke-width="2.1" stroke-linecap="round"/>
                     <text x="36" y="39" font-size="9.5" font-weight="900" text-anchor="middle" fill="${handStroke}">NFC</text>
+                    <!-- 4 fingers gripping left edge -->
                     <path d="M22 20H17.5C15.8 20 14.5 21.3 14.5 23C14.5 24.7 15.8 26 17.5 26H22" fill="${phoneFill}" stroke="${handStroke}" stroke-width="2.3" stroke-linecap="round"/>
                     <path d="M22 26.5H17C15.3 26.5 14 27.8 14 29.5C14 31.2 15.3 32.5 17 32.5H22" fill="${phoneFill}" stroke="${handStroke}" stroke-width="2.3" stroke-linecap="round"/>
                     <path d="M22 33H17.5C15.8 33 14.5 34.3 14.5 36C14.5 37.7 15.8 39 17.5 39H22" fill="${phoneFill}" stroke="${handStroke}" stroke-width="2.3" stroke-linecap="round"/>
                     <path d="M22 39.5H18.5C17 39.5 15.8 40.7 15.8 42.2C15.8 43.7 17 44.8 18.5 44.8H22" fill="${phoneFill}" stroke="${handStroke}" stroke-width="2.3" stroke-linecap="round"/>
+                    <!-- Thumb wrapping from right -->
                     <path d="M50 38 C53 35 52 29 47 29 C44 29 42 32 45 36 L50 44" fill="${phoneFill}" stroke="${handStroke}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
                   </svg>
                 </div>
@@ -2377,10 +2552,11 @@
                 <div class="${isDarkCard ? 'bg-[#111318]' : 'bg-white'}">
                   <div id="${qrId}" class="w-[104px] h-[104px]"></div>
                 </div>
-                <span class="text-[10px] font-mono font-extrabold ${isDarkCard ? 'text-slate-300' : 'text-slate-800'} mt-1">${itemId}</span>
+                <span class="text-[10px] font-mono font-extrabold ${isDarkCard ? 'text-slate-300' : 'text-slate-800'} mt-1">${item.id}</span>
               </div>
             </div>
 
+            <!-- WHITE LABEL / CUSTOM TEXT AT BOTTOM -->
             <div class="w-full pb-2 text-center">
               <span class="text-[9.5px] font-bold tracking-wider ${isDarkCard ? 'text-slate-400' : 'text-slate-500'}">${customTextVal || 'Powered by TapSpot'}</span>
             </div>
@@ -2391,6 +2567,7 @@
           card.style.height = "4.35in";
 
           card.innerHTML = `
+            <!-- TOP SECTION: HEADER + NON-OVERLAPPING GOOGLE G BADGE -->
             <div class="w-full flex flex-col items-center">
               <div class="w-full relative overflow-hidden pt-4 pb-10 px-4 text-white flex flex-col items-center">
                 <svg viewBox="0 0 280 115" preserveAspectRatio="none" class="absolute inset-0 w-full h-full pointer-events-none">
@@ -2406,6 +2583,7 @@
                 </p>
               </div>
 
+              <!-- PERFECT ROUND GOOGLE 'G' BADGE (CLEAR OF TEXT) -->
               <div style="width: 64px; height: 64px; min-width: 64px; min-height: 64px; border-radius: 9999px;"
                    class="relative -mt-7 z-20 mx-auto bg-white shadow-md border border-slate-200 flex items-center justify-center">
                 <svg class="w-10 h-10" viewBox="0 0 48 48">
@@ -2417,6 +2595,7 @@
               </div>
             </div>
 
+            <!-- MIDDLE ACTION ROW (CLEAN QR WITHOUT BORDER) -->
             <div class="w-full px-5 py-1 flex items-center justify-between">
               <div class="flex-1 flex flex-col items-center">
                 <svg class="w-16 h-16 text-[#1e293b] mb-1" viewBox="0 0 64 64" fill="none">
@@ -2447,8 +2626,9 @@
               </div>
             </div>
 
+            <!-- FOOTER -->
             <div class="w-full pb-3.5 pt-1 px-4 flex flex-col items-center">
-              <span class="text-[11.5px] font-mono font-extrabold ${isDarkCard ? 'text-amber-400' : 'text-slate-800'} uppercase tracking-widest">${itemId}</span>
+              <span class="text-[11.5px] font-mono font-extrabold ${isDarkCard ? 'text-amber-400' : 'text-slate-800'} uppercase tracking-widest">${item.id}</span>
               <p class="text-[11.5px] font-black uppercase tracking-wide ${isDarkCard ? 'text-white' : 'text-[#0f172a]'} mt-0.5">TAP TO RATE YOUR EXPERIENCE</p>
               <span class="text-[8.5px] font-bold tracking-widest text-slate-400 uppercase mt-0.5">${customTextVal || 'Powered by TapSpot'}</span>
             </div>
@@ -2456,13 +2636,11 @@
         }
 
         container.appendChild(card);
-        const invert = isHub && isDarkCard;
-        renderQR(qrId, scanUrl, isSaf ? 96 : (isHub ? 104 : (isMenu ? 116 : 108)),
-                 invert ? "#ffffff" : "#0f172a", invert ? "#111318" : "#ffffff");
+        renderQR(qrId, scanUrl, isHub ? 104 : 108, isHub && isDarkCard);
       });
     }
 
-    function renderQR(elementId, text, size = 108, colorDark = "#0f172a", colorLight = "#ffffff") {
+    function renderQR(elementId, text, size = 108, invertDark = false) {
       const container = document.getElementById(elementId);
       if (!container) return;
       container.innerHTML = "";
@@ -2472,13 +2650,14 @@
           text: text,
           width: size,
           height: size,
-          colorDark: colorDark,
-          colorLight: colorLight,
+          colorDark: invertDark ? "#ffffff" : "#0f172a",
+          colorLight: invertDark ? "#111318" : "#ffffff",
           correctLevel: QRCode.CorrectLevel.M
         });
       } catch (err) {
+        const encoded = encodeURIComponent(text);
         const img = document.createElement("img");
-        img.src = `https://api.qrserver.com/v1/create-qr-code/?size=${size}x${size}&data=${encodeURIComponent(text)}&margin=1`;
+        img.src = `https://api.qrserver.com/v1/create-qr-code/?size=${size}x${size}&data=${encoded}&margin=1`;
         img.style.width = `${size}px`;
         img.style.height = `${size}px`;
         img.className = "object-contain";
@@ -2493,6 +2672,8 @@
       if (!currentEditingId) return;
       try {
         await db.collection(COLLECTION_NAME).doc(currentEditingId).update({ taps: 0 });
+        const card = tags.find(t => t.id === currentEditingId);
+        if (card) card.taps = 0;
         document.getElementById('edit-modal-taps').innerText = '0 Taps';
         showToast("Taps reset to 0!");
       } catch (err) {
@@ -2508,7 +2689,6 @@
 
       const isMenu = card.id.startsWith('MNU');
       const isSaf = card.id.startsWith('SAF');
-      document.getElementById('edit-form-err').classList.add('hidden');
       document.getElementById('edit-modal-id').innerText = card.id;
       document.getElementById('edit-modal-taps').innerText = `${card.taps || 0} Taps`;
       document.getElementById('edit-input-ai').checked = card.aiEnabled === true;
@@ -2517,15 +2697,20 @@
       document.getElementById('edit-input-url').value = card.url || "";
       document.getElementById('edit-input-insta').value = card.insta || "";
       document.getElementById('edit-input-wp').value = card.whatsapp || "";
-      const pinVal = getPin(card);
-      document.getElementById('edit-input-pin').value = pinVal === '—' ? '' : pinVal;
+      document.getElementById('edit-input-pin').value = card.pin;
 
       document.getElementById('edit-group-ai').style.display = (isMenu || isSaf) ? 'none' : 'flex';
       document.getElementById('edit-group-bizname').style.display = isMenu ? 'none' : 'block';
       document.getElementById('edit-group-category').style.display = (isMenu || isSaf) ? 'none' : 'block';
       document.getElementById('edit-group-insta').style.display = (isMenu || isSaf) ? 'none' : 'block';
       document.getElementById('edit-group-wp').style.display = isMenu ? 'none' : 'block';
-      document.getElementById('edit-input-url').placeholder = isSaf ? 'Emergency Call Number (Optional)' : 'https://...';
+      document.getElementById('edit-group-extra').style.display = (isMenu || isSaf) ? 'none' : 'block';
+      fillExtras('edit', card);
+      const editUrlEl = document.getElementById('edit-input-url');
+      if (editUrlEl) {
+        editUrlEl.type = isSaf ? 'text' : 'url';
+        editUrlEl.placeholder = isSaf ? 'Emergency Call Number (Optional)' : 'https://...';
+      }
 
       document.getElementById('modal-edit').classList.remove('hidden');
       lucide.createIcons();
@@ -2535,65 +2720,30 @@
       document.getElementById('modal-edit').classList.add('hidden');
     }
 
-    function showEditError(msg) {
-      const el = document.getElementById('edit-form-err');
-      el.innerText = msg;
-      el.classList.remove('hidden');
-    }
-
     function handleEditSubmit(e) {
       e.preventDefault();
       if (!currentEditingId) return;
-      const card = tags.find(t => t.id === currentEditingId);
-      if (!card) return;
-      const isSaf = card.id.startsWith('SAF');
 
-      const pin = document.getElementById('edit-input-pin').value.trim();
-      let url = document.getElementById('edit-input-url').value.trim();
-      const wpRaw = document.getElementById('edit-input-wp').value.trim();
-
-      if (!isValidPin(pin)) return showEditError("PIN 6 digit ka hona chahiye (sirf numbers).");
-
-      let wp = "";
-      if (wpRaw) {
-        wp = normalizePhone(wpRaw);
-        if (!wp) return showEditError("Phone number 10 digit ka hona chahiye.");
-      }
-      if (url) {
-        if (isSaf) {
-          const emg = normalizePhone(url);
-          if (!emg) return showEditError("Emergency number 10 digit ka hona chahiye.");
-          url = emg;
-        } else if (!safeUrl(url)) {
-          return showEditError("URL http:// ya https:// se shuru hona chahiye.");
-        }
+      const _exSpecial = currentEditingId.startsWith('MNU') || currentEditingId.startsWith('SAF');
+      const _ex = _exSpecial ? { data: {}, error: "" } : readExtras('edit');
+      if (_ex.error) {
+        alert(_ex.error);
+        return;
       }
 
-      const payload = {
+      db.collection(COLLECTION_NAME).doc(currentEditingId).update({
         aiEnabled: document.getElementById('edit-input-ai').checked,
         title: document.getElementById('edit-input-name').value.trim() || currentEditingId,
         category: document.getElementById('edit-input-category').value,
-        url: url,
+        url: document.getElementById('edit-input-url').value.trim(),
         insta: document.getElementById('edit-input-insta').value.trim(),
-        whatsapp: wp
-      };
-
-      if ((url || wp) && !card.activatedAt) {
-        payload.activatedAt = firebase.firestore.FieldValue.serverTimestamp();
-      }
-
-      const batch = db.batch();
-      if (SECURE_MODE) {
-        batch.set(db.collection(SECRETS_COLLECTION).doc(currentEditingId), { pin }, { merge: true });
-      } else {
-        payload.pin = pin;
-      }
-      batch.update(db.collection(COLLECTION_NAME).doc(currentEditingId), payload);
-
-      batch.commit().then(() => {
+        whatsapp: document.getElementById('edit-input-wp').value.trim(),
+        pin: document.getElementById('edit-input-pin').value.trim(),
+        ..._ex.data
+      }).then(() => {
         closeEditModal();
         showToast("Card updated!");
-      }).catch(err => showEditError(err.message));
+      }).catch(err => alert(err.message));
     }
 
     function unlinkActiveTag() {
@@ -2606,7 +2756,7 @@
         aiEnabled: false,
         welcomeSent: false,
         checkinSent: false,
-        activatedAt: firebase.firestore.FieldValue.delete()
+        ...EXTRA_BLANK
       }).then(() => {
         closeEditModal();
         showToast("Card reset to setup mode.");
@@ -2616,20 +2766,16 @@
     function deleteTag(cardId) {
       if (!confirm(`Are you sure you want to delete ${cardId}?`)) return;
 
-      const batch = db.batch();
-      batch.delete(db.collection(COLLECTION_NAME).doc(cardId));
-      if (SECURE_MODE) batch.delete(db.collection(SECRETS_COLLECTION).doc(cardId));
-
-      batch.commit()
-        .then(() => showToast("Card deleted."))
-        .catch(err => alert(err.message));
+      db.collection(COLLECTION_NAME).doc(cardId).delete().then(() => {
+        showToast("Card deleted.");
+      }).catch(err => alert(err.message));
     }
+
 
     // ==========================================
     // CUSTOM DESIGN + QR STUDIO
     // ==========================================
     let customQrBgDataUrl = "";
-    const renderQrStudioDebounced = debounce(() => renderQrStudio(), 200);
 
     function handleQrBgUpload(e) {
       const file = e.target.files && e.target.files[0];
@@ -2644,10 +2790,6 @@
     }
 
     function printQrStudio() {
-      if (isUnsafeDomain(baseDomain) &&
-          !confirm("Base URL local/test jaisa hai. Is se bane QR customers ke phone par nahi khulenge. Phir bhi print karna hai?")) {
-        return;
-      }
       document.body.classList.add('printing-qr-studio');
       renderQrStudio();
       setTimeout(() => {
@@ -2661,19 +2803,19 @@
       if (!grid) return;
       grid.innerHTML = "";
 
-      const series = document.getElementById('qr-studio-series').value;
-      const colorMode = document.getElementById('qr-studio-color').value;
-      const showId = document.getElementById('qr-show-id').checked;
-      const posX = document.getElementById('qr-pos-x').value;
-      const posY = document.getElementById('qr-pos-y').value;
-      const qrSize = parseInt(document.getElementById('qr-size').value, 10);
+      const series = document.getElementById('qr-studio-series') ? document.getElementById('qr-studio-series').value : 'review';
+      const colorMode = document.getElementById('qr-studio-color') ? document.getElementById('qr-studio-color').value : 'dark';
+      const showId = document.getElementById('qr-show-id') ? document.getElementById('qr-show-id').checked : true;
+      const posX = document.getElementById('qr-pos-x') ? document.getElementById('qr-pos-x').value : 62;
+      const posY = document.getElementById('qr-pos-y') ? document.getElementById('qr-pos-y').value : 54;
+      const qrSize = parseInt(document.getElementById('qr-size') ? document.getElementById('qr-size').value : 105, 10);
 
-      document.getElementById('qr-val-x').innerText = `${posX}%`;
-      document.getElementById('qr-val-y').innerText = `${posY}%`;
-      document.getElementById('qr-val-size').innerText = `${qrSize}px`;
+      if (document.getElementById('qr-val-x')) document.getElementById('qr-val-x').innerText = `${posX}%`;
+      if (document.getElementById('qr-val-y')) document.getElementById('qr-val-y').innerText = `${posY}%`;
+      if (document.getElementById('qr-val-size')) document.getElementById('qr-val-size').innerText = `${qrSize}px`;
 
-      const rangeStart = parseInt(document.getElementById('qr-range-start').value, 10);
-      const rangeEnd = parseInt(document.getElementById('qr-range-end').value, 10);
+      const rangeStart = parseInt(document.getElementById('qr-range-start') ? document.getElementById('qr-range-start').value : '', 10);
+      const rangeEnd = parseInt(document.getElementById('qr-range-end') ? document.getElementById('qr-range-end').value : '', 10);
 
       const items = tags.filter(t => {
         const matchesSeries = series === 'saf'
@@ -2698,7 +2840,7 @@
       items.forEach(item => {
         const qrId = `custom-qr-${item.id}`;
         const isMenu = item.id.startsWith('MNU');
-        const scanUrl = cardUrl(item.id, isMenu);
+        const scanUrl = `${baseDomain}?${isMenu ? 'menu' : 'card'}=${item.id}`;
 
         const card = document.createElement('div');
         card.className = "custom-qr-card bg-white rounded-[24px] border border-slate-300 shadow-xl relative overflow-hidden my-3 mx-auto flex items-center justify-center";
@@ -2736,10 +2878,27 @@
         card.appendChild(overlay);
         grid.appendChild(card);
 
-        renderQR(qrId, scanUrl, qrSize,
-                 isWhiteQr ? "#ffffff" : "#0f172a",
-                 hasWhiteBox ? "#ffffff" : "rgba(0,0,0,0)");
+        const qrContainer = document.getElementById(qrId);
+        if (qrContainer) {
+          new QRCode(qrContainer, {
+            text: scanUrl,
+            width: qrSize,
+            height: qrSize,
+            colorDark: isWhiteQr ? "#ffffff" : "#0f172a",
+            colorLight: hasWhiteBox ? "#ffffff" : "rgba(0,0,0,0)",
+            correctLevel: QRCode.CorrectLevel.M
+          });
+        }
       });
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      document.getElementById('toast-msg').innerText = msg;
+      toast.classList.remove('translate-y-20', 'opacity-0');
+      setTimeout(() => {
+        toast.classList.add('translate-y-20', 'opacity-0');
+      }, 3000);
     }
   </script>
 </body>
