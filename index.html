@@ -625,6 +625,9 @@
           <button onclick="resetDomainToCurrent()" title="Reset to current browser URL" class="px-2.5 py-1 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-lg text-xs font-semibold">
             Current
           </button>
+          <button id="btn-migrate-pins" onclick="migratePinsToSecrets()" class="hidden px-2.5 py-1 bg-amber-500 hover:bg-amber-400 text-slate-950 rounded-lg text-xs font-bold whitespace-nowrap">
+            Secure PINs
+          </button>
         </div>
       </div>
     </div>
@@ -1055,6 +1058,8 @@
     const db = firebase.firestore();
     const auth = firebase.auth();
     const COLLECTION_NAME = 'nfcStandees';
+    const SECRETS_COLLECTION = 'nfcSecrets';
+    const ATTEMPTS_COLLECTION = 'nfcAttempts';
     const ADMIN_UIDS = ["nuNglcyiBPPIhfzAdFn1uma9Mbh1"];
     const DOMAIN_KEY = 'tapspot_base_domain_v1';
 
@@ -1067,6 +1072,86 @@
     // Triple Tap Tracker Variables
     let tapCount = 0;
     let tapResetTimeout = null;
+
+    // ==========================================
+    // SECURE PIN SYSTEM (free, rules-based)
+    // PIN ab public card doc me nahi, sirf `nfcSecrets` me (sirf admin padh sakta hai).
+    // Merchant save karte waqt PIN `nfcAttempts` me jaata hai; Firestore rules sahi PIN check karte hain.
+    // ==========================================
+    let pinsMap = {};
+
+    function getPin(tag) {
+      return pinsMap[tag.id] || tag.pin || '—';
+    }
+
+    function generatePin() {
+      const buf = new Uint32Array(1);
+      crypto.getRandomValues(buf);
+      return String(100000 + (buf[0] % 900000));
+    }
+
+    function normalizePhone10(raw) {
+      let d = String(raw || '').replace(/\D/g, '');
+      if (d.length === 12 && d.startsWith('91')) d = d.slice(2);
+      return d.length === 10 ? d : null;
+    }
+
+    // Sahi PIN -> true, galat PIN -> false
+    async function verifyPinViaRules(cardId, pin) {
+      const b = db.batch();
+      b.set(db.collection(ATTEMPTS_COLLECTION).doc(cardId), {
+        pin: pin,
+        ts: firebase.firestore.FieldValue.serverTimestamp()
+      });
+      b.update(db.collection(COLLECTION_NAME).doc(cardId), {
+        pinCheck: firebase.firestore.FieldValue.serverTimestamp()
+      });
+      try {
+        await b.commit();
+        return true;
+      } catch (e) {
+        if (e && e.code === 'permission-denied') return false;
+        throw e;
+      }
+    }
+
+    // Merchant/admin save. Admin seedha likhta hai, merchant PIN ke saath.
+    function saveCardUpdate(cardId, pin, payload) {
+      if (isAdminSession()) {
+        return db.collection(COLLECTION_NAME).doc(cardId).update(payload);
+      }
+      const b = db.batch();
+      b.set(db.collection(ATTEMPTS_COLLECTION).doc(cardId), {
+        pin: pin,
+        ts: firebase.firestore.FieldValue.serverTimestamp()
+      });
+      b.update(db.collection(COLLECTION_NAME).doc(cardId), payload);
+      return b.commit();
+    }
+
+    function updateMigrateBtn() {
+      const btn = document.getElementById('btn-migrate-pins');
+      if (btn) btn.classList.toggle('hidden', !tags.some(t => t.pin));
+    }
+
+    async function migratePinsToSecrets() {
+      const legacy = tags.filter(t => t.pin);
+      if (!legacy.length) return;
+      if (!confirm(`${legacy.length} cards ke PIN public jagah se hata ke secure jagah me daalne hain?`)) return;
+      try {
+        for (let i = 0; i < legacy.length; i += 200) {
+          const b = db.batch();
+          legacy.slice(i, i + 200).forEach(t => {
+            b.set(db.collection(SECRETS_COLLECTION).doc(t.id), { pin: t.pin }, { merge: true });
+            b.update(db.collection(COLLECTION_NAME).doc(t.id), { pin: firebase.firestore.FieldValue.delete() });
+          });
+          await b.commit();
+        }
+        showToast("PINs secure ho gaye!");
+      } catch (err) {
+        alert("Migration failed: " + err.message);
+      }
+    }
 
     // Bootstrap
     window.addEventListener('DOMContentLoaded', () => {
@@ -1136,7 +1221,7 @@
           "2. 3 second mein aapka Google Review / Connect Hub page khul jayega.",
           "3. Agar kisi phone mein NFC off ho, toh card par diya QR scan kar sakte hain.",
           "",
-          `*Aapka Secret Edit PIN:* *${tag.pin || "N/A"}*`,
+          `*Aapka Secret Edit PIN:* *${getPin(tag)}*`,
           "_(Card page ke neeche 3 baar tap karke is PIN se aap khud bhi apne links aur Total Taps dekh/update kar sakte hain.)_",
           "",
           "*Support & Updates:*",
@@ -1266,13 +1351,26 @@
     // REALTIME FIRESTORE LISTENER
     // ==========================================
     function listenToFirebaseTags() {
-      db.collection(COLLECTION_NAME).onSnapshot((snapshot) => {
+      if (window._unsubTags) window._unsubTags();
+      if (window._unsubSecrets) window._unsubSecrets();
+
+      window._unsubSecrets = db.collection(SECRETS_COLLECTION).onSnapshot((snap) => {
+        pinsMap = {};
+        snap.forEach(d => { pinsMap[d.id] = d.data().pin; });
+        renderTagsTable();
+        renderHubTable();
+        renderMenuTable();
+        renderSafTable();
+      }, (err) => console.error("Secrets Error: ", err));
+
+      window._unsubTags = db.collection(COLLECTION_NAME).onSnapshot((snapshot) => {
         tags = [];
         snapshot.forEach(doc => {
           tags.push({ id: doc.id, ...doc.data() });
         });
 
         tags.sort((a, b) => a.id.localeCompare(b.id, undefined, { numeric: true, sensitivity: 'base' }));
+        updateMigrateBtn();
 
         renderTagsTable();
         renderHubTable();
@@ -1359,13 +1457,25 @@
       document.getElementById('modal-merchant-pin').classList.add('hidden');
     }
 
-    function handleMerchantPinSubmit(e) {
+    async function handleMerchantPinSubmit(e) {
       e.preventDefault();
       const enteredPin = document.getElementById('input-merchant-pin').value.trim();
-      
+
       if (!activeCardDoc) return;
 
-      if (enteredPin === activeCardDoc.pin || isAdminSession()) {
+      let pinOk = false;
+      if (isAdminSession()) {
+        pinOk = true;
+      } else if (/^\d{6}$/.test(enteredPin)) {
+        try {
+          pinOk = await verifyPinViaRules(activeCardDoc.id, enteredPin);
+        } catch (err) {
+          console.error(err);
+          pinOk = false;
+        }
+      }
+
+      if (pinOk) {
         closeMerchantPinModal();
         document.getElementById('view-smart-hub').classList.add('hidden');
         document.getElementById('view-safetag').classList.add('hidden');
@@ -1384,7 +1494,7 @@
         document.getElementById('act-input-url').value = activeCardDoc.url || "";
         document.getElementById('act-input-insta').value = activeCardDoc.insta || "";
         document.getElementById('act-input-wp').value = activeCardDoc.whatsapp || "";
-        document.getElementById('act-input-pin').value = activeCardDoc.pin;
+        document.getElementById('act-input-pin').value = enteredPin;
         fillExtras('act', activeCardDoc);
       } else {
         document.getElementById('merchant-pin-err').classList.remove('hidden');
@@ -1635,6 +1745,7 @@
       document.getElementById('act-group-insta').classList.toggle('hidden', isMenuCard || isSafCard);
       document.getElementById('act-group-wp').classList.toggle('hidden', isMenuCard);
       document.getElementById('act-group-extra').classList.toggle('hidden', isMenuCard || isSafCard);
+      document.getElementById('act-input-pin').required = !isAdminSession();
 
       if (isSafCard) {
         document.getElementById('act-screen-title').innerText = "Activate Your TapSpot SafeTag";
@@ -2128,9 +2239,21 @@
       const enteredInsta = document.getElementById('act-input-insta').value.trim();
       const enteredWp = document.getElementById('act-input-wp').value.trim();
 
-      if (enteredPin !== activeCardDoc.pin && !isAdminSession()) {
+      if (!isAdminSession() && !/^\d{6}$/.test(enteredPin)) {
         alert("Galat PIN! Standee par diya hua 6-digit PIN dalein.");
         return;
+      }
+
+      const _isSafAct = activeCardDoc.id.startsWith('SAF');
+      let _wpClean = "";
+      if (enteredWp) {
+        _wpClean = normalizePhone10(enteredWp);
+        if (!_wpClean) { alert("Phone number 10 digit ka hona chahiye."); return; }
+      }
+      let _urlClean = enteredUrl;
+      if (_isSafAct && enteredUrl) {
+        _urlClean = normalizePhone10(enteredUrl);
+        if (!_urlClean) { alert("Emergency number 10 digit ka hona chahiye."); return; }
       }
 
       const _axSpecial = activeCardDoc.id.startsWith('MNU') || activeCardDoc.id.startsWith('SAF');
@@ -2144,19 +2267,21 @@
       submitBtn.disabled = true;
       submitBtn.innerText = "Updating Cloud...";
 
-      db.collection(COLLECTION_NAME).doc(activeCardDoc.id).update({
-        title: enteredName || activeCardDoc.id,
+      saveCardUpdate(activeCardDoc.id, enteredPin, {
+        title: (enteredName || activeCardDoc.id).slice(0, 80),
         category: enteredCategory,
-        url: enteredUrl,
-        insta: enteredInsta,
-        whatsapp: enteredWp,
+        url: _urlClean,
+        insta: enteredInsta.slice(0, 200),
+        whatsapp: _wpClean,
         ..._ax.data,
         activatedAt: firebase.firestore.FieldValue.serverTimestamp()
       }).then(() => {
         alert("Successfully Updated!");
         location.reload();
       }).catch(err => {
-        alert("Update failed: " + err.message);
+        alert(err && err.code === 'permission-denied'
+          ? "Galat PIN! Standee par diya hua 6-digit PIN dalein."
+          : "Update failed: " + err.message);
         submitBtn.disabled = false;
         submitBtn.innerText = "Save Changes";
       });
@@ -2260,7 +2385,7 @@
           <div class="text-[10px] text-slate-400 truncate">${tag.category || 'Auto-detect'}</div>
         </td>
         <td class="py-3 px-4">${aiButtonHtml}${premiumButtonHtml}</td>
-        <td class="py-3 px-4 font-mono text-emerald-400 font-bold bg-slate-950/40 rounded">${tag.pin}</td>
+        <td class="py-3 px-4 font-mono text-emerald-400 font-bold bg-slate-950/40 rounded">${getPin(tag)}</td>
         <td class="py-3 px-4 text-center font-bold text-slate-200">${tag.taps || 0}</td>
         <td class="py-3 px-4 text-right space-x-1.5 whitespace-nowrap">
           ${welcomeBtnHtml}
@@ -2329,7 +2454,7 @@
           <td class="py-3 px-4 font-bold text-orange-300 font-mono">${tag.id}</td>
           <td class="py-3 px-4 text-white font-sans font-bold">${(tag.title && tag.title !== tag.id) ? tag.title : '<span class="text-slate-500 font-normal">Not Activated</span>'}</td>
           <td class="py-3 px-4 font-mono ${hasWp ? 'text-emerald-400' : 'text-slate-500'}">${tag.whatsapp || 'Pending'}</td>
-          <td class="py-3 px-4 font-mono text-emerald-400 font-bold bg-slate-950/40 rounded">${tag.pin}</td>
+          <td class="py-3 px-4 font-mono text-emerald-400 font-bold bg-slate-950/40 rounded">${getPin(tag)}</td>
           <td class="py-3 px-4 text-center font-bold text-slate-200">${tag.taps || 0}</td>
           <td class="py-3 px-4 text-right space-x-2">
             <a href="${tagRouteUrl}" target="_blank" class="p-1.5 bg-slate-800 hover:bg-slate-700 rounded-lg text-slate-300 inline-block">
@@ -2368,7 +2493,7 @@
           <td class="py-3 px-4 font-bold text-amber-300 font-mono">${tag.id}</td>
           <td class="py-3 px-4 text-slate-300 font-mono font-bold">${tag.id}</td>
           <td class="py-3 px-4 max-w-[200px] truncate text-slate-400 font-mono">${tag.url || '<span class="text-amber-500/70 font-sans">Not Linked</span>'}</td>
-          <td class="py-3 px-4 font-mono text-emerald-400 font-bold bg-slate-950/40 rounded">${tag.pin}</td>
+          <td class="py-3 px-4 font-mono text-emerald-400 font-bold bg-slate-950/40 rounded">${getPin(tag)}</td>
           <td class="py-3 px-4 text-center font-bold text-slate-200">${tag.taps || 0}</td>
           <td class="py-3 px-4 text-right space-x-2">
             <a href="${tagRouteUrl}" target="_blank" class="p-1.5 bg-slate-800 hover:bg-slate-700 rounded-lg text-slate-300 inline-block">
@@ -2406,8 +2531,9 @@
         const id = `${prefix}${padded}`;
 
         if (!tags.some(t => t.id === id)) {
-          const pin = Math.floor(100000 + Math.random() * 900000).toString();
+          const pin = generatePin();
           const docRef = db.collection(COLLECTION_NAME).doc(id);
+          batch.set(db.collection(SECRETS_COLLECTION).doc(id), { pin: pin });
           
           batch.set(docRef, {
             url: "",
@@ -2417,7 +2543,6 @@
             category: "Auto-detect from Business Name",
             aiEnabled: false,
             type: typeSelect,
-            pin: pin,
             taps: 0,
             createdAt: firebase.firestore.FieldValue.serverTimestamp()
           });
@@ -2772,7 +2897,7 @@
       document.getElementById('edit-input-url').value = card.url || "";
       document.getElementById('edit-input-insta').value = card.insta || "";
       document.getElementById('edit-input-wp').value = card.whatsapp || "";
-      document.getElementById('edit-input-pin').value = card.pin;
+      { const _p = getPin(card); document.getElementById('edit-input-pin').value = _p === '—' ? '' : _p; }
 
       document.getElementById('edit-group-ai').style.display = (isMenu || isSaf) ? 'none' : 'flex';
       document.getElementById('edit-group-premium').style.display = (isMenu || isSaf) ? 'none' : 'flex';
@@ -2801,6 +2926,12 @@
       e.preventDefault();
       if (!currentEditingId) return;
 
+      const _newPin = document.getElementById('edit-input-pin').value.trim();
+      if (!/^\d{6}$/.test(_newPin)) {
+        alert("PIN 6 digit ka hona chahiye (sirf numbers).");
+        return;
+      }
+
       const _exSpecial = currentEditingId.startsWith('MNU') || currentEditingId.startsWith('SAF');
       const _ex = _exSpecial ? { data: {}, error: "" } : readExtras('edit');
       if (_ex.error) {
@@ -2816,9 +2947,9 @@
         url: document.getElementById('edit-input-url').value.trim(),
         insta: document.getElementById('edit-input-insta').value.trim(),
         whatsapp: document.getElementById('edit-input-wp').value.trim(),
-        pin: document.getElementById('edit-input-pin').value.trim(),
         ..._ex.data
-      }).then(() => {
+      }).then(() => db.collection(SECRETS_COLLECTION).doc(currentEditingId).set({ pin: _newPin }, { merge: true }))
+      .then(() => {
         closeEditModal();
         showToast("Card updated!");
       }).catch(err => alert(err.message));
@@ -2844,7 +2975,10 @@
     function deleteTag(cardId) {
       if (!confirm(`Are you sure you want to delete ${cardId}?`)) return;
 
-      db.collection(COLLECTION_NAME).doc(cardId).delete().then(() => {
+      Promise.all([
+        db.collection(COLLECTION_NAME).doc(cardId).delete(),
+        db.collection(SECRETS_COLLECTION).doc(cardId).delete()
+      ]).then(() => {
         showToast("Card deleted.");
       }).catch(err => alert(err.message));
     }
