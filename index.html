@@ -319,7 +319,7 @@
         </div>
         <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 mb-2">
           <i data-lucide="lock" class="w-3 h-3"></i>
-          <span>Privacy Protected • Number Hidden</span>
+          <span>Number is not displayed on screen</span>
         </span>
         <h1 id="saf-title" class="text-xl font-black text-white tracking-tight">My Vehicle / Item</h1>
         <p class="text-[11px] text-slate-400 mt-1 mb-5">Tap a button below to notify the owner instantly without seeing their personal number.</p>
@@ -432,6 +432,7 @@
         <h2 id="act-screen-title" class="text-base font-bold text-white">Link Your Business Handles</h2>
         <p class="text-xs text-slate-400 mt-0.5">Enter details below and save with your package PIN.</p>
       </div>
+      <div id="act-tap-chart" class="hidden mb-4"></div>
 
       <form id="form-activation" onsubmit="handleActivationSubmit(event)" class="space-y-3.5">
         <!-- Business Name -->
@@ -628,12 +629,43 @@
           <button id="btn-migrate-pins" onclick="migratePinsToSecrets()" class="hidden px-2.5 py-1 bg-amber-500 hover:bg-amber-400 text-slate-950 rounded-lg text-xs font-bold whitespace-nowrap">
             Secure PINs
           </button>
+          <button onclick="downloadBackupJson()" title="Saare cards ka backup (JSON)" class="px-2.5 py-1 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-lg text-xs font-semibold whitespace-nowrap">
+            Backup
+          </button>
+          <button onclick="downloadCsv()" title="Excel/Sheets ke liye CSV" class="px-2.5 py-1 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-lg text-xs font-semibold whitespace-nowrap">
+            CSV
+          </button>
         </div>
       </div>
     </div>
 
     <!-- Main Admin Container -->
     <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6">
+
+      <!-- SEARCH / FILTER / SORT (list tabs only) -->
+      <div id="list-toolbar" class="no-print mb-5 flex flex-col lg:flex-row gap-2 lg:items-center">
+        <div class="relative flex-1">
+          <i data-lucide="search" class="w-4 h-4 absolute left-3 top-2.5 text-slate-500"></i>
+          <input id="list-search" type="search" oninput="onListControl()" placeholder="Search: card ID, shop ka naam, number, client..."
+            class="w-full bg-slate-900 border border-slate-800 rounded-xl pl-9 pr-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500">
+        </div>
+        <select id="list-filter" onchange="onListControl()" class="bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-xs font-semibold text-white focus:outline-none focus:border-indigo-500">
+          <option value="all">Filter: Sab cards</option>
+          <option value="active">Sirf activated</option>
+          <option value="pending">Sirf pending (setup baaki)</option>
+          <option value="due7">7 din check-in due</option>
+          <option value="zero">0 taps wale</option>
+          <option value="stale">15+ din se tap nahi</option>
+          <option value="unpaid">Payment pending</option>
+        </select>
+        <select id="list-sort" onchange="onListControl()" class="bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-xs font-semibold text-white focus:outline-none focus:border-indigo-500">
+          <option value="id">Sort: Card ID</option>
+          <option value="taps">Zyada taps pehle</option>
+          <option value="recent">Latest tap pehle</option>
+          <option value="stale">Sabse purana tap pehle</option>
+        </select>
+        <span id="list-count" class="text-[11px] text-slate-500 whitespace-nowrap"></span>
+      </div>
 
       <!-- TAB 1: REVIEW STANDEES (TAP SERIES ONLY) -->
       <section id="tab-tags" class="space-y-6">
@@ -836,6 +868,14 @@
             <span class="text-xs text-slate-500">Print on <strong>A4</strong> at <strong>100% Scale</strong></span>
           </div>
 
+          <div class="no-print flex flex-wrap items-center gap-2 p-3 bg-slate-900 border border-slate-800 rounded-2xl">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Select to print:</span>
+            <button type="button" onclick="selectAllPrint()" class="px-2.5 py-1 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-lg text-xs font-semibold">Select all</button>
+            <button type="button" onclick="clearPrintSel()" class="px-2.5 py-1 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-lg text-xs font-semibold">Clear</button>
+            <button type="button" onclick="printSelectedCards()" class="px-3 py-1 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-xs font-bold">Print selected (<span id="print-sel-count">0</span>)</button>
+            <span class="text-[11px] text-slate-500">Har card ke upar "Print" tick karo. Upar ka Print Sheet button poori series nikalta hai.</span>
+          </div>
+
           <div id="standees-grid" class="w-full text-center">
             <!-- Standee Badges injected here -->
           </div>
@@ -954,6 +994,7 @@
         </div>
         <h4 class="text-base font-bold mt-2">Edit Destinations & Plan</h4>
       </div>
+      <div id="edit-tap-chart" class="hidden mb-3"></div>
 
       <form onsubmit="handleEditSubmit(event)" class="space-y-3">
         <!-- Admin Smart Reviews Feature Toggle -->
@@ -1016,6 +1057,22 @@
           </summary>
           <div id="edit-extra-fields" class="mt-3 space-y-3"></div>
         </details>
+        <div id="edit-group-client" class="p-3 bg-slate-950/40 border border-slate-700 rounded-xl space-y-2">
+          <div class="text-[11px] font-bold text-slate-400 uppercase">
+            Client Details <span class="normal-case font-medium text-slate-500">(sirf aapke liye, customer ko nahi dikhta)</span>
+          </div>
+          <input type="text" id="edit-input-client" maxlength="80" placeholder="Client ka naam / dukaan malik"
+            class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white placeholder-slate-600 focus:outline-none focus:border-indigo-500 font-sans">
+          <div class="grid grid-cols-2 gap-2">
+            <input type="number" id="edit-input-amount" min="0" step="1" placeholder="Amount (Rs)"
+              class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white placeholder-slate-600 focus:outline-none focus:border-indigo-500 font-mono">
+            <select id="edit-input-pay" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-indigo-500">
+              <option value="">Payment: --</option>
+              <option value="paid">Paid</option>
+              <option value="pending">Pending</option>
+            </select>
+          </div>
+        </div>
         <div>
           <label class="block text-[11px] font-bold text-slate-400 uppercase">Security PIN</label>
           <input type="text" id="edit-input-pin" maxlength="6" class="w-full mt-1 bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-indigo-500 font-mono">
@@ -1060,6 +1117,7 @@
     const COLLECTION_NAME = 'nfcStandees';
     const SECRETS_COLLECTION = 'nfcSecrets';
     const ATTEMPTS_COLLECTION = 'nfcAttempts';
+    const CLIENTS_COLLECTION = 'nfcClients';
     const ADMIN_UIDS = ["nuNglcyiBPPIhfzAdFn1uma9Mbh1"];
     const DOMAIN_KEY = 'tapspot_base_domain_v1';
 
@@ -1079,6 +1137,14 @@
     // Merchant save karte waqt PIN `nfcAttempts` me jaata hai; Firestore rules sahi PIN check karte hain.
     // ==========================================
     let pinsMap = {};
+
+    // XSS safety: merchant-written text kabhi seedha innerHTML me nahi jayega
+    const esc = (v) => String(v ?? '').replace(/[&<>"']/g, c =>
+      ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const safeUrl = (u) => {
+      const t = String(u || '').trim();
+      return /^https?:\/\//i.test(t) ? t : '';
+    };
 
     function getPin(tag) {
       return pinsMap[tag.id] || tag.pin || '—';
@@ -1353,6 +1419,7 @@
     function listenToFirebaseTags() {
       if (window._unsubTags) window._unsubTags();
       if (window._unsubSecrets) window._unsubSecrets();
+      if (window._unsubClients) window._unsubClients();
 
       window._unsubSecrets = db.collection(SECRETS_COLLECTION).onSnapshot((snap) => {
         pinsMap = {};
@@ -1362,6 +1429,15 @@
         renderMenuTable();
         renderSafTable();
       }, (err) => console.error("Secrets Error: ", err));
+
+      window._unsubClients = db.collection(CLIENTS_COLLECTION).onSnapshot((snap) => {
+        clientsMap = {};
+        snap.forEach(d => { clientsMap[d.id] = d.data(); });
+        renderTagsTable();
+        renderHubTable();
+        renderMenuTable();
+        renderSafTable();
+      }, (err) => console.error("Clients Error: ", err));
 
       window._unsubTags = db.collection(COLLECTION_NAME).onSnapshot((snapshot) => {
         tags = [];
@@ -1402,6 +1478,285 @@
       renderHubTable();
       renderMenuTable();
       showToast("Domain reset to current URL.");
+    }
+
+    // ==========================================
+    // ADMIN TOOLS: search / filter / sort / client info / tap chart / backup / link / QR / select-to-print
+    // ==========================================
+    let listQuery = '', listFilter = 'all', listSort = 'id', currentListTab = 'tags';
+    let clientsMap = {};
+    let printSel = new Set();
+    let printOnlySelected = false;
+
+    const IST_MS = 19800000, DAY_MS = 86400000;
+    const tsMillis = (ts) => (ts && typeof ts.toDate === 'function') ? ts.toDate().getTime() : 0;
+    const istDayIndex = (ms) => Math.floor((ms + IST_MS) / DAY_MS);
+    function istDateKey(offsetDays = 0) {
+      return new Date(Date.now() + IST_MS - offsetDays * DAY_MS).toISOString().slice(0, 10);
+    }
+
+    function lastTapInfo(tag) {
+      const ms = tsMillis(tag.lastTapAt);
+      if (!ms) return { text: 'Tap nahi hua', stale: false, never: true };
+      const days = istDayIndex(Date.now()) - istDayIndex(ms);
+      const text = days <= 0 ? 'Aaj' : (days === 1 ? 'Kal' : `${days} din pehle`);
+      return { text, stale: days >= 15, never: false };
+    }
+
+    function tapCellHtml(tag) {
+      const last = lastTapInfo(tag);
+      return `<td class="py-3 px-4 text-center font-bold text-slate-200">${esc(tag.taps || 0)}<div class="text-[10px] font-sans font-medium ${last.stale ? 'text-amber-400' : 'text-slate-500'}">${esc(last.text)}</div></td>`;
+    }
+
+    function isActivated(tag) {
+      return tag.id.startsWith('SAF') ? Boolean(String(tag.whatsapp || '').trim()) : Boolean(String(tag.url || '').trim());
+    }
+
+    function matchesQuery(tag) {
+      const q = listQuery.trim().toLowerCase();
+      if (!q) return true;
+      const c = clientsMap[tag.id] || {};
+      return [tag.id, tag.title, tag.category, tag.whatsapp, tag.url, c.clientName]
+        .some(v => String(v || '').toLowerCase().includes(q));
+    }
+
+    function matchesFilter(tag) {
+      switch (listFilter) {
+        case 'active': return isActivated(tag);
+        case 'pending': return !isActivated(tag);
+        case 'due7': return isSevenDaysDue(tag);
+        case 'zero': return !(tag.taps > 0);
+        case 'stale': { const l = lastTapInfo(tag); return isActivated(tag) && (l.never || l.stale); }
+        case 'unpaid': return (clientsMap[tag.id] || {}).payStatus === 'pending';
+        default: return true;
+      }
+    }
+
+    function applyListView(arr, tabName) {
+      let out = arr.filter(t => matchesQuery(t) && matchesFilter(t));
+      if (listSort === 'taps') out = out.slice().sort((a, b) => (b.taps || 0) - (a.taps || 0));
+      else if (listSort === 'recent') out = out.slice().sort((a, b) => tsMillis(b.lastTapAt) - tsMillis(a.lastTapAt));
+      else if (listSort === 'stale') out = out.slice().sort((a, b) => tsMillis(a.lastTapAt) - tsMillis(b.lastTapAt));
+      if (tabName === currentListTab) {
+        const el = document.getElementById('list-count');
+        if (el) el.textContent = `${out.length} / ${arr.length} cards`;
+      }
+      return out;
+    }
+
+    function emptyMsg(defaultText) {
+      return (listQuery.trim() || listFilter !== 'all') ? 'Koi card match nahi hua. Search ya filter badal ke dekho.' : defaultText;
+    }
+
+    function onListControl() {
+      listQuery = document.getElementById('list-search').value;
+      listFilter = document.getElementById('list-filter').value;
+      listSort = document.getElementById('list-sort').value;
+      renderTagsTable(); renderHubTable(); renderMenuTable(); renderSafTable();
+    }
+
+    // ---- client details (admin-only collection) ----
+    function adminInfoHtml(tag) {
+      const c = clientsMap[tag.id];
+      if (!c) return '';
+      const parts = [];
+      if (c.clientName) parts.push(esc(c.clientName));
+      if (c.amount !== undefined && c.amount !== null && c.amount !== '') parts.push('Rs ' + esc(Number(c.amount).toLocaleString('en-IN')));
+      if (c.payStatus === 'paid') parts.push('<span class="text-emerald-400">Paid</span>');
+      if (c.payStatus === 'pending') parts.push('<span class="text-amber-400">Pending</span>');
+      return parts.length ? `<div class="text-[10px] font-sans text-slate-400 truncate">${parts.join(' • ')}</div>` : '';
+    }
+
+    function fillClientFields(id) {
+      const c = clientsMap[id] || {};
+      document.getElementById('edit-input-client').value = c.clientName || '';
+      document.getElementById('edit-input-amount').value = (c.amount === undefined || c.amount === null) ? '' : c.amount;
+      document.getElementById('edit-input-pay').value = c.payStatus || '';
+    }
+
+    function readClientFields() {
+      const name = document.getElementById('edit-input-client').value.trim().slice(0, 80);
+      const amtRaw = document.getElementById('edit-input-amount').value.trim();
+      const pay = document.getElementById('edit-input-pay').value;
+      let amount = '';
+      if (amtRaw !== '') {
+        const n = Number(amtRaw);
+        if (!isFinite(n) || n < 0 || n > 10000000) return { data: null, error: "Amount 0 se 1 crore ke beech ek number hona chahiye." };
+        amount = Math.round(n);
+      }
+      if (!['', 'paid', 'pending'].includes(pay)) return { data: null, error: "Payment status galat hai." };
+      return { data: { clientName: name, amount, payStatus: pay }, error: '' };
+    }
+
+    function saveClientData(id, data) {
+      const empty = !data.clientName && data.amount === '' && !data.payStatus;
+      if (empty && !clientsMap[id]) return Promise.resolve();
+      return db.collection(CLIENTS_COLLECTION).doc(id).set(data, { merge: true });
+    }
+
+    // ---- tap chart (last 7 days) ----
+    function renderTapChart(containerId, card) {
+      const box = document.getElementById(containerId);
+      if (!box) return;
+      const days = card.tapDays || {};
+      const keys = [];
+      for (let i = 6; i >= 0; i--) keys.push(istDateKey(i));
+      const vals = keys.map(k => Number(days[k]) || 0);
+      const week = vals.reduce((a, b) => a + b, 0);
+      let month = 0;
+      for (let i = 0; i < 30; i++) month += Number(days[istDateKey(i)]) || 0;
+      const max = Math.max(1, ...vals);
+      const dn = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
+      const hasData = Object.keys(days).length > 0;
+
+      const bars = keys.map((k, i) => {
+        const h = vals[i] ? Math.max(4, Math.round(vals[i] / max * 40)) : 2;
+        return `<div class="flex-1 flex flex-col items-center justify-end h-full"><span class="text-[10px] text-slate-400">${vals[i] || ''}</span><div class="w-full rounded-t ${vals[i] ? 'bg-emerald-500/80' : 'bg-slate-700'}" style="height:${h}px"></div></div>`;
+      }).join('');
+      const labels = keys.map(k => `<div class="flex-1 text-center text-[10px] text-slate-500">${dn[new Date(k + 'T00:00:00Z').getUTCDay()]}<br>${Number(k.slice(8))}</div>`).join('');
+
+      box.innerHTML = `<div class="p-3 bg-slate-950/60 border border-slate-800 rounded-xl text-left">
+        <div class="flex items-center justify-between text-[11px] mb-2"><span class="font-bold text-slate-300 uppercase tracking-wider">Taps (last 7 din)</span><span class="text-emerald-300 font-bold">Is hafte: ${week}</span></div>
+        <div class="flex items-end gap-1.5 h-[58px]">${bars}</div>
+        <div class="flex gap-1.5 mt-1">${labels}</div>
+        <div class="text-[10px] text-slate-500 mt-2">Pichhle 30 din: ${month} • Total: ${Number(card.taps) || 0}${hasData ? '' : ' • Daily graph aaj se jama hona shuru hoga'}</div>
+      </div>`;
+      box.classList.remove('hidden');
+    }
+
+    // ---- backup / export ----
+    function downloadFile(name, text, mime) {
+      const blob = new Blob([text], { type: mime });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = name;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    }
+
+    const tsIso = (ts) => (ts && typeof ts.toDate === 'function') ? ts.toDate().toISOString() : '';
+    const todayStamp = () => new Date().toISOString().slice(0, 10);
+
+    function downloadBackupJson() {
+      if (!tags.length) { showToast("Backup ke liye koi card nahi hai."); return; }
+      const cards = tags.map(t => {
+        const o = {};
+        Object.keys(t).forEach(k => { o[k] = (t[k] && typeof t[k].toDate === 'function') ? tsIso(t[k]) : t[k]; });
+        const p = getPin(t);
+        if (p !== '—') o.pin = p;
+        if (clientsMap[t.id]) o.client = clientsMap[t.id];
+        return o;
+      });
+      downloadFile(`tapspot-backup-${todayStamp()}.json`, JSON.stringify({ exportedAt: new Date().toISOString(), count: cards.length, cards }, null, 2), 'application/json');
+      showToast("Backup download hua. File me PIN hain, ise private rakho.");
+    }
+
+    function csvCell(v) {
+      let s = (v === undefined || v === null) ? '' : String(v);
+      if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
+      return '"' + s.replace(/"/g, '""') + '"';
+    }
+
+    function downloadCsv() {
+      if (!tags.length) { showToast("Export ke liye koi card nahi hai."); return; }
+      const head = ['Card ID', 'Type', 'Business', 'Category', 'Link', 'Instagram', 'WhatsApp', 'PIN', 'Taps', 'Last tap', 'Activated', 'Premium page', 'Client', 'Amount', 'Payment'];
+      const rows = tags.map(t => {
+        const c = clientsMap[t.id] || {};
+        const p = getPin(t);
+        return [t.id, t.type || t.id.slice(0, 3), (t.title && t.title !== t.id) ? t.title : '', t.category || '', t.url || '', t.insta || '', t.whatsapp || '',
+          p === '—' ? '' : p, t.taps || 0, tsIso(t.lastTapAt), tsIso(t.activatedAt), t.premiumPage === false ? 'OFF' : 'ON',
+          c.clientName || '', c.amount === undefined ? '' : c.amount, c.payStatus || ''];
+      });
+      const csv = '﻿' + [head].concat(rows).map(r => r.map(csvCell).join(',')).join('\r\n');
+      downloadFile(`tapspot-cards-${todayStamp()}.csv`, csv, 'text/csv;charset=utf-8');
+      showToast("CSV download hua. File me PIN hain, ise private rakho.");
+    }
+
+    // ---- copy link / QR download ----
+    function cardLinkFor(id) {
+      return `${baseDomain}?${id.startsWith('MNU') ? 'menu' : 'card'}=${id}`;
+    }
+
+    function rowToolsHtml(id) {
+      const sid = esc(id);
+      return `<button onclick="copyCardLink('${sid}')" title="Copy card link" class="p-1.5 bg-slate-800 hover:bg-slate-700 rounded-lg text-slate-300 align-middle"><i data-lucide="link" class="w-3.5 h-3.5"></i></button>
+        <button onclick="downloadCardQR('${sid}')" title="Download QR (PNG)" class="p-1.5 bg-slate-800 hover:bg-slate-700 rounded-lg text-slate-300 align-middle"><i data-lucide="qr-code" class="w-3.5 h-3.5"></i></button>`;
+    }
+
+    async function copyCardLink(id) {
+      const url = cardLinkFor(id);
+      try {
+        await navigator.clipboard.writeText(url);
+        showToast(`${id} ka link copy ho gaya.`);
+      } catch (e) {
+        window.prompt("Link copy karein:", url);
+      }
+    }
+
+    function downloadCardQR(id) {
+      const holder = document.createElement('div');
+      holder.style.cssText = 'position:fixed;left:-9999px;top:0;';
+      document.body.appendChild(holder);
+      try {
+        new QRCode(holder, { text: cardLinkFor(id), width: 512, height: 512, colorDark: '#000000', colorLight: '#ffffff', correctLevel: QRCode.CorrectLevel.M });
+      } catch (e) { /* handled below */ }
+      const src = holder.querySelector('canvas');
+      if (!src) { holder.remove(); showToast("QR nahi ban paya. Dobara try karo."); return; }
+      const pad = 48;
+      const out = document.createElement('canvas');
+      out.width = out.height = 512 + pad * 2;
+      const ctx = out.getContext('2d');
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, out.width, out.height);
+      ctx.drawImage(src, pad, pad);
+      out.toBlob((blob) => {
+        holder.remove();
+        if (!blob) { showToast("QR nahi ban paya."); return; }
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = `${id}-qr.png`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+        showToast(`${id} ka QR download hua.`);
+      }, 'image/png');
+    }
+
+    // ---- select-to-print ----
+    function getSeriesItems(type) {
+      return tags.filter(t => {
+        if (type === 'saf') return t.id.startsWith('SAF');
+        if (type === 'menu') return t.id.startsWith('MNU');
+        if (type === 'hub') return t.id.startsWith('HUB');
+        return !t.id.startsWith('MNU') && !t.id.startsWith('HUB') && !t.id.startsWith('SAF');
+      });
+    }
+    const currentSeriesType = () => { const el = document.getElementById('gen-type'); return el ? el.value : 'review'; };
+
+    function updatePrintSelCount() {
+      const el = document.getElementById('print-sel-count');
+      if (!el) return;
+      el.textContent = getSeriesItems(currentSeriesType()).filter(t => printSel.has(t.id)).length;
+    }
+    function selectAllPrint() { getSeriesItems(currentSeriesType()).forEach(t => printSel.add(t.id)); renderStandees(); }
+    function clearPrintSel() { printSel.clear(); renderStandees(); }
+
+    function printSelectedCards() {
+      const chosen = getSeriesItems(currentSeriesType()).filter(t => printSel.has(t.id));
+      if (!chosen.length) { showToast("Pehle print ke liye cards tick karo."); return; }
+      document.body.classList.remove('printing-qr-studio');
+      printOnlySelected = true;
+      renderStandees();
+      const done = () => {
+        window.removeEventListener('afterprint', done);
+        printOnlySelected = false;
+        renderStandees();
+      };
+      window.addEventListener('afterprint', done);
+      setTimeout(() => window.print(), 350);
     }
 
     function triggerPrintSheet() {
@@ -1496,6 +1851,7 @@
         document.getElementById('act-input-wp').value = activeCardDoc.whatsapp || "";
         document.getElementById('act-input-pin').value = enteredPin;
         fillExtras('act', activeCardDoc);
+        renderTapChart('act-tap-chart', activeCardDoc);
       } else {
         document.getElementById('merchant-pin-err').classList.remove('hidden');
       }
@@ -1523,10 +1879,14 @@
           const card = doc.data();
           activeCardDoc = { id: doc.id, ...card };
 
-          db.collection(COLLECTION_NAME).doc(cardId).update({
+          const _tapRef = db.collection(COLLECTION_NAME).doc(cardId);
+          const _tapBase = {
             taps: firebase.firestore.FieldValue.increment(1),
             lastTapAt: firebase.firestore.FieldValue.serverTimestamp()
-          }).catch(e => console.warn(e));
+          };
+          _tapRef.update({ ..._tapBase, ['tapDays.' + istDateKey()]: firebase.firestore.FieldValue.increment(1) })
+            .catch(() => _tapRef.update(_tapBase))
+            .catch(e => console.warn(e));
 
           if (isSafCard) {
             if (card.whatsapp && card.whatsapp.trim() !== "") {
@@ -1541,8 +1901,11 @@
           }
 
           if (card.url && card.url.trim() !== "") {
+            const _target = safeUrl(card.url);
+            if (!_target) { document.getElementById('view-invalid').classList.remove('hidden'); return; }
+
             if (isMenuCard) {
-              window.location.replace(card.url);
+              window.location.replace(_target);
               return;
             }
 
@@ -1553,7 +1916,7 @@
             const premiumOn = card.premiumPage !== false;
 
             if (!isHubCard && !premiumOn && !isAiPro && !hasInsta && !hasWp) {
-              window.location.replace(card.url);
+              window.location.replace(_target);
               return;
             }
 
@@ -1868,7 +2231,7 @@
           } catch(e) {}
           showToast("Review copied! Opening Google...");
           setTimeout(() => {
-            window.location.href = targetUrl;
+            if (safeUrl(targetUrl)) window.location.href = safeUrl(targetUrl);
           }, 600);
         };
 
@@ -2301,6 +2664,11 @@
       const activeBtn = document.getElementById(`nav-btn-${tab}`);
       if (activeBtn) activeBtn.className = 'px-3.5 py-1.5 rounded-lg text-xs font-bold text-white bg-slate-800 transition';
 
+      currentListTab = tab;
+      const _isList = ['tags', 'hub-tags', 'menu-tags', 'saf-tags'].includes(tab);
+      const _tb = document.getElementById('list-toolbar');
+      if (_tb) _tb.classList.toggle('hidden', !_isList);
+      if (_isList) { renderTagsTable(); renderHubTable(); renderMenuTable(); renderSafTable(); }
       if (tab === 'batch') renderStandees();
       if (tab === 'qr-studio') renderQrStudio();
       lucide.createIcons();
@@ -2381,16 +2749,17 @@
           <span>${tag.id}</span>
         </td>
         <td class="py-3 px-4 max-w-[200px] truncate text-slate-300">
-          <div class="font-bold text-white truncate">${tag.title && tag.title !== tag.id ? tag.title : 'Not Linked'}</div>
-          <div class="text-[10px] text-slate-400 truncate">${tag.category || 'Auto-detect'}</div>
+          <div class="font-bold text-white truncate">${tag.title && tag.title !== tag.id ? esc(tag.title) : 'Not Linked'}</div>
+          <div class="text-[10px] text-slate-400 truncate">${esc(tag.category || 'Auto-detect')}</div>
+          ${adminInfoHtml(tag)}
         </td>
         <td class="py-3 px-4">${aiButtonHtml}${premiumButtonHtml}</td>
-        <td class="py-3 px-4 font-mono text-emerald-400 font-bold bg-slate-950/40 rounded">${getPin(tag)}</td>
-        <td class="py-3 px-4 text-center font-bold text-slate-200">${tag.taps || 0}</td>
+        <td class="py-3 px-4 font-mono text-emerald-400 font-bold bg-slate-950/40 rounded">${esc(getPin(tag))}</td>
+        ${tapCellHtml(tag)}
         <td class="py-3 px-4 text-right space-x-1.5 whitespace-nowrap">
           ${welcomeBtnHtml}
           ${checkinBtnHtml}
-          <a href="${tagRouteUrl}" target="_blank" class="p-1.5 bg-slate-800 hover:bg-slate-700 rounded-lg text-slate-300 inline-block align-middle">
+          ${rowToolsHtml(tag.id)}<a href="${tagRouteUrl}" target="_blank" class="p-1.5 bg-slate-800 hover:bg-slate-700 rounded-lg text-slate-300 inline-block align-middle">
             <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
           </a>
           <button onclick="openEditModal('${tag.id}')" class="p-1.5 bg-slate-800 hover:bg-slate-700 rounded-lg text-indigo-300 align-middle">
@@ -2408,10 +2777,10 @@
       const tbody = document.getElementById('tags-table-body');
       tbody.innerHTML = "";
 
-      const reviewTags = tags.filter(t => !t.id.startsWith('MNU') && !t.id.startsWith('HUB') && !t.id.startsWith('SAF'));
+      const reviewTags = applyListView(tags.filter(t => !t.id.startsWith('MNU') && !t.id.startsWith('HUB') && !t.id.startsWith('SAF')), 'tags');
 
       if (reviewTags.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="6" class="text-center py-6 text-slate-500">No TAP review standees registered yet.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="6" class="text-center py-6 text-slate-500">${emptyMsg('No TAP review standees registered yet.')}</td></tr>`;
         return;
       }
 
@@ -2423,10 +2792,10 @@
       const tbody = document.getElementById('hub-table-body');
       tbody.innerHTML = "";
 
-      const hubTags = tags.filter(t => t.id.startsWith('HUB'));
+      const hubTags = applyListView(tags.filter(t => t.id.startsWith('HUB')), 'hub-tags');
 
       if (hubTags.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="6" class="text-center py-6 text-slate-500">No HUB 3-in-1 cards generated yet. Click 'Add HUB Batch' above.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="6" class="text-center py-6 text-slate-500">${emptyMsg("No HUB 3-in-1 cards generated yet. Click 'Add HUB Batch' above.")}</td></tr>`;
         return;
       }
 
@@ -2439,9 +2808,9 @@
       if (!tbody) return;
       tbody.innerHTML = "";
 
-      const safTags = tags.filter(t => t.id.startsWith('SAF'));
+      const safTags = applyListView(tags.filter(t => t.id.startsWith('SAF')), 'saf-tags');
       if (safTags.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="6" class="text-center py-6 text-slate-500">No SafeTag cards generated yet. Click 'Add SAF Batch' above.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="6" class="text-center py-6 text-slate-500">${emptyMsg("No SafeTag cards generated yet. Click 'Add SAF Batch' above.")}</td></tr>`;
         return;
       }
 
@@ -2452,12 +2821,12 @@
         tr.className = "hover:bg-slate-800/40 transition";
         tr.innerHTML = `
           <td class="py-3 px-4 font-bold text-orange-300 font-mono">${tag.id}</td>
-          <td class="py-3 px-4 text-white font-sans font-bold">${(tag.title && tag.title !== tag.id) ? tag.title : '<span class="text-slate-500 font-normal">Not Activated</span>'}</td>
-          <td class="py-3 px-4 font-mono ${hasWp ? 'text-emerald-400' : 'text-slate-500'}">${tag.whatsapp || 'Pending'}</td>
-          <td class="py-3 px-4 font-mono text-emerald-400 font-bold bg-slate-950/40 rounded">${getPin(tag)}</td>
-          <td class="py-3 px-4 text-center font-bold text-slate-200">${tag.taps || 0}</td>
+          <td class="py-3 px-4 text-white font-sans font-bold">${(tag.title && tag.title !== tag.id) ? esc(tag.title) : '<span class="text-slate-500 font-normal">Not Activated</span>'}${adminInfoHtml(tag)}</td>
+          <td class="py-3 px-4 font-mono ${hasWp ? 'text-emerald-400' : 'text-slate-500'}">${esc(tag.whatsapp || 'Pending')}</td>
+          <td class="py-3 px-4 font-mono text-emerald-400 font-bold bg-slate-950/40 rounded">${esc(getPin(tag))}</td>
+          ${tapCellHtml(tag)}
           <td class="py-3 px-4 text-right space-x-2">
-            <a href="${tagRouteUrl}" target="_blank" class="p-1.5 bg-slate-800 hover:bg-slate-700 rounded-lg text-slate-300 inline-block">
+            ${rowToolsHtml(tag.id)}<a href="${tagRouteUrl}" target="_blank" class="p-1.5 bg-slate-800 hover:bg-slate-700 rounded-lg text-slate-300 inline-block">
               <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
             </a>
             <button onclick="openEditModal('${tag.id}')" class="p-1.5 bg-slate-800 hover:bg-slate-700 rounded-lg text-orange-300">
@@ -2477,10 +2846,10 @@
       const tbody = document.getElementById('menu-table-body');
       tbody.innerHTML = "";
 
-      const menuTags = tags.filter(t => t.id.startsWith('MNU'));
+      const menuTags = applyListView(tags.filter(t => t.id.startsWith('MNU')), 'menu-tags');
 
       if (menuTags.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="6" class="text-center py-6 text-slate-500">No menu tiles generated yet. Select 'Menu' in Bulk Generator.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="6" class="text-center py-6 text-slate-500">${emptyMsg("No menu tiles generated yet. Select 'Menu' in Bulk Generator.")}</td></tr>`;
         return;
       }
 
@@ -2491,12 +2860,12 @@
         tr.className = "hover:bg-slate-800/40 transition";
         tr.innerHTML = `
           <td class="py-3 px-4 font-bold text-amber-300 font-mono">${tag.id}</td>
-          <td class="py-3 px-4 text-slate-300 font-mono font-bold">${tag.id}</td>
-          <td class="py-3 px-4 max-w-[200px] truncate text-slate-400 font-mono">${tag.url || '<span class="text-amber-500/70 font-sans">Not Linked</span>'}</td>
-          <td class="py-3 px-4 font-mono text-emerald-400 font-bold bg-slate-950/40 rounded">${getPin(tag)}</td>
-          <td class="py-3 px-4 text-center font-bold text-slate-200">${tag.taps || 0}</td>
+          <td class="py-3 px-4 text-slate-300 font-mono font-bold">${tag.id}${adminInfoHtml(tag)}</td>
+          <td class="py-3 px-4 max-w-[200px] truncate text-slate-400 font-mono">${tag.url ? esc(tag.url) : '<span class="text-amber-500/70 font-sans">Not Linked</span>'}</td>
+          <td class="py-3 px-4 font-mono text-emerald-400 font-bold bg-slate-950/40 rounded">${esc(getPin(tag))}</td>
+          ${tapCellHtml(tag)}
           <td class="py-3 px-4 text-right space-x-2">
-            <a href="${tagRouteUrl}" target="_blank" class="p-1.5 bg-slate-800 hover:bg-slate-700 rounded-lg text-slate-300 inline-block">
+            ${rowToolsHtml(tag.id)}<a href="${tagRouteUrl}" target="_blank" class="p-1.5 bg-slate-800 hover:bg-slate-700 rounded-lg text-slate-300 inline-block">
               <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
             </a>
             <button onclick="openEditModal('${tag.id}')" class="p-1.5 bg-slate-800 hover:bg-slate-700 rounded-lg text-amber-300">
@@ -2571,12 +2940,9 @@
       const printTheme = document.getElementById('print-theme') ? document.getElementById('print-theme').value : 'white';
       const isDarkCard = printTheme === 'black';
       const customTextVal = document.getElementById('print-custom-text') ? document.getElementById('print-custom-text').value.trim() : '';
-      const itemsToPrint = tags.filter(t => {
-        if (currentType === 'saf') return t.id.startsWith('SAF');
-        if (currentType === 'menu') return t.id.startsWith('MNU');
-        if (currentType === 'hub') return t.id.startsWith('HUB');
-        return !t.id.startsWith('MNU') && !t.id.startsWith('HUB') && !t.id.startsWith('SAF');
-      });
+      updatePrintSelCount();
+      let itemsToPrint = getSeriesItems(currentType);
+      if (printOnlySelected) itemsToPrint = itemsToPrint.filter(t => printSel.has(t.id));
 
       if (itemsToPrint.length === 0) {
         container.innerHTML = `<div class="no-print py-10 text-xs text-slate-500">No cards generated in this series yet. Generate a batch above to preview & print.</div>`;
@@ -2835,6 +3201,19 @@
           `;
         }
 
+        if (!printOnlySelected) {
+          card.style.position = 'relative';
+          const lab = document.createElement('label');
+          lab.className = 'no-print absolute top-2 left-2 z-30 flex items-center gap-1 px-2 py-1 rounded-lg bg-slate-900/90 border border-slate-600 text-[10px] font-bold text-white cursor-pointer';
+          const cb = document.createElement('input');
+          cb.type = 'checkbox';
+          cb.checked = printSel.has(item.id);
+          cb.onchange = () => { if (cb.checked) printSel.add(item.id); else printSel.delete(item.id); updatePrintSelCount(); };
+          lab.appendChild(cb);
+          lab.appendChild(document.createTextNode('Print'));
+          card.appendChild(lab);
+        }
+
         container.appendChild(card);
         renderQR(qrId, scanUrl, isHub ? 104 : 108, isHub && isDarkCard);
       });
@@ -2871,9 +3250,13 @@
     async function resetCardTaps() {
       if (!currentEditingId) return;
       try {
-        await db.collection(COLLECTION_NAME).doc(currentEditingId).update({ taps: 0 });
+        await db.collection(COLLECTION_NAME).doc(currentEditingId).update({
+          taps: 0,
+          tapDays: firebase.firestore.FieldValue.delete(),
+          lastTapAt: firebase.firestore.FieldValue.delete()
+        });
         const card = tags.find(t => t.id === currentEditingId);
-        if (card) card.taps = 0;
+        if (card) { card.taps = 0; delete card.tapDays; delete card.lastTapAt; renderTapChart('edit-tap-chart', card); }
         document.getElementById('edit-modal-taps').innerText = '0 Taps';
         showToast("Taps reset to 0!");
       } catch (err) {
@@ -2908,6 +3291,8 @@
       document.getElementById('edit-group-wp').style.display = isMenu ? 'none' : 'block';
       document.getElementById('edit-group-extra').style.display = (isMenu || isSaf) ? 'none' : 'block';
       fillExtras('edit', card);
+      fillClientFields(card.id);
+      renderTapChart('edit-tap-chart', card);
       const editUrlEl = document.getElementById('edit-input-url');
       if (editUrlEl) {
         editUrlEl.type = isSaf ? 'text' : 'url';
@@ -2932,6 +3317,12 @@
         return;
       }
 
+      const _client = readClientFields();
+      if (_client.error) {
+        alert(_client.error);
+        return;
+      }
+
       const _exSpecial = currentEditingId.startsWith('MNU') || currentEditingId.startsWith('SAF');
       const _ex = _exSpecial ? { data: {}, error: "" } : readExtras('edit');
       if (_ex.error) {
@@ -2949,6 +3340,7 @@
         whatsapp: document.getElementById('edit-input-wp').value.trim(),
         ..._ex.data
       }).then(() => db.collection(SECRETS_COLLECTION).doc(currentEditingId).set({ pin: _newPin }, { merge: true }))
+      .then(() => saveClientData(currentEditingId, _client.data))
       .then(() => {
         closeEditModal();
         showToast("Card updated!");
@@ -2977,7 +3369,8 @@
 
       Promise.all([
         db.collection(COLLECTION_NAME).doc(cardId).delete(),
-        db.collection(SECRETS_COLLECTION).doc(cardId).delete()
+        db.collection(SECRETS_COLLECTION).doc(cardId).delete(),
+        db.collection(CLIENTS_COLLECTION).doc(cardId).delete()
       ]).then(() => {
         showToast("Card deleted.");
       }).catch(err => alert(err.message));
