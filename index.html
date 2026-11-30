@@ -105,6 +105,7 @@
     }
     #view-smart-hub.hub-premium #hub-quick-grid a { background: var(--hub-tile) !important; border-color: var(--hub-tile-border) !important; }
     #view-smart-hub.hub-premium #hub-quick-grid svg { color: var(--hub-accent) !important; }
+    #view-smart-hub.hub-premium #hub-card a.hub-powered-phone { color: var(--hub-accent) !important; }
 
     /* Sticky bottom bar (Call / WhatsApp / Directions) */
     #hub-sticky-bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; padding-bottom: env(safe-area-inset-bottom);
@@ -303,7 +304,7 @@
         <a id="hub-btn-insta" href="#" target="_blank" class="hidden w-full p-3 bg-gradient-to-r from-pink-600 via-purple-600 to-indigo-600 hover:opacity-95 text-white rounded-2xl flex items-center justify-between shadow-lg shadow-pink-600/20 transition active:scale-98">
           <div class="flex items-center gap-3">
             <div class="w-8 h-8 rounded-xl bg-white/20 backdrop-blur flex items-center justify-center text-white font-bold">
-              <i data-lucide="instagram" class="w-4 h-4"></i>
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"/><circle cx="12" cy="12" r="4.2"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none"/></svg>
             </div>
             <div class="text-left">
               <div class="text-xs font-bold leading-tight">Follow on Instagram</div>
@@ -362,7 +363,7 @@
         <span class="text-[9px] text-slate-500 tracking-wider uppercase font-semibold">Powered by TapSpot NFC</span>
         <a href="https://wa.me/917665219980?text=Hello%20Yash%2C%20maine%20aapka%20TapSpot%20NFC%20Card%20dekha%20hai.%20Mujhe%20apne%20business%20ke%20liye%20order%20karna%20hai!"
            target="_blank"
-           class="text-[11px] font-mono font-bold text-indigo-400 hover:text-indigo-300 tracking-wider transition">
+           class="hub-powered-phone text-[11px] font-mono font-bold text-indigo-400 hover:text-indigo-300 tracking-wider transition">
           7665219980
         </a>
       </div>
@@ -550,7 +551,7 @@
             Instagram Handle or Link <span class="text-slate-500 text-[10px]">(Optional)</span>
           </label>
           <div class="relative">
-            <i data-lucide="instagram" class="w-4 h-4 absolute left-3.5 top-3 text-pink-500"></i>
+            <svg class="w-4 h-4 absolute left-3.5 top-3 text-pink-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"/><circle cx="12" cy="12" r="4.2"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none"/></svg>
             <input type="text" id="act-input-insta" placeholder="username ya https://instagram.com/..."
               class="w-full bg-slate-950 border border-slate-800 rounded-xl pl-10 pr-4 py-2 text-xs text-white placeholder-slate-600 focus:outline-none focus:border-indigo-500 font-mono">
           </div>
@@ -568,13 +569,10 @@
           </div>
         </div>
 
-        <!-- Premium Page Options (all optional) -->
-        <details id="act-group-extra" class="rounded-xl border border-slate-800 bg-slate-950/40 px-3 py-2">
-          <summary class="cursor-pointer select-none text-xs font-bold uppercase tracking-wider text-slate-300">
-            Premium Page Options <span class="text-slate-500 text-[10px] normal-case font-medium">(sab optional)</span>
-          </summary>
-          <div id="act-extra-fields" class="mt-3 space-y-3"></div>
-        </details>
+        <!-- Extra details (logo, cover, offer, maps, UPI...) - same form, all optional -->
+        <div id="act-group-extra">
+          <div id="act-extra-fields" class="space-y-3"></div>
+        </div>
 
         <!-- Card Security PIN -->
         <div id="act-group-pin">
@@ -1130,12 +1128,9 @@
           <label class="block text-[11px] font-bold text-slate-400 uppercase">WhatsApp & Contact Number</label>
           <input type="tel" id="edit-input-wp" placeholder="10-digit number" class="w-full mt-1 bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-indigo-500 font-mono">
         </div>
-        <details id="edit-group-extra" class="rounded-xl border border-slate-700 bg-slate-950/40 px-3 py-2">
-          <summary class="cursor-pointer select-none text-[11px] font-bold text-slate-400 uppercase">
-            Premium Page Options <span class="normal-case font-medium text-slate-500">(optional)</span>
-          </summary>
-          <div id="edit-extra-fields" class="mt-3 space-y-3"></div>
-        </details>
+        <div id="edit-group-extra">
+          <div id="edit-extra-fields" class="space-y-3"></div>
+        </div>
         <div id="edit-group-client" class="p-3 bg-slate-950/40 border border-slate-700 rounded-xl space-y-2">
           <div class="text-[11px] font-bold text-slate-400 uppercase">
             Client Details <span class="normal-case font-medium text-slate-500">(sirf aapke liye, customer ko nahi dikhta)</span>
