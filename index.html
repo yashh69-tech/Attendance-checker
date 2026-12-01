@@ -2669,6 +2669,10 @@
         else el.classList.add('hidden');
       });
       $('hub-quick-grid').classList.toggle('hidden', !anyTile);
+      // Sirf 1 tile ho to poori width le (adhi width wala akela tile ajeeb lagta hai)
+      const _qg = $('hub-quick-grid');
+      const _visibleTiles = tiles.filter(t => t[1]).length;
+      _qg.style.gridTemplateColumns = `repeat(${Math.max(1, _visibleTiles)}, minmax(0, 1fr))`;
 
       applyHubBar(card, { phone, mapsUrl });
       applyHubProof(card);
@@ -2716,6 +2720,8 @@
       items.forEach(([id, href]) => { const a = $(id); a.href = href; a.classList.remove('hidden'); });
       $('hub-bar-grid').style.gridTemplateColumns = `repeat(${Math.max(1, items.length)}, 1fr)`;
       $('hub-sticky-bar').classList.toggle('hidden', items.length === 0);
+      // Bar me WhatsApp hai to upar wala "Chat on WhatsApp" tile dobara na dikhao
+      if (wp && card.premiumPage !== false) $('hub-btn-whatsapp').classList.add('hidden');
       $('view-smart-hub').classList.toggle('hub-has-bar', items.length > 0);
     }
 
