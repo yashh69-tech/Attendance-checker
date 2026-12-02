@@ -639,7 +639,7 @@
           </div>
         </div>
 
-        <nav class="hidden md:flex items-center gap-1 bg-slate-950 p-1 rounded-xl border border-slate-800">
+        <nav class="hidden lg:flex items-center gap-1 bg-slate-950 p-1 rounded-xl border border-slate-800">
           <button onclick="switchTab('tags')" id="nav-btn-tags" class="px-3.5 py-1.5 rounded-lg text-xs font-bold text-white bg-slate-800 transition">
             Review Standees (TAP)
           </button>
@@ -671,7 +671,7 @@
         </div>
       </div>
       <!-- Mobile Tab Bar -->
-      <div class="flex md:hidden items-center gap-1 px-4 pb-2 overflow-x-auto">
+      <div class="flex lg:hidden items-center gap-1 px-4 pb-2 overflow-x-auto">
         <button onclick="switchTab('tags')" class="px-3 py-1 rounded-lg text-[11px] font-bold bg-slate-800 text-white whitespace-nowrap">TAP Standees</button>
         <button onclick="switchTab('hub-tags')" class="px-3 py-1 rounded-lg text-[11px] font-bold bg-slate-950 text-sky-300 whitespace-nowrap">HUB 3-in-1</button>
         <button onclick="switchTab('menu-tags')" class="px-3 py-1 rounded-lg text-[11px] font-bold bg-slate-950 text-amber-300 whitespace-nowrap">MNU Tiles</button>
@@ -1176,6 +1176,42 @@
           </button>
         </div>
       </form>
+    </div>
+  </div>
+
+  <!-- WiFi QR & Direct Connect Modal -->
+  <div id="wifi-modal" class="no-print fixed inset-0 z-50 hidden bg-black/85 backdrop-blur-sm flex items-center justify-center p-4" onclick="if(event.target===this)this.classList.add('hidden')">
+    <div class="bg-slate-900 border border-slate-700 rounded-3xl p-5 w-full max-w-xs text-center shadow-2xl">
+      <div class="w-10 h-10 mx-auto rounded-xl bg-amber-400/15 text-amber-400 flex items-center justify-center mb-2">
+        <i data-lucide="wifi" class="w-5 h-5"></i>
+      </div>
+      <h3 class="text-white font-bold text-base" id="wifi-modal-ssid">Shop WiFi</h3>
+      <p class="text-slate-400 text-[11px] mt-0.5 mb-3">Scan with Camera to Connect Directly</p>
+      <div id="wifi-qr-box" class="bg-white p-2.5 rounded-2xl inline-block mb-3"></div>
+      <p class="text-xs text-slate-300 mb-3">Password: <span id="wifi-modal-pass" class="font-mono font-bold text-amber-400"></span></p>
+      <div class="flex flex-col gap-2">
+        <button type="button" onclick="copyWifiPassFromModal()" class="w-full py-2.5 rounded-xl bg-amber-400 text-slate-950 font-extrabold text-xs">Copy Password</button>
+        <a id="wifi-ios-btn" href="#" download="wifi.mobileconfig" class="hidden w-full py-2.5 rounded-xl bg-slate-800 text-white font-semibold text-xs border border-slate-700">iPhone Direct Connect (Profile)</a>
+        <button type="button" onclick="document.getElementById('wifi-modal').classList.add('hidden')" class="w-full py-2 text-slate-400 text-xs font-semibold">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Live UPI QR Modal -->
+  <div id="upi-modal" class="no-print fixed inset-0 z-50 hidden bg-black/85 backdrop-blur-sm flex items-center justify-center p-4" onclick="if(event.target===this)this.classList.add('hidden')">
+    <div class="bg-slate-900 border border-slate-700 rounded-3xl p-5 w-full max-w-xs text-center shadow-2xl">
+      <div class="w-10 h-10 mx-auto rounded-xl bg-amber-400/15 text-amber-400 flex items-center justify-center mb-2">
+        <i data-lucide="indian-rupee" class="w-5 h-5"></i>
+      </div>
+      <h3 class="text-white font-bold text-base" id="upi-modal-biz">Pay via UPI</h3>
+      <p class="text-slate-400 text-[11px] mt-0.5 mb-3">Scan QR with any UPI App or Copy UPI ID</p>
+      <div id="upi-qr-box" class="bg-white p-2.5 rounded-2xl inline-block mb-3"></div>
+      <p class="text-xs text-slate-300 mb-3">UPI ID: <span id="upi-modal-id" class="font-mono font-bold text-amber-400"></span></p>
+      <div class="flex flex-col gap-2">
+        <button type="button" onclick="copyUpiIdFromModal()" class="w-full py-2.5 rounded-xl bg-amber-400 text-slate-950 font-extrabold text-xs">Copy UPI ID</button>
+        <a id="upi-app-btn" href="#" class="w-full py-2.5 rounded-xl bg-slate-800 text-white font-semibold text-xs border border-slate-700">Open UPI App</a>
+        <button type="button" onclick="document.getElementById('upi-modal').classList.add('hidden')" class="w-full py-2 text-slate-400 text-xs font-semibold">Close</button>
+      </div>
     </div>
   </div>
 
@@ -2035,167 +2071,415 @@
     }
 
     // ==========================================
-    // ZERO-API COMBINATORIAL REVIEW GENERATOR (65,000+ UNIQUE REVIEWS)
+    // ZERO-REPEAT, ANTI-FLAG SMART REVIEW GENERATOR
     // ==========================================
     const reviewFragments = {
       openers: [
-        "Visited {SHOP} today,",
-        "Had a wonderful experience at {SHOP},",
-        "Really impressed with {SHOP} —",
-        "One of the finest places I've been to is {SHOP};",
-        "Totally satisfied after visiting {SHOP},",
-        "Great vibes at {SHOP}!",
-        "My go-to spot now is {SHOP} because",
+        "Visited {SHOP} today —",
         "Stopped by {SHOP} recently and",
-        "So glad I chose {SHOP},",
-        "Fantastic experience at {SHOP} —",
-        "Truly worth visiting {SHOP},",
-        "Always a pleasure coming to {SHOP};"
+        "Had a really good experience at {SHOP},",
+        "Went to {SHOP} for the first time and",
+        "Tried {SHOP} on a friend's suggestion,",
+        "Been coming to {SHOP} for a while now,",
+        "So glad I visited {SHOP},",
+        "Really liked {SHOP} —",
+        "Honestly impressed with {SHOP},",
+        "Dropped by {SHOP} this week and",
+        "Great experience at {SHOP} —",
+        "Must say {SHOP} is doing a great job,"
+      ],
+      closers: [
+        "Definitely coming back.",
+        "Worth visiting!",
+        "5 stars from me.",
+        "Best around here.",
+        "Really satisfied.",
+        "Would suggest to friends too.",
+        "Keep it up!",
+        "Totally worth it.",
+        "No complaints at all.",
+        "Glad I found this place.",
+        "Will visit again soon.",
+        "Great value overall."
       ],
       gym: {
         core: [
-          "the workout machines and free weights are top-notch",
-          "the gym floor is spotless, spacious and well-ventilated",
-          "the trainers pay genuine attention to your form and progress",
-          "the cardio section and strength equipment are modern and well-maintained",
-          "the workout atmosphere keeps you motivated every single day",
-          "the dumbbell rack and squat stations are always organized",
-          "the personal guidance on diet and training is super effective",
-          "the air-conditioned setup and hygiene standards are commendable",
-          "the membership plans are super reasonable for such premium facilities",
-          "the energy during peak hours is still smooth and well-managed"
+          "the workout machines and free weights are well-maintained",
+          "the gym floor stays clean, airy and spacious",
+          "trainers actually watch your form and guide properly",
+          "cardio machines and squat racks are in great condition",
+          "the AC and ventilation keep the floor comfortable even in rush hours",
+          "dumbbells and plates are always kept in proper order",
+          "the workout vibe keeps you consistent every day",
+          "membership plans are fair for the equipment they offer",
+          "hygiene in the washroom and changing area is well taken care of",
+          "even during evening rush, you don't have to wait long for machines"
         ],
         staff: [
-          "and the coaches are super supportive and polite.",
-          "with very knowledgeable and friendly trainers.",
-          "and the management is extremely helpful.",
-          "plus the crowd is disciplined and positive.",
-          "and the staff makes beginners feel completely comfortable.",
-          "with zero compromise on cleanliness and safety."
+          "Coaches are supportive and approachable.",
+          "Trainers don't push unnecessary supplements, just honest guidance.",
+          "Management is polite and keeps the place disciplined.",
+          "Beginners feel comfortable right from day one.",
+          "Staff helps out whenever you need a spot or form check.",
+          "Crowd is decent and focused on training."
+        ],
+        hinglish: [
+          "Equipment bilkul proper hai aur trainers bhi ache se guide karte hain.",
+          "Subah-shaam dono time accha mahaul rehta hai, cleanliness bhi badhiya hai.",
+          "Fee ke hisaab se machines aur AC setup kaafi sahi hai {SHOP} ka.",
+          "Beginners ke liye best jagah hai, coach bina kisi attitude ke sikhate hain.",
+          "Dumbbell aur cardio section dono well-maintained hain, maja aa gaya workout karke.",
+          "Local area me sabse neat & clean gym laga mujhe ye."
         ]
       },
       cafe: {
         core: [
-          "the food tastes super fresh, flavorful and hygienic",
-          "the coffee and snacks are served piping hot with great presentation",
-          "the seating ambiance is cozy and perfect for hanging out",
-          "the menu variety and portion sizes are worth every rupee",
-          "every dish feels freshly prepared with authentic taste",
-          "the cold coffee and quick bites are absolute must-tries",
-          "the cleanliness of the dining area and kitchen is impressive",
-          "the prices are super pocket-friendly without compromising quality"
+          "food tasted fresh and came out hot",
+          "coffee and snacks had great flavor and neat plating",
+          "seating is cozy and comfortable for hanging out with friends",
+          "portion sizes are generous for the price",
+          "everything felt freshly made rather than reheated",
+          "cold coffee and quick bites were spot on",
+          "dining area and tables were spotless",
+          "prices are pocket-friendly without cutting corners on taste",
+          "music and lighting create a chill vibe",
+          "order arrived faster than expected"
         ],
         staff: [
-          "and the service is quick and welcoming.",
-          "with very polite and attentive staff.",
-          "and the hospitality makes you want to visit again.",
-          "plus the order turnaround time is really fast.",
-          "and the team ensures every guest is well taken care of."
+          "Service was quick and polite.",
+          "Staff checked in without being intrusive.",
+          "Warm hospitality that makes you want to come back.",
+          "Order customization was handled accurately.",
+          "Team is friendly and welcoming.",
+          "Billing and takeaway packing were super smooth."
+        ],
+        hinglish: [
+          "Khana fresh aur garma-garam tha, taste ekdum lajawab.",
+          "Cold coffee aur snacks dono mast the, rate bhi pocket-friendly hai.",
+          "Friends ke saath baithne ke liye kaafi chill aur clean jagah hai.",
+          "Service kaafi fast thi aur staff ka behaviour bhi bahut sweet tha.",
+          "{SHOP} ka menu variety aur portion size dono worth it hain.",
+          "Ambience bahut pyaara hai, family ya doston ke saath aane ke liye perfect."
         ]
       },
       salon: {
         core: [
-          "the haircut and grooming styling turned out exact to my expectations",
-          "all tools and chairs are properly sanitized and spotless",
-          "the stylist took proper time to understand what suits me best",
-          "the grooming products used are genuine and gentle on skin",
-          "the relaxing ambiance and neat setup feel truly premium",
-          "the pricing is very fair for such skilled styling work"
+          "the haircut turned out exactly how I wanted",
+          "all scissors, combs and chairs were properly sanitized",
+          "the stylist actually listened before starting",
+          "products used felt genuine and gentle on skin",
+          "setup is neat, calm and well-lit",
+          "pricing is transparent with no surprise add-ons",
+          "beard trim and styling had sharp finishing",
+          "no rushing even though it was busy",
+          "waiting area was clean and comfortable",
+          "skin and hair care tips they shared were genuinely useful"
         ],
         staff: [
-          "and the artists are super polite and professional.",
-          "with zero rushing and great attention to detail.",
-          "and the staff makes you feel completely relaxed.",
-          "plus appointment handling is smooth and punctual."
+          "Artists are polite and skilled.",
+          "Zero pushy upselling for extra packages.",
+          "Staff makes you feel relaxed right away.",
+          "Appointment timing was respected properly.",
+          "Clean towels and fresh cape were used.",
+          "Team knows modern styles as well as classic cuts."
+        ],
+        hinglish: [
+          "Haircut aur setting bilkul waisi hui jaisi boli thi, bhaiya ka haath bahut saaf hai.",
+          "Safai aur hygiene ka poora dhyan rakhte hain, tools bhi sanitized the.",
+          "Bina faltu ke mehenge package chipkaye honest suggestion dete hain.",
+          "Rate bhi genuine hai aur kaam me koi jaldbazi nahi karte.",
+          "Grooming ke liye {SHOP} area me sabse bharosemand laga mujhe.",
+          "AC setup aur staff ka nature dono badhiya hain, bilkul relax feel hota hai."
         ]
       },
       clinic: {
         core: [
-          "the doctor listened patiently and explained the treatment clearly",
-          "the clinic is spotless, hygienic and equipped with modern tools",
-          "the diagnosis was accurate and the treatment was smooth and painless",
-          "there was zero unnecessary waiting time and honest medical advice",
-          "proper sterilization and patient comfort are given top priority"
+          "the doctor listened patiently and explained the root cause clearly",
+          "clinic is spotless and follows proper hygiene",
+          "treatment was smooth and much less painful than expected",
+          "honest advice without unnecessary tests or medicines",
+          "waiting time was minimal and well-organized",
+          "sterilization and cleanliness standards are reassuring",
+          "follow-up instructions were clear and easy to understand",
+          "modern equipment made the check-up quick",
+          "consultation fee and charges were explained upfront",
+          "felt genuinely cared for rather than rushed out"
         ],
         staff: [
-          "and the nursing staff is very caring and cooperative.",
-          "with very polite reception and smooth follow-up.",
-          "and the whole team makes patients feel reassured.",
-          "plus the consultation charges are completely transparent."
+          "Reception and nursing staff are calm and helpful.",
+          "Appointment scheduling was hassle-free.",
+          "Team handles nervous patients with a lot of patience.",
+          "Billing is transparent with proper receipts.",
+          "Follow-up reminder on WhatsApp was helpful.",
+          "Very courteous support staff."
+        ],
+        hinglish: [
+          "Doctor sahab ne poori baat dhyan se suni aur bina daraye sahi ilaj bataya.",
+          "Faltu ki dawaiyaan ya test nahi likhe, bilkul honest advice mili.",
+          "Clinic kaafi clean aur hygienic hai, wait bhi zyada nahi karna pada.",
+          "Treatment bilkul smooth raha, staff bhi kaafi cooperative hai.",
+          "Fees aur charges sab clear bataye pehle hi, koi hidden kharcha nahi.",
+          "Family ke liye kaafi trustworthy clinic hai {SHOP}."
         ]
       },
       auto: {
         core: [
-          "the foam wash and interior detailing made the car look brand new",
-          "the mechanics diagnosed the exact issue honestly without overcharging",
-          "genuine spare parts were used and work finished right on time",
-          "every corner of the vehicle was cleaned with great attention to detail",
-          "the service quality and transparent billing are truly impressive"
+          "the foam wash and interior cleaning made the car look brand new",
+          "mechanics found the real fault without trying to overcharge",
+          "genuine spare parts were used and shown before fitting",
+          "delivered right on the promised time",
+          "even corners and alloy wheels were cleaned properly",
+          "billing was transparent with itemized parts and labour",
+          "engine noise and pickup improved noticeably after service",
+          "waiting lounge was neat while the work was done",
+          "rubbing and polishing brought back the original shine",
+          "didn't push unnecessary part replacements"
         ],
         staff: [
-          "and the technicians are skilled and trustworthy.",
-          "with polite staff and regular updates during service.",
-          "and the team treats every vehicle with proper care.",
-          "plus delivery was right on the promised schedule."
+          "Technicians are experienced and honest.",
+          "Got photo/video updates while the vehicle was being serviced.",
+          "Staff treats every vehicle carefully.",
+          "Very polite owner who explains the issue in simple words.",
+          "Quick turnaround without sloppy work.",
+          "Easy payment and clear warranty info."
+        ],
+        hinglish: [
+          "Gaadi ki washing aur interior detailing ekdum showroom jaisi kar di.",
+          "Mechanic ne sahi dikkat pakdi, bina wajah part badalne ka nahi bola.",
+          "Time pe delivery mil gayi aur bill bhi bilkul genuine bana.",
+          "Genuine parts use karte hain aur kaam saamne dikha ke karte hain.",
+          "Service ke baad gaadi bilkul smooth chal rahi hai, full paisa vasool.",
+          "{SHOP} pe kaam aur behaviour dono bharosemand hain."
         ]
       },
       jewellery: {
         core: [
-          "the gold and silver designs are super unique, hallmarked and finely crafted",
-          "the making charges and billing are 100% transparent with zero hidden fees",
-          "they have an amazing collection of bridal, daily-wear and custom jewellery",
-          "the purity assurance and craftsmanship truly stand out from other showrooms",
-          "every piece looks elegant and the finishing is genuinely top-notch"
+          "gold and silver designs are unique and hallmarked",
+          "making charges and weight breakup were 100% transparent",
+          "great variety in bridal, daily-wear and lightweight pieces",
+          "finishing and polish on every piece look refined",
+          "custom order was delivered on time with exact design",
+          "purity check on the karatmeter gave complete peace of mind",
+          "old gold exchange rate was very fair",
+          "comfortable showroom ambiance for family shopping",
+          "latest lightweight collection is genuinely trendy",
+          "no hidden deductions or confusing billing"
         ],
         staff: [
-          "and the staff patiently shows every design without any rush.",
-          "with very trustworthy guidance and warm hospitality.",
-          "and the owners are completely honest about rates and purity.",
-          "plus custom orders and resizing were handled right on time."
+          "Staff patiently showed dozens of designs without any rush.",
+          "Honest guidance on purity and pricing.",
+          "Owners are warm and trustworthy.",
+          "Resizing and minor adjustments were done smoothly.",
+          "Polite team that respects your budget.",
+          "Very pleasant family buying experience."
+        ],
+        hinglish: [
+          "Designs kaafi naye aur unique hain, hallmark purity ke saath.",
+          "Making charges aur rate bilkul saaf-saaf bataye, koi hidden charge nahi.",
+          "Staff ne bina thake saare designs dikhaye, bahut accha nature hai.",
+          "Light-weight aur bridal dono collection lajawab hain {SHOP} pe.",
+          "Purane gold ke exchange me bhi bilkul sahi value mili.",
+          "Family ke saath shopping karne ke liye bharosemand showroom hai."
         ]
       },
       optical: {
         core: [
-          "the eye check-up was thorough and the frame collection is super trendy",
-          "the lens quality and anti-glare coating are genuinely worth the price",
-          "they helped me pick the exact frame shape that suits my face",
-          "the pricing is very fair with genuine branded and budget options",
-          "the fitting and alignment of my spectacles turned out super comfortable"
+          "eye testing was thorough and accurate",
+          "frame collection has plenty of lightweight and trendy options",
+          "anti-glare and blue-cut lenses feel very comfortable on eyes",
+          "helped pick a frame shape that actually suits my face",
+          "fair pricing across both budget and branded frames",
+          "spectacles fitting and nose-pad alignment were spot on",
+          "got my glasses ready faster than expected",
+          "clear explanation of different lens coatings",
+          "power check matched my comfort perfectly",
+          "zero pushy upselling toward expensive lenses"
         ],
         staff: [
-          "and the optometrist explained everything clearly and patiently.",
-          "with super fast delivery and polite staff.",
-          "and after-sales frame adjustments are always done with a smile.",
-          "plus zero pushy upselling, only honest advice."
+          "Optometrist explained everything patiently.",
+          "Quick delivery and polite service.",
+          "Free frame tightening and cleaning support is great.",
+          "Honest advice based on actual screen usage.",
+          "Friendly staff who take time with measurements.",
+          "Smooth warranty and after-sales help."
+        ],
+        hinglish: [
+          "Aankhon ka check-up bilkul accurate tha aur chashme ka number ekdum sahi baitha.",
+          "Frames ki variety bahut badhiya hai, light-weight aur stylish dono mil gaye.",
+          "Lens quality aur anti-glare coating rate ke hisaab se kaafi acchi hai.",
+          "Bina mehnge lens force kiye sahi suggestion diya, bahut accha laga.",
+          "Fitting aur delivery dono time pe aur perfect hui.",
+          "Chashme ke liye {SHOP} kaafi genuine aur reliable jagah hai."
+        ]
+      },
+      clothing: {
+        core: [
+          "fabric quality and stitching are genuinely solid",
+          "collection has fresh styles for both casual and festive wear",
+          "fitting and size options are well-stocked",
+          "prices are reasonable for the material quality",
+          "colors and prints look even better in person",
+          "store is neat and easy to browse by section",
+          "trial rooms were clean and well-lit",
+          "ethnic and daily-wear variety is impressive",
+          "alteration was done neatly and on time",
+          "good value compared to big malls"
+        ],
+        staff: [
+          "Staff helps find the right size without hovering.",
+          "Polite team and honest styling suggestions.",
+          "Exchange policy is clear and hassle-free.",
+          "Patiently showed multiple color options.",
+          "Fast billing and neat packaging.",
+          "Warm behaviour makes shopping easy."
+        ],
+        hinglish: [
+          "Kapde ki quality aur fitting dono bahut badhiya nikli.",
+          "Naye designs aur color options kaafi acche hain, rate bhi sahi hai.",
+          "Bina irritate kiye staff ne sahi size aur style dikha diya.",
+          "Festive aur daily wear dono ke liye acchi variety mil jaati hai yahan.",
+          "Mall se kam rate me usse acchi quality mil gayi {SHOP} pe.",
+          "Alteration bhi time pe aur saaf-suthra karke diya."
+        ]
+      },
+      electronics: {
+        core: [
+          "got genuine sealed-pack product with proper GST bill",
+          "prices were competitive and matched online rates",
+          "all features and warranty terms were explained clearly",
+          "quick setup and data transfer help right at the counter",
+          "good stock of original accessories and cables",
+          "repair diagnosis was honest and cost-effective",
+          "demo of the product helped me decide easily",
+          "zero hidden charges on card or UPI payment",
+          "neat display and clean service desk",
+          "fast turnaround on repair work"
+        ],
+        staff: [
+          "Staff knows technical specs well and guides honestly.",
+          "Polite team with reliable after-sales support.",
+          "Didn't push a costlier model unnecessarily.",
+          "Patiently answered all my questions.",
+          "Smooth billing and warranty registration.",
+          "Trustworthy local tech store."
+        ],
+        hinglish: [
+          "Original product aur pakka GST bill mila, rate bhi online se kam ya barabar tha.",
+          "Owner ne saare features aur warranty details seedhe samjha diye.",
+          "Repairing bhi genuine rate me aur time pe kar di.",
+          "Faltu me mehenga model nahi chipkaya, zarurat ke hisaab se sahi bataya.",
+          "Original charger aur accessories bhi mil jaati hain {SHOP} pe.",
+          "Electronics ke kaam ke liye kaafi bharosemand dukaan hai."
+        ]
+      },
+      coaching: {
+        core: [
+          "teachers explain concepts from basics in a simple way",
+          "batch size allows personal attention to every student",
+          "regular tests and doubt-clearing sessions actually help",
+          "study material and notes are clear and exam-focused",
+          "disciplined yet friendly classroom environment",
+          "timings are well-managed and syllabus stays on track",
+          "fee structure is fair with no surprise charges",
+          "classrooms are clean, well-lit and comfortable",
+          "mock tests improved speed and confidence",
+          "parents get regular progress updates"
+        ],
+        staff: [
+          "Faculty is approachable even after class.",
+          "Mentors motivate students without unnecessary pressure.",
+          "Management is supportive and organized.",
+          "Doubts are solved patiently.",
+          "Friendly atmosphere for serious learners.",
+          "Teachers genuinely care about results."
+        ],
+        hinglish: [
+          "Teachers bilkul basic se samjhate hain, tough topic bhi easy lagne lagta hai.",
+          "Doubt sessions aur weekly tests se kaafi confidence aaya hai.",
+          "Batch size sahi hai toh har student pe dhyan diya jaata hai.",
+          "Notes aur study material exam ke hisaab se bilkul to-the-point hai.",
+          "Fees bhi genuine hai aur padhai ka mahaul bahut accha hai.",
+          "{SHOP} me faculty kaafi supportive aur experienced hai."
         ]
       },
       general: {
         core: [
-          "the product quality and variety are genuinely impressive",
-          "the pricing is super fair and transparent with zero hidden charges",
-          "the store is clean, well-organized and easy to browse",
-          "everything was handled smoothly from start to finish",
-          "the authentic quality and value for money stand out immediately",
-          "they have great options and honest recommendations for every budget"
+          "product quality and variety are genuinely good",
+          "pricing is fair and transparent with no hidden charges",
+          "place is clean, organized and easy to browse",
+          "everything went smoothly from start to finish",
+          "authentic quality and good value for money",
+          "honest recommendations suited to my budget",
+          "stock is fresh and well-maintained",
+          "quick billing and neat packaging",
+          "convenient location and smooth experience",
+          "reliable quality you can count on"
         ],
         staff: [
-          "and the staff is super polite and patient.",
-          "with quick service and warm hospitality.",
-          "and the owner/team is genuinely helpful.",
-          "plus after-sales support is very reliable."
+          "Staff is polite and patient.",
+          "Quick service and warm hospitality.",
+          "Owner and team are genuinely helpful.",
+          "After-sales support is reliable.",
+          "No pushy sales talk, just honest help.",
+          "Very welcoming attitude."
+        ],
+        hinglish: [
+          "Quality aur rate dono bilkul sahi hain, koi hidden charge nahi.",
+          "Dukaan saaf-suthri hai aur kaam bhi fataphat ho jaata hai.",
+          "Owner aur staff ka nature bahut accha hai, bina rush ke attend karte hain.",
+          "Is area me kaafi genuine aur bharosemand jagah hai {SHOP}.",
+          "Paisa vasool experience raha, zaroor visit karein.",
+          "Sahi rate me acchi cheez mil gayi, bilkul satisfied hun."
         ]
-      },
-      closers: [
-        "Highly recommended!",
-        "10/10 experience!",
-        "Definitely coming back again.",
-        "5 stars from my side!",
-        "Best in this locality!",
-        "Worth every penny!",
-        "Keep up the great work!",
-        "A must-visit place!"
-      ]
+      }
     };
+
+    const reviewDeckMemory = {};
+
+    function shuffleArray(arr) {
+      const copy = arr.slice();
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function drawFromDeck(cardId, poolName, sourceArr) {
+      const storageKey = `tapspot_deck_${cardId}_${poolName}`;
+      let deck = null;
+
+      try {
+        const saved = localStorage.getItem(storageKey);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            deck = parsed.filter(idx => Number.isInteger(idx) && idx >= 0 && idx < sourceArr.length);
+          }
+        }
+      } catch (e) {}
+
+      if (!deck || deck.length === 0) {
+        if (!reviewDeckMemory[storageKey] || reviewDeckMemory[storageKey].length === 0) {
+          const indices = sourceArr.map((_, i) => i);
+          reviewDeckMemory[storageKey] = shuffleArray(indices);
+        }
+        deck = reviewDeckMemory[storageKey];
+      }
+
+      const chosenIdx = deck.pop();
+      reviewDeckMemory[storageKey] = deck;
+      try {
+        localStorage.setItem(storageKey, JSON.stringify(deck));
+      } catch (e) {}
+
+      return sourceArr[chosenIdx];
+    }
+
+    function capFirst(str) {
+      if (!str) return "";
+      return str.charAt(0).toUpperCase() + str.slice(1);
+    }
 
     function configureActivationForm(cardId) {
       const isMenuCard = cardId.startsWith('MNU');
@@ -2257,46 +2541,57 @@
     function detectCategoryKey(bizName, category) {
       const safeCat = (category || "").toLowerCase().includes("auto-detect") ? "" : (category || "");
       const combined = `${bizName} ${safeCat}`.toLowerCase();
-      if (/\b(gym|fitness|workout|crossfit)\b/.test(combined)) return "gym";
-      if (/\b(cafe|coffee|food|restaurant|restro|chai|bake|bakery|dhaba|bistro)\b/.test(combined)) return "cafe";
-      if (/\b(salon|saloon|spa|beauty|hair|parlour|parlor|barber|makeup|unisex)\b/.test(combined)) return "salon";
-      if (/\b(clinic|dental|doctor|hospital|medical|physio|health)\b/.test(combined)) return "clinic";
-      if (/\b(car|wash|garage|auto|automobile|detailing|mechanic|motors|service center)\b/.test(combined)) return "auto";
+      if (/\b(gym|fitness|workout|crossfit|akhada)\b/.test(combined)) return "gym";
+      if (/\b(cafe|coffee|food|restaurant|restro|chai|bake|bakery|dhaba|bistro|sweets|mithai|kitchen|pizza|burger)\b/.test(combined)) return "cafe";
+      if (/\b(salon|saloon|spa|beauty|hair|parlour|parlor|barber|makeup|unisex|makeover)\b/.test(combined)) return "salon";
+      if (/\b(clinic|dental|doctor|hospital|medical|physio|health|pathology|lab|pharmacy|chemist)\b/.test(combined)) return "clinic";
+      if (/\b(car|wash|garage|auto|automobile|detailing|mechanic|motors|service center|bike|tyre|accessories)\b/.test(combined)) return "auto";
       if (/\b(jewel|jewelers|jewellers|jewellery|jewelry|gold|silver|diamond|bridal|ornament|sonar|saraf|abhooshan)\b/.test(combined)) return "jewellery";
       if (/\b(optical|opticals|eyewear|eye|chashma|specs|spectacles|lens|lenskart|vision)\b/.test(combined)) return "optical";
+      if (/\b(cloth|clothing|garment|boutique|saree|lehenga|fashion|apparel|menswear|wear|textile|tailor|kurti)\b/.test(combined)) return "clothing";
+      if (/\b(mobile|phone|laptop|computer|electronic|electronics|repair|gadget|appliances|it|tech)\b/.test(combined)) return "electronics";
+      if (/\b(coaching|tuition|institute|classes|academy|school|study|library)\b/.test(combined)) return "coaching";
       return "general";
     }
 
-    function pickRandomItem(arr) {
-      return arr[Math.floor(Math.random() * arr.length)];
-    }
-
     function generateUniqueSmartReviews(card, count = 5) {
-      const rawTitle = (card.title && card.title !== card.id) ? card.title.trim() : "this place";
+      const cardId = (card && card.id) ? card.id : "default";
+      const rawTitle = (card && card.title && card.title !== card.id) ? card.title.trim() : "this place";
       const cleanShopName = rawTitle.replace(/\s*\([^)]*\)\s*/g, "").trim() || rawTitle;
-      const catKey = detectCategoryKey(rawTitle, card.category || "");
+      const catKey = detectCategoryKey(rawTitle, (card && card.category) || "");
       const catData = reviewFragments[catKey] || reviewFragments.general;
 
+      const structures = shuffleArray([0, 1, 2, 3, 4]);
       const results = [];
-      let safetyCounter = 0;
 
-      while (results.length < count && safetyCounter < 150) {
-        safetyCounter++;
-        const opener = pickRandomItem(reviewFragments.openers).replace("{SHOP}", cleanShopName);
-        const core = pickRandomItem(catData.core);
-        const staff = pickRandomItem(catData.staff);
-        const closer = pickRandomItem(reviewFragments.closers);
+      for (let i = 0; i < count; i++) {
+        const mode = structures[i % structures.length];
+        let sentence = "";
 
-        const sentence = `${opener} ${core} ${staff} ${closer}`;
+        if (mode === 0) {
+          const core = drawFromDeck(cardId, `${catKey}_core`, catData.core);
+          sentence = `${capFirst(core)}.`;
+        } else if (mode === 1) {
+          const core = drawFromDeck(cardId, `${catKey}_core`, catData.core);
+          const staff = drawFromDeck(cardId, `${catKey}_staff`, catData.staff);
+          sentence = `${capFirst(core)}. ${staff}`;
+        } else if (mode === 2) {
+          const opener = drawFromDeck(cardId, "openers", reviewFragments.openers).replace("{SHOP}", cleanShopName);
+          const core = drawFromDeck(cardId, `${catKey}_core`, catData.core);
+          const closer = drawFromDeck(cardId, "closers", reviewFragments.closers);
+          sentence = `${opener} ${core}. ${closer}`;
+        } else if (mode === 3) {
+          const hinglish = drawFromDeck(cardId, `${catKey}_hinglish`, catData.hinglish).replace("{SHOP}", cleanShopName);
+          sentence = hinglish;
+        } else {
+          const staff = drawFromDeck(cardId, `${catKey}_staff`, catData.staff);
+          const core = drawFromDeck(cardId, `${catKey}_core`, catData.core);
+          sentence = `${staff} Also, ${core}.`;
+        }
 
-        if (!shownReviewsHistory.has(sentence) && !results.includes(sentence)) {
-          shownReviewsHistory.add(sentence);
+        if (!results.includes(sentence)) {
           results.push(sentence);
         }
-      }
-
-      if (shownReviewsHistory.size > 500) {
-        shownReviewsHistory.clear();
       }
 
       return results;
@@ -2306,7 +2601,7 @@
       if (!activeCardDoc) return;
       const freshFive = generateUniqueSmartReviews(activeCardDoc, 5);
       renderAiChips(freshFive, activeCardDoc.url);
-      showToast("5 fresh reviews generated!");
+      showToast("5 bilkul naye reviews ready!");
     }
 
     function renderAiChips(reviewsList, targetUrl) {
@@ -2739,8 +3034,13 @@
       ['hub-btn-maps', 'hub-btn-call'].forEach(id => $(id).classList.add('hidden'));
       const wifiName = String(card.wifiName || '').trim();
       window._hubWifi = { name: wifiName, pass: String(card.wifiPass || '') };
+      window._hubUpi = { upi: upiOk ? upi : '', biz: bizName };
+      const upiBtnEl = $('hub-btn-upi');
+      if (upiBtnEl && upiOk) {
+        upiBtnEl.onclick = (ev) => { ev.preventDefault(); openUpiModal(); };
+      }
       const tiles = [
-        ['hub-btn-upi',  upiOk, `upi://pay?pa=${encodeURIComponent(upi)}&pn=${encodeURIComponent(bizName)}&cu=INR`],
+        ['hub-btn-upi',  upiOk, upiOk ? `upi://pay?pa=${encodeURIComponent(upi)}&pn=${encodeURIComponent(bizName)}&cu=INR` : null],
         ['hub-btn-menu', menuUrl, menuUrl],
         ['hub-btn-wifi', !!wifiName, null]
       ];
@@ -2791,28 +3091,101 @@
       v.style.setProperty('--hub-page', t.page);
     }
 
-    // WiFi: web page seedha WiFi connect nahi kar sakta, isliye password copy hota hai
-    async function copyHubWifi() {
-      const w = window._hubWifi || {};
-      const lab = document.getElementById('hub-wifi-label');
-      const sub = document.getElementById('hub-wifi-sub');
-      if (!w.name) return;
-      const setMsg = (a, b) => {
-        lab.textContent = a; sub.textContent = b;
-        setTimeout(() => { lab.textContent = 'Free WiFi'; sub.textContent = w.name; }, 4000);
-      };
-      if (!w.pass) { setMsg('Open WiFi', `Settings me "${w.name}" chunein`); return; }
-      let ok = false;
-      try { await navigator.clipboard.writeText(w.pass); ok = true; } catch (e) {
-        try {
-          const ta = document.createElement('textarea');
-          ta.value = w.pass; ta.style.position = 'fixed'; ta.style.opacity = '0';
-          document.body.appendChild(ta); ta.select();
-          ok = document.execCommand('copy'); ta.remove();
-        } catch (e2) { ok = false; }
+    function escapeWifiVal(v) {
+      return String(v || '').replace(/([\\;,:"])/g, '\\$1');
+    }
+    function escapeXmlVal(v) {
+      return String(v || '').replace(/[<>&'"]/g, c => ({ '<':'&lt;', '>':'&gt;', '&':'&amp;', "'":'&apos;', '"':'&quot;' }[c]));
+    }
+    function copyTextFallback(txt) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        return navigator.clipboard.writeText(txt).then(() => true).catch(() => false);
       }
-      if (ok) setMsg('Password copy hua', `Settings > WiFi > "${w.name}" me paste karein`);
-      else setMsg(`Password: ${w.pass}`, `Network: ${w.name}`);
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = txt; ta.style.position = 'fixed'; ta.style.opacity = '0';
+        document.body.appendChild(ta); ta.select();
+        const ok = document.execCommand('copy');
+        ta.remove();
+        return Promise.resolve(ok);
+      } catch (e) { return Promise.resolve(false); }
+    }
+
+    function copyHubWifi() {
+      const w = window._hubWifi || {};
+      if (!w.name) return;
+      document.getElementById('wifi-modal-ssid').textContent = w.name;
+      document.getElementById('wifi-modal-pass').textContent = w.pass ? w.pass : '(Open WiFi - No Password)';
+
+      const qrBox = document.getElementById('wifi-qr-box');
+      qrBox.innerHTML = '';
+      const encType = w.pass ? 'WPA' : 'nopass';
+      const wifiStr = `WIFI:T:${encType};S:${escapeWifiVal(w.name)};P:${escapeWifiVal(w.pass)};;`;
+      try {
+        new QRCode(qrBox, { text: wifiStr, width: 170, height: 170, colorDark: '#0f172a', colorLight: '#ffffff', correctLevel: QRCode.CorrectLevel.M });
+      } catch (e) {}
+
+      const iosBtn = document.getElementById('wifi-ios-btn');
+      if (/iPhone|iPad|iPod/i.test(navigator.userAgent)) {
+        const mc = `<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+  <key>PayloadContent</key><array><dict>
+    <key>AutoJoin</key><true/>
+    <key>EncryptionType</key><string>${w.pass ? 'WPA' : 'None'}</string>
+    <key>HIDDEN_NETWORK</key><false/>
+    <key>PayloadIdentifier</key><string>com.tapspot.wifi</string>
+    <key>PayloadType</key><string>com.apple.wifi.managed</string>
+    <key>PayloadUUID</key><string>11111111-2222-3333-4444-555555555555</string>
+    <key>PayloadVersion</key><integer>1</integer>
+    <key>Password</key><string>${escapeXmlVal(w.pass || '')}</string>
+    <key>SSID_STR</key><string>${escapeXmlVal(w.name)}</string>
+  </dict></array>
+  <key>PayloadDisplayName</key><string>${escapeXmlVal(w.name)} WiFi</string>
+  <key>PayloadIdentifier</key><string>com.tapspot.profile</string>
+  <key>PayloadType</key><string>Configuration</string>
+  <key>PayloadUUID</key><string>99999999-8888-7777-6666-555555555555</string>
+  <key>PayloadVersion</key><integer>1</integer>
+</dict></plist>`;
+        iosBtn.href = 'data:application/x-apple-aspen-config;charset=utf-8,' + encodeURIComponent(mc);
+        iosBtn.classList.remove('hidden');
+      } else {
+        iosBtn.classList.add('hidden');
+      }
+      document.getElementById('wifi-modal').classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    async function copyWifiPassFromModal() {
+      const w = window._hubWifi || {};
+      if (!w.pass) { showToast('Open WiFi hai, password nahi chahiye!'); return; }
+      const ok = await copyTextFallback(w.pass);
+      showToast(ok ? 'WiFi Password Copied!' : `Password: ${w.pass}`);
+    }
+
+    function openUpiModal() {
+      const u = window._hubUpi || {};
+      if (!u.upi) return;
+      const upiUrl = `upi://pay?pa=${encodeURIComponent(u.upi)}&pn=${encodeURIComponent(u.biz || 'Shop')}&cu=INR`;
+      document.getElementById('upi-modal-biz').textContent = `Pay ${u.biz || 'Shop'}`;
+      document.getElementById('upi-modal-id').textContent = u.upi;
+      document.getElementById('upi-app-btn').href = upiUrl;
+
+      const qrBox = document.getElementById('upi-qr-box');
+      qrBox.innerHTML = '';
+      try {
+        new QRCode(qrBox, { text: upiUrl, width: 170, height: 170, colorDark: '#0f172a', colorLight: '#ffffff', correctLevel: QRCode.CorrectLevel.M });
+      } catch (e) {}
+
+      document.getElementById('upi-modal').classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    async function copyUpiIdFromModal() {
+      const u = window._hubUpi || {};
+      if (!u.upi) return;
+      const ok = await copyTextFallback(u.upi);
+      showToast(ok ? 'UPI ID Copied!' : `UPI ID: ${u.upi}`);
     }
 
     function applyHubBar(card, ctx) {
