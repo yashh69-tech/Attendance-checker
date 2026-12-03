@@ -3372,18 +3372,28 @@
           const img = new Image();
           img.onerror = () => reject(new Error("Ye photo khul nahi rahi."));
           img.onload = () => {
-            const scale = Math.min(1, maxSide / Math.max(img.width, img.height));
-            const w = Math.max(1, Math.round(img.width * scale));
-            const h = Math.max(1, Math.round(img.height * scale));
-            const canvas = document.createElement('canvas');
-            canvas.width = w;
-            canvas.height = h;
-            const ctx = canvas.getContext('2d');
-            if (mime === 'image/jpeg') { ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, w, h); }
-            ctx.drawImage(img, 0, 0, w, h);
-            const out = canvas.toDataURL(mime, 0.8);
-            if (out.length > 250000) return reject(new Error("Photo bahut badi hai. Koi chhoti photo chunein."));
-            resolve(out);
+            // Badi photo ko apne aap chhota karte hain (pehle quality, phir size) jab tak limit ke andar na aa jaye
+            const LIMIT = 250000;
+            let side = maxSide;
+            const qualities = (mime === 'image/png') ? [undefined] : [0.8, 0.7, 0.6, 0.5];
+            for (let attempt = 0; attempt < 8; attempt++) {
+              const scale = Math.min(1, side / Math.max(img.width, img.height));
+              const w = Math.max(1, Math.round(img.width * scale));
+              const h = Math.max(1, Math.round(img.height * scale));
+              const canvas = document.createElement('canvas');
+              canvas.width = w;
+              canvas.height = h;
+              const ctx = canvas.getContext('2d');
+              if (mime === 'image/jpeg') { ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, w, h); }
+              ctx.drawImage(img, 0, 0, w, h);
+              for (const q of qualities) {
+                const out = q === undefined ? canvas.toDataURL(mime) : canvas.toDataURL(mime, q);
+                if (out.length <= LIMIT) return resolve(out);
+              }
+              side = Math.round(side * 0.8);
+              if (side < 240) break;
+            }
+            reject(new Error("Photo bahut badi hai. Koi chhoti photo chunein."));
           };
           img.src = reader.result;
         };
