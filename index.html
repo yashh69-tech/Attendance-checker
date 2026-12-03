@@ -92,12 +92,12 @@
     #view-smart-hub.hub-premium #hub-proof { color: var(--hub-accent); }
     #view-smart-hub.hub-premium #hub-btn-google { background: var(--hub-accent) !important; box-shadow: none !important; color: var(--hub-on, #111) !important; }
     #view-smart-hub.hub-premium #hub-btn-google .text-blue-100, #view-smart-hub.hub-premium #hub-btn-google .text-blue-200 { color: var(--hub-on, #111) !important; opacity: .75; }
-    #view-smart-hub.hub-premium #hub-btn-insta, #view-smart-hub.hub-premium #hub-btn-whatsapp, #view-smart-hub.hub-premium #hub-btn-save-contact {
+    #view-smart-hub.hub-premium #hub-btn-insta, #view-smart-hub.hub-premium #hub-btn-whatsapp, #view-smart-hub.hub-premium #hub-btn-save-contact, #view-smart-hub.hub-premium #hub-btn-qr {
       background: var(--hub-tile) !important; border: 0.5px solid var(--hub-tile-border) !important; box-shadow: none !important;
     }
     #view-smart-hub.hub-premium #hub-btn-insta .text-pink-100, #view-smart-hub.hub-premium #hub-btn-insta .text-pink-200,
     #view-smart-hub.hub-premium #hub-btn-whatsapp .text-emerald-100, #view-smart-hub.hub-premium #hub-btn-whatsapp .text-emerald-200 { color: #9a968c !important; }
-    #view-smart-hub.hub-premium #hub-btn-insta > div > div:first-child, #view-smart-hub.hub-premium #hub-btn-whatsapp > div > div:first-child, #view-smart-hub.hub-premium #hub-btn-save-contact > div > div:first-child {
+    #view-smart-hub.hub-premium #hub-btn-insta > div > div:first-child, #view-smart-hub.hub-premium #hub-btn-whatsapp > div > div:first-child, #view-smart-hub.hub-premium #hub-btn-save-contact > div > div:first-child, #view-smart-hub.hub-premium #hub-btn-qr > div > div:first-child {
       background: rgba(212,175,55,.15) !important;
       background: color-mix(in srgb, var(--hub-accent) 15%, transparent) !important;
       color: var(--hub-accent) !important;
@@ -797,6 +797,20 @@
             <span id="hub-wifi-sub" class="text-[9.5px] font-medium text-slate-400 max-w-full truncate"></span>
           </button>
         </div>
+
+        <!-- Customer: card ka QR download -->
+        <button type="button" id="hub-btn-qr" onclick="downloadHubQR()" class="w-full p-3 bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white rounded-2xl flex items-center justify-between shadow-md transition active:scale-98">
+          <div class="flex items-center gap-3">
+            <div class="w-8 h-8 rounded-xl bg-amber-500/20 text-amber-400 flex items-center justify-center font-bold">
+              <i data-lucide="qr-code" class="w-4 h-4"></i>
+            </div>
+            <div class="text-left">
+              <div class="text-xs font-bold leading-tight">Download Card QR</div>
+              <div class="text-[9.5px] text-slate-400">Save QR image to share with friends</div>
+            </div>
+          </div>
+          <i data-lucide="download" class="w-4 h-4 text-slate-400"></i>
+        </button>
       </div>
 
       <div class="mt-5 pt-3 border-t border-slate-800 flex flex-col items-center gap-1">
@@ -1664,6 +1678,10 @@
           <label class="flex items-center justify-between gap-3 text-[11px] font-bold text-slate-400 uppercase cursor-pointer">
             <span>Page par "Is hafte N taps" dikhao <span class="normal-case font-medium text-slate-500">(10+ taps hone par)</span></span>
             <input type="checkbox" id="edit-input-proof" class="w-4 h-4 accent-amber-500 rounded cursor-pointer">
+          </label>
+          <label class="flex items-center justify-between gap-3 text-[11px] font-bold text-slate-400 uppercase cursor-pointer">
+            <span>Customer ko "Download Card QR" button dikhao</span>
+            <input type="checkbox" id="edit-input-qrdl" class="w-4 h-4 accent-amber-500 rounded cursor-pointer">
           </label>
         </div>
 
@@ -2633,6 +2651,7 @@
               return;
             }
 
+            window._hubCardId = doc.id;
             renderSmartHub(card);
           } else {
             document.getElementById('view-activation').classList.remove('hidden');
@@ -3212,8 +3231,13 @@
       lucide.createIcons();
     }
 
+    function downloadHubQR() {
+      if (window._hubCardId) downloadCardQR(window._hubCardId);
+    }
+
     function renderSmartHub(card) {
       document.getElementById('view-smart-hub').classList.remove('hidden');
+      document.getElementById('hub-btn-qr').classList.toggle('hidden', card.showQrDownload === false);
 
       if (card.title && card.title !== card.id) {
         document.getElementById('hub-business-title').innerText = card.title;
@@ -4527,6 +4551,7 @@
       document.getElementById('edit-group-theme').style.display = (isMenu || isSaf) ? 'none' : 'block';
       document.getElementById('edit-input-theme').value = HUB_THEMES[card.hubTheme] ? card.hubTheme : 'gold';
       document.getElementById('edit-input-proof').checked = card.showTapProof !== false;
+      document.getElementById('edit-input-qrdl').checked = card.showQrDownload !== false;
       document.getElementById('edit-group-bizname').style.display = isMenu ? 'none' : 'block';
       document.getElementById('edit-group-category').style.display = (isMenu || isSaf) ? 'none' : 'block';
       document.getElementById('edit-group-insta').style.display = (isMenu || isSaf) ? 'none' : 'block';
@@ -4579,6 +4604,7 @@
         premiumPage: document.getElementById('edit-input-premium').checked,
         hubTheme: document.getElementById('edit-input-theme').value,
         showTapProof: document.getElementById('edit-input-proof').checked,
+        showQrDownload: document.getElementById('edit-input-qrdl').checked,
         title: document.getElementById('edit-input-name').value.trim() || currentEditingId,
         category: document.getElementById('edit-input-category').value,
         url: document.getElementById('edit-input-url').value.trim(),
