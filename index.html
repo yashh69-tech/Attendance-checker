@@ -182,6 +182,8 @@
     }
 
     /* Public TapSpot Landing Page */
+    #home-hero-img { transition: opacity .35s ease; }
+    #home-hero-img.hero-wait { opacity: 0; }
     .font-display { font-family: 'Playfair Display', serif; }
     .gold-gradient { background: linear-gradient(135deg, #f3d778 0%, #d4af37 55%, #b58d24 100%); }
     .glass-card {
@@ -2504,13 +2506,13 @@
       holder.style.cssText = 'position:fixed;left:-9999px;top:0;';
       document.body.appendChild(holder);
       try {
-        new QRCode(holder, { text: cardLinkFor(id), width: 512, height: 512, colorDark: '#000000', colorLight: '#ffffff', correctLevel: QRCode.CorrectLevel.M });
+        new QRCode(holder, { text: cardLinkFor(id), width: 1024, height: 1024, colorDark: '#000000', colorLight: '#ffffff', correctLevel: QRCode.CorrectLevel.M });
       } catch (e) { /* handled below */ }
       const src = holder.querySelector('canvas');
       if (!src) { holder.remove(); showToast("QR nahi ban paya. Dobara try karo."); return; }
-      const pad = 48;
+      const pad = 96;
       const out = document.createElement('canvas');
-      out.width = out.height = 512 + pad * 2;
+      out.width = out.height = 1024 + pad * 2;
       const ctx = out.getContext('2d');
       ctx.fillStyle = '#ffffff';
       ctx.fillRect(0, 0, out.width, out.height);
@@ -4564,20 +4566,31 @@
       });
     }
 
+    // Print/PDF ke liye QR badi resolution (6x) me banta hai, screen par size wahi rehta hai.
+    // Pehle QR sirf ~105px ka tha, print me bada hone par pixel fat jaate the.
+    function makeCrispQR(container, opts, cssSize) {
+      const SCALE = 6;
+      new QRCode(container, Object.assign({}, opts, { width: cssSize * SCALE, height: cssSize * SCALE }));
+      container.querySelectorAll('canvas, img').forEach(el => {
+        el.style.width = cssSize + 'px';
+        el.style.height = cssSize + 'px';
+      });
+      // Asli library final image alag se banati hai; canvas ko chhupa rehne do
+      container.querySelectorAll('canvas').forEach(c => { c.style.display = 'none'; });
+    }
+
     function renderQR(elementId, text, size = 108, invertDark = false) {
       const container = document.getElementById(elementId);
       if (!container) return;
       container.innerHTML = "";
 
       try {
-        new QRCode(container, {
+        makeCrispQR(container, {
           text: text,
-          width: size,
-          height: size,
           colorDark: invertDark ? "#ffffff" : "#0f172a",
           colorLight: invertDark ? "#111318" : "#ffffff",
           correctLevel: QRCode.CorrectLevel.M
-        });
+        }, size);
       } catch (err) {
         const encoded = encodeURIComponent(text);
         const img = document.createElement("img");
@@ -4840,14 +4853,12 @@
 
         const qrContainer = document.getElementById(qrId);
         if (qrContainer) {
-          new QRCode(qrContainer, {
+          makeCrispQR(qrContainer, {
             text: scanUrl,
-            width: qrSize,
-            height: qrSize,
             colorDark: isWhiteQr ? "#ffffff" : "#0f172a",
             colorLight: hasWhiteBox ? "#ffffff" : "rgba(0,0,0,0)",
             correctLevel: QRCode.CorrectLevel.M
-          });
+          }, qrSize);
         }
       });
     }
@@ -5690,6 +5701,7 @@
         .then(() => {
           window.__seDirty = false;
           applySiteConfig(payload);
+          cacheSiteCfg(payload);
           showToast('Website Live Update ho gayi!');
         })
         .catch(err => showToast('Error: ' + err.message));
@@ -5699,6 +5711,7 @@
       if (!confirm('Website ko default text & photo par reset karna hai?')) return;
       db.collection(COLLECTION_NAME).doc('SITE_CONFIG').delete()
         .then(() => {
+          try { localStorage.removeItem(SITE_CFG_CACHE_KEY); } catch (e) {}
           showToast('Reset ho gaya! Page reload ho raha hai...');
           setTimeout(() => location.reload(), 800);
         })
@@ -5715,6 +5728,15 @@
       showPublicHome();
     }
 
+    const SITE_CFG_CACHE_KEY = 'tapspot_site_cfg_v1';
+    function cacheSiteCfg(cfg) {
+      try {
+        const c = Object.assign({}, cfg);
+        delete c.updatedAt;
+        localStorage.setItem(SITE_CFG_CACHE_KEY, JSON.stringify(c));
+      } catch (e) { /* storage full / blocked: koi baat nahi, bas cache nahi banega */ }
+    }
+
     let __publicHomeInited = false;
     function showPublicHome() {
       document.title = "TapSpot | Smart NFC Review Cards, Connect Hub & Digital Menu";
@@ -5727,9 +5749,28 @@
         renderDemo();
         renderDemoLiveQr();
         updateCartUI();
+
+        // Pehle default photo 1-2 second dikh kar badal jati thi. Ab: pichli baar ki config turant lagate hain
+        // aur nayi aane tak default photo chhupi rehti hai (zyada se zyada 2.5 sec).
+        const _heroEl = document.getElementById('home-hero-img');
+        const _showHero = () => {
+          if (!_heroEl) return;
+          const go = () => _heroEl.classList.remove('hero-wait');
+          if (_heroEl.decode) _heroEl.decode().then(go, go); else go();
+        };
+        let _cached = null;
+        try { _cached = JSON.parse(localStorage.getItem(SITE_CFG_CACHE_KEY) || 'null'); } catch (e) { _cached = null; }
+        if (_cached && typeof _cached === 'object') { try { applySiteConfig(_cached); _showHero(); } catch (e) { _showHero(); } }
+        else if (_heroEl) { _heroEl.classList.add('hero-wait'); }
+        const _heroTimer = setTimeout(_showHero, 2500);
+
         db.collection(COLLECTION_NAME).doc('SITE_CONFIG').get()
-          .then(doc => { if (doc.exists) applySiteConfig(doc.data()); })
-          .catch(() => {});
+          .then(doc => {
+            if (doc.exists) { const d = doc.data(); applySiteConfig(d); cacheSiteCfg(d); }
+            else { try { localStorage.removeItem(SITE_CFG_CACHE_KEY); } catch (e) {} }
+          })
+          .catch(() => {})
+          .then(() => { clearTimeout(_heroTimer); _showHero(); });
       }
       if (window.lucide) lucide.createIcons();
     }
