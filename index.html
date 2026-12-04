@@ -1109,9 +1109,9 @@
           <div>
             <div class="flex items-center gap-2">
               <span class="text-base sm:text-lg font-black text-white tracking-tight">TapSpot Studio</span>
-              <span class="text-[10px] bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 font-bold px-2 py-0.5 rounded-full flex items-center gap-1">
-                <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
-                <span>SYNCED</span>
+              <span id="sync-badge" class="text-[10px] bg-amber-500/20 text-amber-300 border border-amber-500/30 font-bold px-2 py-0.5 rounded-full flex items-center gap-1">
+                <span id="sync-dot" class="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse"></span>
+                <span id="sync-text">LOADING…</span>
               </span>
             </div>
             <p class="text-[11px] text-slate-400">TAP Review • HUB 3-in-1 • MNU Menu Control</p>
@@ -1897,6 +1897,8 @@
 
     firebase.initializeApp(firebaseConfig);
     const db = firebase.firestore();
+    // Kharab/dheere network par Firestore ka connection atakta hai; ye option apne aap dusra tareeka (long-polling) try kar leta hai
+    try { db.settings({ experimentalAutoDetectLongPolling: true, merge: true }); } catch (e) { console.warn('Firestore settings:', e); }
     const auth = firebase.auth();
     const COLLECTION_NAME = 'nfcStandees';
     const SECRETS_COLLECTION = 'nfcSecrets';
@@ -2212,7 +2214,31 @@
     // ==========================================
     // REALTIME FIRESTORE LISTENER
     // ==========================================
+    let __tagsLoaded = false;
+    let __tagsErr = '';
+    let __loadT0 = 0;
+    let __slowTimer = null;
+
+    function setSyncBadge(kind, text) {
+      const b = document.getElementById('sync-badge'), d = document.getElementById('sync-dot'), t = document.getElementById('sync-text');
+      if (!b || !d || !t) return;
+      const pal = {
+        loading: ['bg-amber-500/20 text-amber-300 border-amber-500/30', 'bg-amber-400 animate-pulse'],
+        ok: ['bg-emerald-500/20 text-emerald-300 border-emerald-500/30', 'bg-emerald-400'],
+        err: ['bg-rose-500/20 text-rose-300 border-rose-500/30', 'bg-rose-400']
+      }[kind];
+      b.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full flex items-center gap-1 border ' + pal[0];
+      d.className = 'w-1.5 h-1.5 rounded-full ' + pal[1];
+      t.textContent = text;
+    }
+
     function listenToFirebaseTags() {
+      __tagsLoaded = false;
+      __tagsErr = '';
+      __loadT0 = performance.now();
+      setSyncBadge('loading', 'LOADING…');
+      clearTimeout(__slowTimer);
+      __slowTimer = setTimeout(() => { if (!__tagsLoaded) setSyncBadge('loading', 'SLOW NETWORK…'); }, 6000);
       if (window._unsubTags) window._unsubTags();
       if (window._unsubSecrets) window._unsubSecrets();
       if (window._unsubClients) window._unsubClients();
@@ -2254,14 +2280,32 @@
         tags.sort((a, b) => a.id.localeCompare(b.id, undefined, { numeric: true, sensitivity: 'base' }));
         updateMigrateBtn();
 
+        if (!__tagsLoaded) {
+          __tagsLoaded = true;
+          clearTimeout(__slowTimer);
+          // Pehli baar kitna data aaya, ye bhi dikha dete hain (bade photos wale cards load dheere karte hain)
+          let kb = 0;
+          try { snapshot.forEach(d => { kb += JSON.stringify(d.data()).length; }); kb = Math.round(kb / 1024); } catch (e) { kb = 0; }
+          const secs = ((performance.now() - __loadT0) / 1000).toFixed(1);
+          setSyncBadge('ok', `SYNCED · ${tags.length} cards · ${secs}s` + (kb ? ` · ${kb >= 1024 ? (kb / 1024).toFixed(1) + 'MB' : kb + 'KB'}` : ''));
+        }
+
         renderTagsTable();
         renderHubTable();
         renderMenuTable();
         renderSafTable();
-        renderStandees();
-        renderQrStudio();
+        // Print sheet aur QR Studio me saare cards ke QR banate hain (bhaari kaam). Pehle har snapshot par
+        // (har customer tap par bhi) ye sab dobara banta tha aur iPad ki memory bhar jati thi, jisse tab crash/reload hota tha.
+        // Ab sirf wahi tab dobara banta hai jo abhi khula hai (tab badalne par switchTab khud bana deta hai).
+        if (currentListTab === 'batch') renderStandees();
+        if (currentListTab === 'qr-studio') renderQrStudio();
       }, (error) => {
         console.error("Firestore Error: ", error);
+        __tagsLoaded = true;
+        __tagsErr = (error && (error.code || error.message)) || 'error';
+        clearTimeout(__slowTimer);
+        setSyncBadge('err', 'ERROR · reload karo');
+        renderTagsTable(); renderHubTable(); renderMenuTable(); renderSafTable();
       });
     }
 
@@ -2345,12 +2389,14 @@
       else if (listSort === 'stale') out = out.slice().sort((a, b) => tsMillis(a.lastTapAt) - tsMillis(b.lastTapAt));
       if (tabName === currentListTab) {
         const el = document.getElementById('list-count');
-        if (el) el.textContent = `${out.length} / ${arr.length} cards`;
+        if (el) el.textContent = __tagsLoaded ? `${out.length} / ${arr.length} cards` : 'loading…';
       }
       return out;
     }
 
     function emptyMsg(defaultText) {
+      if (!__tagsLoaded) return 'Cards load ho rahe hain… (pehli baar thoda time lag sakta hai)';
+      if (__tagsErr) return 'Cards load nahi ho paaye (' + __tagsErr + '). Page reload karke dekho, ya internet check karo.';
       return (listQuery.trim() || listFilter !== 'all') ? 'Koi card match nahi hua. Search ya filter badal ke dekho.' : defaultText;
     }
 
@@ -4290,6 +4336,7 @@
       updatePrintSelCount();
       let itemsToPrint = getSeriesItems(currentType);
       if (printOnlySelected) itemsToPrint = itemsToPrint.filter(t => printSel.has(t.id));
+      window.__qrScale = itemsToPrint.length > 60 ? 3 : (itemsToPrint.length > 24 ? 4 : 6);
 
       if (itemsToPrint.length === 0) {
         container.innerHTML = `<div class="no-print py-10 text-xs text-slate-500">No cards generated in this series yet. Generate a batch above to preview & print.</div>`;
@@ -4569,7 +4616,7 @@
     // Print/PDF ke liye QR badi resolution (6x) me banta hai, screen par size wahi rehta hai.
     // Pehle QR sirf ~105px ka tha, print me bada hone par pixel fat jaate the.
     function makeCrispQR(container, opts, cssSize) {
-      const SCALE = 6;
+      const SCALE = window.__qrScale || 6;
       new QRCode(container, Object.assign({}, opts, { width: cssSize * SCALE, height: cssSize * SCALE }));
       container.querySelectorAll('canvas, img').forEach(el => {
         el.style.width = cssSize + 'px';
@@ -4577,6 +4624,10 @@
       });
       // Asli library final image alag se banati hai; canvas ko chhupa rehne do
       container.querySelectorAll('canvas').forEach(c => { c.style.display = 'none'; });
+      // Image ban jane ke baad canvas ki bhaari memory chhodo
+      const im = container.querySelector('img');
+      const cv = container.querySelector('canvas');
+      if (im && cv) im.addEventListener('load', () => { cv.width = 1; cv.height = 1; }, { once: true });
     }
 
     function renderQR(elementId, text, size = 108, invertDark = false) {
@@ -4802,6 +4853,7 @@
         return true;
       });
 
+      window.__qrScale = items.length > 60 ? 3 : (items.length > 24 ? 4 : 6);
       if (items.length === 0) {
         grid.innerHTML = `<div class="no-print py-10 text-xs text-slate-500">No cards found in this series. Generate a batch first.</div>`;
         return;
