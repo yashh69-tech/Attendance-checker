@@ -1005,6 +1005,7 @@
       </div>
       <h3 class="text-base font-bold">Owner Authentication</h3>
       <p class="text-xs text-slate-400 mt-1 mb-4">Enter this card's 6-digit Secret PIN to edit destinations.</p>
+      <p id="pin-linked-note" class="hidden text-[11px] text-amber-300 bg-amber-500/10 border border-amber-500/20 rounded-lg px-3 py-2 mb-3"></p>
 
       <form onsubmit="handleMerchantPinSubmit(event)" class="space-y-4">
         <input type="password" id="input-merchant-pin" placeholder="Enter Card PIN" maxlength="6" autofocus
@@ -1042,6 +1043,7 @@
       <div class="my-4">
         <h2 id="act-screen-title" class="text-base font-bold text-white">Link Your Business Handles</h2>
         <p class="text-xs text-slate-400 mt-0.5">Enter details below and save with your package PIN.</p>
+        <p id="act-linked-note" class="hidden mt-2 text-[11px] text-amber-300 bg-amber-500/10 border border-amber-500/20 rounded-lg px-3 py-2"></p>
       </div>
       <div id="act-tap-chart" class="hidden mb-4"></div>
 
@@ -1894,6 +1896,21 @@
           <input type="text" id="edit-input-pin" maxlength="6" class="w-full mt-1 bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-indigo-500 font-mono">
         </div>
 
+        <div id="edit-group-link" class="p-3 bg-slate-950/40 border border-slate-700 rounded-xl space-y-2">
+          <div class="text-[11px] font-bold text-slate-300 uppercase">Linked Cards (optional)</div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-400">Main Card ID (is card ki details us card se aayengi)</label>
+            <input type="text" id="edit-input-main" placeholder="e.g. TAP101 (khali = ye card alag chalega)" maxlength="24" class="w-full mt-1 bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-indigo-500 font-mono">
+            <p id="edit-link-note" class="hidden text-[10px] text-amber-300 mt-1"></p>
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-400">Is card ko main bana ke ye cards jodo (IDs, comma ya space se)</label>
+            <textarea id="edit-input-children" rows="2" placeholder="TAP102, TAP103, TAP104" class="w-full mt-1 bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-indigo-500 font-mono"></textarea>
+            <p id="edit-children-info" class="text-[10px] text-slate-400 mt-1"></p>
+          </div>
+          <p class="text-[10px] text-slate-500">Jude cards ki ID, QR, PIN aur tap count alag rehte hain. Details (naam, links, offer, theme) sirf main card se aati hain. Shop wala main card ke PIN se sab badalta hai.</p>
+        </div>
+
         <div class="pt-2 flex items-center gap-2">
           <button type="submit" class="flex-1 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-xs font-bold">
             Update Card
@@ -1979,6 +1996,30 @@
     let tags = [];
     let baseDomain = "";
     let activeCardDoc = null;
+
+    // ---- Linked cards: "main card" ki details dusre cards pe dikhana (har card ki apni ID/QR/PIN/taps alag) ----
+    const LINK_FIELDS = ['title', 'category', 'url', 'insta', 'whatsapp', 'logo', 'cover', 'tagline', 'rating', 'reviewCount',
+      'offer', 'maps', 'phone', 'upi', 'menuUrl', 'brandColor', 'wifiName', 'wifiPass', 'hubTheme', 'premiumPage', 'aiEnabled',
+      'showTapProof', 'editable'];
+    function resolveLinkedDoc(doc) {
+      try {
+        if (!doc.exists) return Promise.resolve(doc);
+        const d = doc.data();
+        const mid = String(d.mainId || '').trim();
+        if (!mid || mid === doc.id || !/^[A-Za-z0-9_-]{3,24}$/.test(mid) || mid === 'SITE_CONFIG') return Promise.resolve(doc);
+        return db.collection(COLLECTION_NAME).doc(mid).get().then((m) => {
+          if (!m.exists) return doc;
+          const md = m.data();
+          if (String(md.mainId || '').trim()) return doc;           // chain nahi chalti
+          if (!md.url || !String(md.url).trim()) return doc;        // main abhi activate nahi hua
+          const merged = Object.assign({}, d);
+          LINK_FIELDS.forEach((k) => { if (md[k] !== undefined) merged[k] = md[k]; });
+          merged.editId = mid;
+          merged.linkedMainId = mid;
+          return { exists: true, id: doc.id, data: () => merged };
+        }).catch(() => doc);
+      } catch (e) { return Promise.resolve(doc); }
+    }
     let shownReviewsHistory = new Set();
 
     // Triple Tap Tracker Variables
@@ -2477,14 +2518,17 @@
 
     // ---- client details (admin-only collection) ----
     function adminInfoHtml(tag) {
+      let _lk = '';
+      if (tag.mainId) _lk = `<div class="text-[10px] font-sans font-bold text-indigo-300 truncate">&rarr; ${esc(tag.mainId)}</div>`;
+      else { const _n = tags.reduce((a, t) => a + (t.mainId === tag.id ? 1 : 0), 0); if (_n) _lk = `<div class="text-[10px] font-sans font-bold text-amber-300 truncate">MAIN &bull; ${_n} linked</div>`; }
       const c = clientsMap[tag.id];
-      if (!c) return '';
+      if (!c) return _lk;
       const parts = [];
       if (c.clientName) parts.push(esc(c.clientName));
       if (c.amount !== undefined && c.amount !== null && c.amount !== '') parts.push('Rs ' + esc(Number(c.amount).toLocaleString('en-IN')));
       if (c.payStatus === 'paid') parts.push('<span class="text-emerald-400">Paid</span>');
       if (c.payStatus === 'pending') parts.push('<span class="text-amber-400">Pending</span>');
-      return parts.length ? `<div class="text-[10px] font-sans text-slate-400 truncate">${parts.join(' • ')}</div>` : '';
+      return _lk + (parts.length ? `<div class="text-[10px] font-sans text-slate-400 truncate">${parts.join(' • ')}</div>` : '');
     }
 
     function fillClientFields(id) {
@@ -2720,6 +2764,11 @@
         tapCount = 0;
         document.getElementById('input-merchant-pin').value = "";
         document.getElementById('merchant-pin-err').classList.add('hidden');
+        { const _ln = document.getElementById('pin-linked-note');
+          if (_ln) {
+            if (activeCardDoc && activeCardDoc.editId) { _ln.textContent = 'Ye card ' + activeCardDoc.editId + ' se juda hai. ' + activeCardDoc.editId + ' wala PIN daalein; badlav saare jude cards pe lagega.'; _ln.classList.remove('hidden'); }
+            else _ln.classList.add('hidden');
+          } }
         document.getElementById('modal-merchant-pin').classList.remove('hidden');
       } else {
         tapResetTimeout = setTimeout(() => {
@@ -2743,7 +2792,7 @@
         pinOk = true;
       } else if (/^\d{6}$/.test(enteredPin)) {
         try {
-          pinOk = await verifyPinViaRules(activeCardDoc.id, enteredPin);
+          pinOk = await verifyPinViaRules(activeCardDoc.editId || activeCardDoc.id, enteredPin);
         } catch (err) {
           console.error(err);
           pinOk = false;
@@ -2771,6 +2820,11 @@
         document.getElementById('act-input-wp').value = activeCardDoc.whatsapp || "";
         document.getElementById('act-input-pin').value = enteredPin;
         fillExtras('act', activeCardDoc);
+        { const _an = document.getElementById('act-linked-note');
+          if (_an) {
+            if (activeCardDoc.editId) { _an.textContent = 'Ye card ' + activeCardDoc.editId + ' se juda hai. Yahan ka badlav saare jude cards pe lagega.'; _an.classList.remove('hidden'); }
+            else _an.classList.add('hidden');
+          } }
         applyMerchantLocks(activeCardDoc);
         renderTapChart('act-tap-chart', activeCardDoc);
       } else {
@@ -2790,6 +2844,7 @@
       const isSafCard = cardId.startsWith('SAF');
 
       db.collection(COLLECTION_NAME).doc(cardId).get()
+        .then(resolveLinkedDoc)
         .then((doc) => {
           if (!doc.exists) {
             document.getElementById('view-invalid').classList.remove('hidden');
@@ -4094,7 +4149,7 @@
       submitBtn.disabled = true;
       submitBtn.innerText = "Updating Cloud...";
 
-      saveCardUpdate(activeCardDoc.id, enteredPin, stripLocked(activeCardDoc, {
+      saveCardUpdate(activeCardDoc.editId || activeCardDoc.id, enteredPin, stripLocked(activeCardDoc, {
         title: (enteredName || activeCardDoc.id).slice(0, 80),
         category: enteredCategory,
         url: _urlClean,
@@ -4761,6 +4816,16 @@
       document.getElementById('edit-input-insta').value = card.insta || "";
       document.getElementById('edit-input-wp').value = card.whatsapp || "";
       { const _p = getPin(card); document.getElementById('edit-input-pin').value = _p === '—' ? '' : _p; }
+      {
+        document.getElementById('edit-input-main').value = card.mainId || '';
+        document.getElementById('edit-input-children').value = '';
+        const _kids = tags.filter(t => t.mainId === card.id).map(t => t.id);
+        document.getElementById('edit-children-info').textContent = _kids.length ? ('Abhi jude hue (' + _kids.length + '): ' + _kids.join(', ')) : 'Abhi koi card is se jude nahi hain.';
+        const _ln = document.getElementById('edit-link-note');
+        _ln.textContent = card.mainId ? ('Ye card ' + card.mainId + ' se juda hai. Is card ke naam/links yahan se use nahi hote; ' + card.mainId + ' me badlo.') : '';
+        _ln.classList.toggle('hidden', !card.mainId);
+        document.getElementById('edit-group-link').style.display = (isMenu || isSaf) ? 'none' : 'block';
+      }
 
       document.getElementById('edit-group-ai').style.display = (isMenu || isSaf) ? 'none' : 'flex';
       document.getElementById('edit-group-premium').style.display = (isMenu || isSaf) ? 'none' : 'flex';
@@ -4816,12 +4881,45 @@
         return;
       }
 
+      // ---- Linked cards validation ----
+      const _selfId = currentEditingId;
+      let _mainVal = '';
+      let _kids = [];
+      if (!_exSpecial) {
+        const _isLinkable = (id) => !id.startsWith('MNU') && !id.startsWith('SAF') && id !== 'SITE_CONFIG';
+        const _mainRaw = document.getElementById('edit-input-main').value.trim();
+        const _kidsRaw = document.getElementById('edit-input-children').value.trim();
+        _kids = Array.from(new Set(_kidsRaw.split(/[\s,;]+/).map(x => x.trim()).filter(Boolean)));
+        if (_mainRaw) {
+          const _mt = tags.find(t => t.id === _mainRaw);
+          if (!_mt || !_isLinkable(_mainRaw)) { alert('Main card ID "' + _mainRaw + '" nahi mili. ID bilkul sahi likho (jaise TAP101).'); return; }
+          if (_mainRaw === _selfId) { alert('Card apne aap se nahi jud sakta.'); return; }
+          if (_mt.mainId) { alert(_mainRaw + ' khud kisi aur card se juda hai. Chain nahi chalti, seedha asli main card ID likho.'); return; }
+          if (tags.some(t => t.mainId === _selfId)) { alert('Is card se dusre cards jude hain, isliye ise kisi aur se nahi jod sakte. Pehle unhe alag karo.'); return; }
+          if (_kids.length) { alert('Ek hi baar me ya to Main Card ID bharo ya cards jodo, dono nahi.'); return; }
+          _mainVal = _mainRaw;
+        }
+        if (_kids.length) {
+          if (_kids.length > 400) { alert('Ek baar me 400 se zyada card nahi jod sakte.'); return; }
+          const _selfCard = tags.find(t => t.id === _selfId);
+          if (_selfCard && _selfCard.mainId) { alert('Ye card khud ' + _selfCard.mainId + ' se juda hai, ise main nahi bana sakte.'); return; }
+          for (const k of _kids) {
+            if (!tags.find(t => t.id === k) || !_isLinkable(k)) { alert('Card "' + k + '" nahi mila. IDs check karo.'); return; }
+            if (k === _selfId) { alert('Card ko apne aap se nahi jod sakte.'); return; }
+            if (tags.some(t => t.mainId === k)) { alert(k + ' khud kisi ka main hai, ise kisi se nahi jod sakte.'); return; }
+          }
+          const _moved = _kids.filter(k => { const t = tags.find(x => x.id === k); return t && t.mainId && t.mainId !== _selfId; });
+          if (_moved.length && !confirm(_moved.length + ' card pehle kisi aur main card se jude the (' + _moved.slice(0, 5).join(', ') + '). Unhe is card se jodna hai?')) return;
+        }
+      }
+
       db.collection(COLLECTION_NAME).doc(currentEditingId).update({
         aiEnabled: document.getElementById('edit-input-ai').checked,
         premiumPage: document.getElementById('edit-input-premium').checked,
         hubTheme: document.getElementById('edit-input-theme').value,
         showTapProof: document.getElementById('edit-input-proof').checked,
         showQrDownload: document.getElementById('edit-input-qrdl').checked,
+        ...(_exSpecial ? {} : { mainId: _mainVal ? _mainVal : firebase.firestore.FieldValue.delete() }),
         title: document.getElementById('edit-input-name').value.trim() || currentEditingId,
         category: document.getElementById('edit-input-category').value,
         url: document.getElementById('edit-input-url').value.trim(),
@@ -4829,8 +4927,14 @@
         whatsapp: document.getElementById('edit-input-wp').value.trim(),
         ..._ex.data,
         ...(_exSpecial ? {} : { editable: readEditPerms() })
-      }).then(() => db.collection(SECRETS_COLLECTION).doc(currentEditingId).set({ pin: _newPin }, { merge: true }))
-      .then(() => saveClientData(currentEditingId, _client.data))
+      }).then(() => db.collection(SECRETS_COLLECTION).doc(_selfId).set({ pin: _newPin }, { merge: true }))
+      .then(() => {
+        if (!_kids.length) return;
+        const _b = db.batch();
+        _kids.forEach(k => _b.update(db.collection(COLLECTION_NAME).doc(k), { mainId: _selfId }));
+        return _b.commit();
+      })
+      .then(() => saveClientData(_selfId, _client.data))
       .then(() => {
         closeEditModal();
         showToast("Card updated!");
