@@ -1253,6 +1253,10 @@
           <button onclick="downloadCsv()" title="Excel/Sheets ke liye CSV" class="px-2.5 py-1 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-lg text-xs font-semibold whitespace-nowrap">
             CSV
           </button>
+          <button onclick="document.getElementById('restore-file').click()" title="Backup file se cards wapas laao" class="px-2.5 py-1 bg-slate-800 hover:bg-rose-900/60 text-slate-200 rounded-lg text-xs font-semibold whitespace-nowrap">
+            Restore
+          </button>
+          <input type="file" id="restore-file" accept=".json,application/json" class="hidden" onchange="handleRestoreFile(this)">
         </div>
       </div>
     </div>
@@ -2374,6 +2378,7 @@
         tags = [];
         snapshot.forEach(doc => {
           if (doc.id === 'SITE_CONFIG') {
+            window.__siteCfgData = doc.data();
             applySiteConfig(doc.data());
             {
               // Form tabhi bharo jab config sach me badli ho aur admin kuch type na kar raha ho
@@ -2605,7 +2610,7 @@
 
     function downloadBackupJson() {
       if (!tags.length) { showToast("Backup ke liye koi card nahi hai."); return; }
-      const cards = tags.map(t => {
+      const cards = tags.filter(t => t.id !== 'SITE_CONFIG').map(t => {
         const o = {};
         Object.keys(t).forEach(k => { o[k] = (t[k] && typeof t[k].toDate === 'function') ? tsIso(t[k]) : t[k]; });
         const p = getPin(t);
@@ -2613,8 +2618,65 @@
         if (clientsMap[t.id]) o.client = clientsMap[t.id];
         return o;
       });
-      downloadFile(`tapspot-backup-${todayStamp()}.json`, JSON.stringify({ exportedAt: new Date().toISOString(), count: cards.length, cards }, null, 2), 'application/json');
+      const _out = { exportedAt: new Date().toISOString(), count: cards.length, cards };
+      if (window.__siteCfgData) { const _sc = {}; Object.keys(window.__siteCfgData).forEach(k => { const v = window.__siteCfgData[k]; _sc[k] = (v && typeof v.toDate === 'function') ? tsIso(v) : v; }); _out.siteConfig = _sc; }
+      downloadFile(`tapspot-backup-${todayStamp()}.json`, JSON.stringify(_out, null, 2), 'application/json');
       showToast("Backup download hua. File me PIN hain, ise private rakho.");
+    }
+
+
+    // ---- Restore from backup JSON (admin only). Sirf file ke cards overwrite hote hain; baaki kuch delete nahi hota ----
+    function fixTsDeep(v, key) {
+      if (v && typeof v === 'object' && !Array.isArray(v)) {
+        if (typeof v.seconds === 'number' && typeof v.nanoseconds === 'number' && Object.keys(v).length === 2) {
+          return firebase.firestore.Timestamp.fromMillis(v.seconds * 1000 + Math.floor(v.nanoseconds / 1e6));
+        }
+        const o = {};
+        Object.keys(v).forEach(k => { o[k] = fixTsDeep(v[k], k); });
+        return o;
+      }
+      if (typeof v === 'string' && key && /At$/.test(key) && /^\d{4}-\d{2}-\d{2}T/.test(v)) {
+        const d = new Date(v);
+        if (!isNaN(d.getTime())) return firebase.firestore.Timestamp.fromDate(d);
+      }
+      return v;
+    }
+
+    async function handleRestoreFile(inp) {
+      const f = inp.files && inp.files[0];
+      inp.value = '';
+      if (!f) return;
+      if (!isAdminSession()) { alert('Restore sirf admin login se ho sakta hai.'); return; }
+      let data;
+      try { data = JSON.parse(await f.text()); } catch (e) { alert('Ye file sahi backup (JSON) nahi hai.'); return; }
+      const cards = data && Array.isArray(data.cards) ? data.cards : null;
+      if (!cards || !cards.length) { alert('Is file me cards nahi mile. Sahi backup file chuno.'); return; }
+      const bad = cards.filter(c => !c || typeof c.id !== 'string' || !/^[A-Za-z0-9_-]{3,24}$/.test(c.id) || c.id === 'SITE_CONFIG');
+      if (bad.length) { alert(bad.length + ' entries me card ID galat hai. Restore roka gaya, kuch nahi badla.'); return; }
+      if (new Set(cards.map(c => c.id)).size !== cards.length) { alert('File me kuch card ID do baar hain. Restore roka gaya, kuch nahi badla.'); return; }
+      const have = new Set(tags.map(t => t.id));
+      const fresh = cards.filter(c => !have.has(c.id)).length;
+      const withCfg = data.siteConfig && typeof data.siteConfig === 'object';
+      const typed = prompt(cards.length + ' cards restore honge (' + fresh + ' naye, ' + (cards.length - fresh) + ' purane overwrite' + (withCfg ? ', landing page settings bhi' : '') + ').\nFile ki date: ' + (data.exportedAt || 'pata nahi') + '\nKuch delete nahi hoga. Aage badhne ke liye RESTORE likho:');
+      if (typed !== 'RESTORE') { showToast('Restore cancel kiya.'); return; }
+      try {
+        const CH = 120;
+        for (let i = 0; i < cards.length; i += CH) {
+          const b = db.batch();
+          cards.slice(i, i + CH).forEach((c) => {
+            const { id, pin, client, ...rest } = c;
+            b.set(db.collection(COLLECTION_NAME).doc(id), fixTsDeep(rest));
+            if (pin && /^\d{6}$/.test(String(pin))) b.set(db.collection(SECRETS_COLLECTION).doc(id), { pin: String(pin) });
+            if (client && typeof client === 'object') b.set(db.collection(CLIENTS_COLLECTION).doc(id), fixTsDeep(client));
+          });
+          await b.commit();
+          showToast('Restore ho raha hai... ' + Math.min(i + CH, cards.length) + '/' + cards.length);
+        }
+        if (withCfg) await db.collection(COLLECTION_NAME).doc('SITE_CONFIG').set(fixTsDeep(data.siteConfig), { merge: true });
+        showToast('Restore ho gaya: ' + cards.length + ' cards.');
+      } catch (err) {
+        alert('Restore beech me ruk gaya: ' + (err && err.message ? err.message : err) + '\nBackup file safe hai, dobara try kar sakte ho.');
+      }
     }
 
     function csvCell(v) {
