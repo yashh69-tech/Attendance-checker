@@ -199,6 +199,53 @@
       border: 1px solid rgba(212, 175, 55, 0.2);
     }
     .gold-glow { box-shadow: 0 10px 35px -10px rgba(212, 175, 55, 0.35); }
+  
+    /* ===== UI polish layer (readability, tap targets, focus, motion) ===== */
+    :root { --ts-min-text: 12px; --ts-focus: #fbbf24; }
+    @media screen {
+      /* 1. Nothing smaller than 12px; 12px helper text -> 13px */
+      .text-\[8px\], .text-\[9px\], .text-\[10px\], .text-\[11px\] { font-size: var(--ts-min-text) !important; line-height: 1.35 !important; }
+      .text-xs { font-size: 13px !important; line-height: 1.45 !important; }
+      /* 2. Low-contrast greys on dark backgrounds -> readable (>= 4.5:1) */
+      .text-slate-500 { color: #94a3b8 !important; }
+      .text-slate-600 { color: #8493a8 !important; }
+      .placeholder-slate-500::placeholder, .placeholder-slate-600::placeholder { color: #8493a8 !important; }
+    }
+    /* 3. Keyboard focus ring everywhere */
+    a:focus-visible, button:focus-visible, select:focus-visible, input:focus-visible, textarea:focus-visible, summary:focus-visible, [tabindex]:focus-visible {
+      outline: 2px solid var(--ts-focus) !important; outline-offset: 2px !important; }
+    /* 4. Touch targets on phones/tablets */
+    @media (pointer: coarse) {
+      #view-smart-hub a, #view-smart-hub button, #view-public-home a.rounded-xl, #view-public-home button,
+      #view-public-home a.rounded-2xl, #view-public-home a.rounded-full { min-height: 44px; }
+      select, input[type="text"], input[type="tel"], input[type="url"], input[type="email"], input[type="password"], input[type="number"] { min-height: 44px; font-size: 16px; }
+      textarea { font-size: 16px; }
+      #hub-sticky-bar a { min-height: 52px; justify-content: center; }
+    }
+    /* 5. Hub readability */
+    #view-smart-hub p, #view-smart-hub li { line-height: 1.5; }
+    #hub-sticky-bar a { font-size: 12px; }
+    /* 6. Skeleton shimmer for loading states */
+    @keyframes tsShimmer { 0% { background-position: -200px 0; } 100% { background-position: calc(200px + 100%) 0; } }
+    .ts-skel { background: linear-gradient(90deg, #1e293b 0%, #2b3750 50%, #1e293b 100%); background-size: 200px 100%; background-repeat: no-repeat; background-color: #1e293b; animation: tsShimmer 1.3s ease-in-out infinite; border-radius: 12px; }
+    #page-loader span { font-size: 12px; color: #9aa0a8; }
+    /* 7. Calm motion for people who ask for it */
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+      #page-loader .spin { animation-duration: 1.2s !important; animation-iteration-count: infinite !important; }
+    }
+    /* 8. Form labels / errors */
+    label { cursor: inherit; }
+    .ts-field-error { color: #fca5a5; font-size: 12px; margin-top: 4px; }
+    input[aria-invalid="true"], textarea[aria-invalid="true"] { border-color: #f87171 !important; }
+      @media (max-width: 440px) {
+      header .gap-2\.5 { gap: 6px !important; }
+      header button[onclick^="openAdminFromHome"], #btn-open-cart { padding-left: 10px !important; padding-right: 10px !important; }
+      #btn-open-cart { gap: 6px !important; }
+      header button[onclick^="openAdminFromHome"] span, #btn-open-cart > span:not(#cart-badge) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+      header button[onclick^="openAdminFromHome"] { min-width: 44px; justify-content: center; }
+      #btn-mobile-menu { min-width: 44px; display: inline-flex; align-items: center; justify-content: center; }
+    }
   </style>
 </head>
 <body class="bg-slate-950 text-slate-100 min-h-screen antialiased flex flex-col">
@@ -1760,6 +1807,9 @@
               <option value="navy">Navy Blue</option>
               <option value="rose">Rose Gold</option>
               <option value="emerald">Emerald Green</option>
+              <option value="cafe">Cafe Warm (Amber)</option>
+              <option value="gym">Gym Bold (Orange)</option>
+              <option value="salon">Salon Pink</option>
             </select>
           </div>
           <label class="flex items-center justify-between gap-3 text-[11px] font-bold text-slate-400 uppercase cursor-pointer">
@@ -3819,7 +3869,10 @@
       silver:  { accent: '#c9d1dc', on: '#101216', bg: '#111317', tile: '#1b1e24', line: '#2d3138', page: '#07080a' },
       navy:    { accent: '#6cb2ff', on: '#06142b', bg: '#0b1730', tile: '#12244a', line: '#1f3769', page: '#050c1c' },
       rose:    { accent: '#e8a99a', on: '#2a1410', bg: '#1a1215', tile: '#26191d', line: '#3a262c', page: '#0d0709' },
-      emerald: { accent: '#3ccf91', on: '#04140d', bg: '#0b1a14', tile: '#12261d', line: '#1d3a2c', page: '#040d09' }
+      emerald: { accent: '#3ccf91', on: '#04140d', bg: '#0b1a14', tile: '#12261d', line: '#1d3a2c', page: '#040d09' },
+      cafe:    { accent: '#e0a458', on: '#1f1208', bg: '#1c130d', tile: '#2a1d14', line: '#43301f', page: '#0f0905' },
+      gym:     { accent: '#ff6a2b', on: '#140700', bg: '#101010', tile: '#1b1b1b', line: '#333333', page: '#050505' },
+      salon:   { accent: '#e879b9', on: '#2a0a1d', bg: '#1b0f17', tile: '#2a1823', line: '#472639', page: '#0d060a' }
     };
 
     function applyHubTheme(card) {
@@ -5840,6 +5893,24 @@
       checkAdminAuth();
     }
 
+  
+    // Accessibility helper: icon-only buttons/links get an aria-label from their title, decorative icons are hidden from screen readers
+    (function () {
+      function fix(root) {
+        try {
+          (root.querySelectorAll ? root.querySelectorAll('button:not([aria-label]),a:not([aria-label])') : []).forEach(function (el) {
+            if (!el.textContent.trim() && el.title) el.setAttribute('aria-label', el.title);
+          });
+          (root.querySelectorAll ? root.querySelectorAll('svg.lucide:not([aria-hidden])') : []).forEach(function (s) { s.setAttribute('aria-hidden', 'true'); });
+        } catch (e) {}
+      }
+      var t = null;
+      function later() { if (t) return; t = setTimeout(function () { t = null; fix(document); }, 400); }
+      document.addEventListener('DOMContentLoaded', function () {
+        fix(document);
+        try { new MutationObserver(later).observe(document.body, { childList: true, subtree: true }); } catch (e) {}
+      });
+    })();
   </script>
 </body>
 </html>
