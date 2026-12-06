@@ -146,7 +146,7 @@
         padding: 0 !important;
         width: 100% !important;
       }
-      .no-print, header, nav, #admin-controls, .toast, #modal-edit, #admin-auth-modal, #modal-merchant-pin, #tab-tags, #tab-hub-tags, #tab-menu-tags, #tab-saf-tags {
+      .no-print, header, nav, #admin-controls, .toast, #modal-edit, #admin-auth-modal, #modal-merchant-pin, #tab-tags, #tab-hub-tags, #tab-one-tags, #tab-menu-tags, #tab-saf-tags {
         display: none !important;
       }
       body:not(.printing-qr-studio) #tab-qr-studio {
@@ -1192,6 +1192,9 @@
           <button onclick="switchTab('hub-tags')" id="nav-btn-hub-tags" class="px-3.5 py-1.5 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition">
             Connect Hub (HUB)
           </button>
+          <button onclick="switchTab('one-tags')" id="nav-btn-one-tags" class="px-3.5 py-1.5 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition">
+            All-in-One (ONE)
+          </button>
           <button onclick="switchTab('menu-tags')" id="nav-btn-menu-tags" class="px-3.5 py-1.5 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition">
             Menu Tiles (MNU)
           </button>
@@ -1223,6 +1226,7 @@
       <div class="flex lg:hidden items-center gap-1 px-4 pb-2 overflow-x-auto">
         <button onclick="switchTab('tags')" class="px-3 py-1 rounded-lg text-[11px] font-bold bg-slate-800 text-white whitespace-nowrap">TAP Standees</button>
         <button onclick="switchTab('hub-tags')" class="px-3 py-1 rounded-lg text-[11px] font-bold bg-slate-950 text-sky-300 whitespace-nowrap">HUB 3-in-1</button>
+        <button onclick="switchTab('one-tags')" class="px-3 py-1 rounded-lg text-[11px] font-bold bg-slate-950 text-yellow-300 whitespace-nowrap">ONE All-in-One</button>
         <button onclick="switchTab('menu-tags')" class="px-3 py-1 rounded-lg text-[11px] font-bold bg-slate-950 text-amber-300 whitespace-nowrap">MNU Tiles</button>
         <button onclick="switchTab('saf-tags')" class="px-3 py-1 rounded-lg text-[11px] font-bold bg-slate-950 text-orange-300 whitespace-nowrap">SAF SafeTag</button>
         <button onclick="switchTab('batch')" class="px-3 py-1 rounded-lg text-[11px] font-bold bg-slate-950 text-emerald-300 whitespace-nowrap">Bulk & Print</button>
@@ -1360,6 +1364,39 @@
         </div>
       </section>
 
+      <!-- TAB: ALL-IN-ONE BLUE CARDS (ONE SERIES ONLY) -->
+      <section id="tab-one-tags" class="hidden space-y-6">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-xl font-bold text-yellow-300">All-in-One Cards (ONE Series)</h2>
+            <p class="text-xs text-slate-400 mt-0.5">Blue "Connect With Us" card: har card ka apna <strong class="text-yellow-400">ONE</strong> ID, apna link, apna naam aur apna PIN. Review + WhatsApp + Instagram + Call + Map ek page par.</p>
+          </div>
+          <button onclick="setBatchDefaults('one'); switchTab('batch');" class="px-3.5 py-2 bg-yellow-500 hover:bg-yellow-400 text-slate-900 rounded-xl text-xs font-bold flex items-center gap-2">
+            <i data-lucide="plus" class="w-4 h-4"></i>
+            <span>Add ONE Batch</span>
+          </button>
+        </div>
+
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden shadow-xl">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs">
+              <thead class="bg-slate-950/80 text-yellow-400/80 font-bold uppercase tracking-wider border-b border-slate-800">
+                <tr>
+                  <th class="py-3 px-4">Card ID</th>
+                  <th class="py-3 px-4">Business & Category</th>
+                  <th class="py-3 px-4">Smart Reviews (Click to Toggle)</th>
+                  <th class="py-3 px-4">Secret PIN</th>
+                  <th class="py-3 px-4 text-center">Taps</th>
+                  <th class="py-3 px-4 text-right">Actions & WhatsApp</th>
+                </tr>
+              </thead>
+              <tbody id="one-table-body" class="divide-y divide-slate-800/60 font-mono">
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
       <!-- TAB 3: MENU TILES (MNU SERIES ONLY) -->
       <section id="tab-menu-tags" class="hidden space-y-6">
         <div class="flex items-center justify-between">
@@ -1440,6 +1477,7 @@
               <select id="gen-type" onchange="handleGenTypeChange(this.value)" class="bg-slate-950 border border-indigo-500/50 rounded-xl px-3 py-1.5 text-xs font-bold text-white focus:outline-none">
                 <option value="review">Review Standees (TAP)</option>
                 <option value="hub">Connect Hub 3-in-1 (HUB)</option>
+                <option value="one">All-in-One Blue Card (ONE)</option>
                 <option value="menu">Digital Menu Tiles (MNU)</option>
                 <option value="saf">SafeTag Parking & Keys (SAF)</option>
               </select>
@@ -1534,6 +1572,7 @@
                 <select id="qr-studio-series" onchange="renderQrStudio()" class="flex-1 bg-slate-950 border border-slate-700 rounded-xl px-2.5 py-2 text-xs font-bold text-white focus:outline-none focus:border-pink-500">
                   <option value="review">TAP Series</option>
                   <option value="hub">HUB Series</option>
+                  <option value="one">ONE Series</option>
                   <option value="menu">MNU Series</option>
                   <option value="saf">SAF Series</option>
                 </select>
@@ -2363,7 +2402,7 @@
         pinsMap = {};
         snap.forEach(d => { pinsMap[d.id] = d.data().pin; });
         renderTagsTable();
-        renderHubTable();
+        renderHubTable(); renderOneTable();
         renderMenuTable();
         renderSafTable();
       }, (err) => console.error("Secrets Error: ", err));
@@ -2372,7 +2411,7 @@
         clientsMap = {};
         snap.forEach(d => { clientsMap[d.id] = d.data(); });
         renderTagsTable();
-        renderHubTable();
+        renderHubTable(); renderOneTable();
         renderMenuTable();
         renderSafTable();
       }, (err) => console.error("Clients Error: ", err));
@@ -2408,7 +2447,7 @@
         }
 
         renderTagsTable();
-        renderHubTable();
+        renderHubTable(); renderOneTable();
         renderMenuTable();
         renderSafTable();
         // Print sheet aur QR Studio me saare cards ke QR banate hain (bhaari kaam). Pehle har snapshot par
@@ -2422,7 +2461,7 @@
         __tagsErr = (error && (error.code || error.message)) || 'error';
         clearTimeout(__slowTimer);
         setSyncBadge('err', 'ERROR · reload karo');
-        renderTagsTable(); renderHubTable(); renderMenuTable(); renderSafTable();
+        renderTagsTable(); renderHubTable(); renderOneTable(); renderMenuTable(); renderSafTable();
       });
     }
 
@@ -2431,7 +2470,7 @@
       localStorage.setItem(DOMAIN_KEY, baseDomain);
       renderStandees();
       renderTagsTable();
-      renderHubTable();
+      renderHubTable(); renderOneTable();
       renderMenuTable();
       showToast("Domain updated!");
     }
@@ -2442,7 +2481,7 @@
       localStorage.setItem(DOMAIN_KEY, baseDomain);
       renderStandees();
       renderTagsTable();
-      renderHubTable();
+      renderHubTable(); renderOneTable();
       renderMenuTable();
       showToast("Domain reset to current URL.");
     }
@@ -2521,7 +2560,7 @@
       listQuery = document.getElementById('list-search').value;
       listFilter = document.getElementById('list-filter').value;
       listSort = document.getElementById('list-sort').value;
-      renderTagsTable(); renderHubTable(); renderMenuTable(); renderSafTable();
+      renderTagsTable(); renderHubTable(); renderOneTable(); renderMenuTable(); renderSafTable();
     }
 
     // ---- client details (admin-only collection) ----
@@ -2745,6 +2784,16 @@
     function drawStar(ctx, cx, cy, r, c) { ctx.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, q = i % 2 ? r * 0.45 : r; ctx[i ? 'lineTo' : 'moveTo'](cx + q * Math.cos(a), cy + q * Math.sin(a)); } ctx.closePath(); ctx.fillStyle = c; ctx.fill(); }
     function drawCardCanvas(id, themeKey) {
       const th = CARD_THEMES[themeKey] || CARD_THEMES.blue, W = 1200, H = 1080;
+      const KIND = String(id).toUpperCase().slice(0, 3);
+      const CFGS = {
+        ONE: { t1: 'CONNECT ', t2: 'WITH US', sub: 'One Link  •  Every Action', btns: ['google', 'wa', 'ig', 'call', 'map'], f: ['ONE TAP', 'ONE SCAN', 'ONE LINK'] },
+        HUB: { t1: 'CONNECT ', t2: 'WITH US', sub: 'One Link  •  Every Action', btns: ['google', 'wa', 'ig', 'call', 'map'], f: ['ONE TAP', 'ONE SCAN', 'ONE LINK'] },
+        TAP: { t1: 'LOVED IT? ', t2: 'REVIEW US', sub: 'Tap  •  Scan  •  Rate Us on Google', btns: ['google', 'wa', 'ig', 'call', 'map'], f: ['ONE TAP', 'ONE SCAN', 'REVIEW'] },
+        MNU: { t1: 'SCAN FOR ', t2: 'MENU', sub: 'View Menu  •  Order  •  Review', btns: ['menu', 'google', 'wa', 'ig', 'call'], f: ['ONE TAP', 'ONE SCAN', 'ONE MENU'] },
+        SAF: { t1: 'SAFE ', t2: 'TAG', sub: 'Scan or tap to contact owner', btns: ['call', 'wa', 'map'], f: ['FOUND', 'SCAN', 'RETURN'] }
+      };
+      const cfg = CFGS[KIND] || CFGS.HUB;
+      const lblMap = { google: 'Review', wa: 'WhatsApp', ig: 'Instagram', call: 'Call', map: 'Map', menu: 'Menu' };
       const c = document.createElement('canvas'); c.width = W; c.height = H;
       const x = c.getContext('2d'), F = 'Inter, Arial, sans-serif';
       const txt = (t, px, py, size, color, al, wt) => { x.font = `${wt || 800} ${size}px ${F}`; x.fillStyle = color; x.textAlign = al || 'center'; x.textBaseline = 'alphabetic'; x.fillText(t, px, py); };
@@ -2768,12 +2817,16 @@
       for (let i = -2; i <= 2; i++) drawStar(x, 600 + i * 56, 78, 24, th.accent);
       line(300, 78, 480, 78, th.accent, 4); line(720, 78, 900, 78, th.accent, 4);
       // title
-      x.font = `900 104px ${F}`;
-      const a = 'CONNECT ', b = 'WITH US', wa = x.measureText(a).width, wb = x.measureText(b).width, sx = 600 - (wa + wb) / 2;
-      txt(a, sx, 190, 104, th.title, 'left', 900); txt(b, sx + wa, 190, 104, th.accent, 'left', 900);
-      txt('One Link  •  Every Action', 600, 255, 42, th.title, 'center', 700);
-      x.beginPath(); x.moveTo(110, 262); x.quadraticCurveTo(210, 232, 330, 240); x.strokeStyle = th.accent; x.lineWidth = 4; x.stroke();
-      x.beginPath(); x.moveTo(W - 110, 262); x.quadraticCurveTo(W - 210, 232, W - 330, 240); x.stroke();
+      let tsz = 104; x.font = `900 ${tsz}px ${F}`;
+      while (x.measureText(cfg.t1 + cfg.t2).width > 960 && tsz > 50) { tsz -= 2; x.font = `900 ${tsz}px ${F}`; }
+      const a = cfg.t1, b = cfg.t2, wa = x.measureText(a).width, wb = x.measureText(b).width, sx = 600 - (wa + wb) / 2;
+      txt(a, sx, 190, tsz, th.title, 'left', 900); txt(b, sx + wa, 190, tsz, th.accent, 'left', 900);
+      let ssz = 42; x.font = `700 ${ssz}px ${F}`; while (x.measureText(cfg.sub).width > 640 && ssz > 24) { ssz -= 2; x.font = `700 ${ssz}px ${F}`; }
+      txt(cfg.sub, 600, 255, ssz, th.title, 'center', 700);
+      if (x.measureText(cfg.sub).width < 520) {
+        x.beginPath(); x.moveTo(110, 262); x.quadraticCurveTo(210, 232, 330, 240); x.strokeStyle = th.accent; x.lineWidth = 4; x.stroke();
+        x.beginPath(); x.moveTo(W - 110, 262); x.quadraticCurveTo(W - 210, 232, W - 330, 240); x.stroke();
+      }
       // main panel
       rr(x, 90, 300, 1020, 440, 44); x.fillStyle = th.panel; x.fill(); x.lineWidth = 6; x.strokeStyle = th.accent; x.stroke();
       // NFC symbol
@@ -2795,22 +2848,24 @@
       [[-1, 0], [-1, 1], [-1, 2]].forEach(() => {});
       [0, 1, 2].forEach(i => { line(34, 560 + i * 22, 66, 548 + i * 20, '#9db8ff', 4); line(W - 34, 560 + i * 22, W - 66, 548 + i * 20, '#9db8ff', 4); });
       // 5 buttons
-      const labels = ['Review', 'WhatsApp', 'Instagram', 'Call', 'Map'], cx0 = 90 + 1020 / 10, pitch = 204;
-      labels.forEach((lb, i) => {
+      const keys = cfg.btns, pitch = 204, cx0 = 600 - (keys.length - 1) * pitch / 2;
+      keys.forEach((key, i) => {
+        const lb = lblMap[key];
         const cx = cx0 + i * pitch, cy = 842, s = 150, tw = 168, th2 = 150;
         x.save(); x.shadowColor = 'rgba(0,0,0,.18)'; x.shadowBlur = 12; x.shadowOffsetY = 4; rr(x, cx - tw / 2, cy - th2 / 2 - 12, tw, th2, 28); x.fillStyle = '#f7f8fb'; x.fill(); x.restore();
         x.lineWidth = 2; x.strokeStyle = '#e1e5ee'; rr(x, cx - tw / 2, cy - th2 / 2 - 12, tw, th2, 28); x.stroke();
         const iy = cy - 28;
-        if (i === 0) { const g = x.createLinearGradient(cx - 36, iy - 36, cx + 36, iy + 36);[[0, '#EA4335'], [.3, '#EA4335'], [.3, '#FBBC05'], [.5, '#FBBC05'], [.5, '#34A853'], [.72, '#34A853'], [.72, '#4285F4'], [1, '#4285F4']].forEach(p => g.addColorStop(p[0], p[1])); x.font = `800 78px ${F}`; x.textAlign = 'center'; x.fillStyle = g; x.fillText('G', cx, iy + 28); }
-        if (i === 1) { x.beginPath(); x.arc(cx, iy, 40, 0, 7); x.fillStyle = '#25D366'; x.fill(); x.save(); x.translate(cx - 25, iy - 25); x.scale(2.1, 2.1); x.fillStyle = '#fff'; x.fill(PHONE); x.restore(); }
-        if (i === 2) { const g = x.createLinearGradient(cx - 42, iy + 42, cx + 42, iy - 42);[[0, '#FEDA75'], [.3, '#FA7E1E'], [.55, '#D62976'], [.8, '#962FBF'], [1, '#4F5BD5']].forEach(p => g.addColorStop(p[0], p[1])); rr(x, cx - 42, iy - 42, 84, 84, 23); x.fillStyle = g; x.fill(); x.strokeStyle = '#fff'; x.lineWidth = 6; rr(x, cx - 23, iy - 23, 46, 46, 13); x.stroke(); x.beginPath(); x.arc(cx, iy, 11.5, 0, 7); x.stroke(); x.beginPath(); x.arc(cx + 16, iy - 16, 3.4, 0, 7); x.fillStyle = '#fff'; x.fill(); }
-        if (i === 3) { x.beginPath(); x.arc(cx, iy, 40, 0, 7); x.fillStyle = '#1976D2'; x.fill(); x.save(); x.translate(cx - 25, iy - 25); x.scale(2.1, 2.1); x.fillStyle = '#fff'; x.fill(PHONE); x.restore(); }
-        if (i === 4) { x.save(); x.translate(cx - 31, iy - 38); x.scale(2.6, 2.6); x.fillStyle = '#EA4335'; x.fill(new Path2D('M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5a2.5 2.5 0 0 1 0-5 2.5 2.5 0 0 1 0 5z')); x.restore(); }
+        if (key === 'google') { const g = x.createLinearGradient(cx - 36, iy - 36, cx + 36, iy + 36);[[0, '#EA4335'], [.3, '#EA4335'], [.3, '#FBBC05'], [.5, '#FBBC05'], [.5, '#34A853'], [.72, '#34A853'], [.72, '#4285F4'], [1, '#4285F4']].forEach(p => g.addColorStop(p[0], p[1])); x.font = `800 78px ${F}`; x.textAlign = 'center'; x.fillStyle = g; x.fillText('G', cx, iy + 28); }
+        if (key === 'wa') { x.beginPath(); x.arc(cx, iy, 40, 0, 7); x.fillStyle = '#25D366'; x.fill(); x.save(); x.translate(cx - 25, iy - 25); x.scale(2.1, 2.1); x.fillStyle = '#fff'; x.fill(PHONE); x.restore(); }
+        if (key === 'ig') { const g = x.createLinearGradient(cx - 42, iy + 42, cx + 42, iy - 42);[[0, '#FEDA75'], [.3, '#FA7E1E'], [.55, '#D62976'], [.8, '#962FBF'], [1, '#4F5BD5']].forEach(p => g.addColorStop(p[0], p[1])); rr(x, cx - 42, iy - 42, 84, 84, 23); x.fillStyle = g; x.fill(); x.strokeStyle = '#fff'; x.lineWidth = 6; rr(x, cx - 23, iy - 23, 46, 46, 13); x.stroke(); x.beginPath(); x.arc(cx, iy, 11.5, 0, 7); x.stroke(); x.beginPath(); x.arc(cx + 16, iy - 16, 3.4, 0, 7); x.fillStyle = '#fff'; x.fill(); }
+        if (key === 'call') { x.beginPath(); x.arc(cx, iy, 40, 0, 7); x.fillStyle = '#1976D2'; x.fill(); x.save(); x.translate(cx - 25, iy - 25); x.scale(2.1, 2.1); x.fillStyle = '#fff'; x.fill(PHONE); x.restore(); }
+        if (key === 'map') { x.save(); x.translate(cx - 31, iy - 38); x.scale(2.6, 2.6); x.fillStyle = '#EA4335'; x.fill(new Path2D('M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5a2.5 2.5 0 0 1 0-5 2.5 2.5 0 0 1 0 5z')); x.restore(); }
+        if (key === 'menu') { rr(x, cx - 38, iy - 40, 76, 80, 14); x.fillStyle = '#F57C00'; x.fill(); x.strokeStyle = '#fff'; x.lineWidth = 6; [-18, 0, 18].forEach(d => { x.beginPath(); x.moveTo(cx - 20, iy + d); x.lineTo(cx + 20, iy + d); x.stroke(); }); }
         txt(lb, cx, cy + 50, 26, '#2b3350', 'center', 800);
-        if (i < 4) line(cx + pitch / 2, cy - 50, cx + pitch / 2, cy + 40, '#cfd5e3', 3);
+        if (i < keys.length - 1) line(cx + pitch / 2, cy - 50, cx + pitch / 2, cy + 40, '#cfd5e3', 3);
       });
       // footer strip
-      txt('ONE TAP', 330, 1042, 38, th.title, 'center', 700); txt('ONE SCAN', 600, 1042, 38, th.title, 'center', 700); txt('ONE LINK', 868, 1042, 38, th.title, 'center', 700);
+      txt(cfg.f[0], 330, 1042, 38, th.title, 'center', 700); txt(cfg.f[1], 600, 1042, 38, th.title, 'center', 700); txt(cfg.f[2], 868, 1042, 38, th.title, 'center', 700);
       [[465, 1030], [735, 1030]].forEach(p => { x.beginPath(); x.arc(p[0], p[1], 7, 0, 7); x.fillStyle = th.accent; x.fill(); });
       line(90, 1036, 215, 1036, th.accent, 4); line(985, 1036, 1015, 1036, th.accent, 4);
       txt(String(id).replace(/^[A-Za-z]+/, '') || id, 1110, 1046, 32, th.title, 'right', 700);
@@ -2864,8 +2919,9 @@
       return tags.filter(t => {
         if (type === 'saf') return t.id.startsWith('SAF');
         if (type === 'menu') return t.id.startsWith('MNU');
+        if (type === 'one') return t.id.startsWith('ONE');
         if (type === 'hub') return t.id.startsWith('HUB');
-        return !t.id.startsWith('MNU') && !t.id.startsWith('HUB') && !t.id.startsWith('SAF');
+        return !t.id.startsWith('MNU') && !t.id.startsWith('HUB') && !t.id.startsWith('ONE') && !t.id.startsWith('SAF');
       });
     }
     const currentSeriesType = () => { const el = document.getElementById('gen-type'); return el ? el.value : 'review'; };
@@ -3010,7 +3066,7 @@
       document.getElementById('admin-auth-modal').classList.add('hidden');
 
       const isMenuCard = cardId.startsWith('MNU');
-      const isHubCard = cardId.startsWith('HUB');
+      const isHubCard = cardId.startsWith('HUB') || cardId.startsWith('ONE');
       const isSafCard = cardId.startsWith('SAF');
 
       db.collection(COLLECTION_NAME).doc(cardId).get()
@@ -4343,7 +4399,7 @@
     // ADMIN UI MANAGEMENT (STRICTLY ISOLATED TABS)
     // ==========================================
     function switchTab(tab) {
-      ['tags', 'hub-tags', 'menu-tags', 'saf-tags', 'batch', 'qr-studio', 'site-editor'].forEach(t => {
+      ['tags', 'hub-tags', 'one-tags', 'menu-tags', 'saf-tags', 'batch', 'qr-studio', 'site-editor'].forEach(t => {
         document.getElementById(`tab-${t}`).classList.add('hidden');
         const navBtn = document.getElementById(`nav-btn-${t}`);
         if (navBtn) navBtn.className = 'px-3.5 py-1.5 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition';
@@ -4354,10 +4410,10 @@
       if (activeBtn) activeBtn.className = 'px-3.5 py-1.5 rounded-lg text-xs font-bold text-white bg-slate-800 transition';
 
       currentListTab = tab;
-      const _isList = ['tags', 'hub-tags', 'menu-tags', 'saf-tags'].includes(tab);
+      const _isList = ['tags', 'hub-tags', 'one-tags', 'menu-tags', 'saf-tags'].includes(tab);
       const _tb = document.getElementById('list-toolbar');
       if (_tb) _tb.classList.toggle('hidden', !_isList);
-      if (_isList) { renderTagsTable(); renderHubTable(); renderMenuTable(); renderSafTable(); }
+      if (_isList) { renderTagsTable(); renderHubTable(); renderOneTable(); renderMenuTable(); renderSafTable(); }
       if (tab === 'batch') renderStandees();
       if (tab === 'qr-studio') renderQrStudio();
       lucide.createIcons();
@@ -4378,6 +4434,9 @@
       } else if (val === 'menu') {
         prefixInput.value = 'MNU';
         if (printLabel) printLabel.innerText = 'Print Sheet: Digital Menu Tiles (MNU)';
+      } else if (val === 'one') {
+        prefixInput.value = 'ONE';
+        if (printLabel) printLabel.innerText = 'Print Sheet: All-in-One Blue Card (ONE)';
       } else if (val === 'hub') {
         prefixInput.value = 'HUB';
         if (printLabel) printLabel.innerText = 'Print Sheet: Connect With Us 3-in-1 (HUB)';
@@ -4466,7 +4525,7 @@
       const tbody = document.getElementById('tags-table-body');
       tbody.innerHTML = "";
 
-      const reviewTags = applyListView(tags.filter(t => !t.id.startsWith('MNU') && !t.id.startsWith('HUB') && !t.id.startsWith('SAF')), 'tags');
+      const reviewTags = applyListView(tags.filter(t => !t.id.startsWith('MNU') && !t.id.startsWith('HUB') && !t.id.startsWith('ONE') && !t.id.startsWith('SAF')), 'tags');
 
       if (reviewTags.length === 0) {
         tbody.innerHTML = `<tr><td colspan="6" class="text-center py-6 text-slate-500">${emptyMsg('No TAP review standees registered yet.')}</td></tr>`;
@@ -4489,6 +4548,19 @@
       }
 
       hubTags.forEach(tag => tbody.appendChild(buildStandardCardRow(tag)));
+      lucide.createIcons();
+    }
+
+    function renderOneTable() {
+      const tbody = document.getElementById('one-table-body');
+      if (!tbody) return;
+      tbody.innerHTML = "";
+      const oneTags = applyListView(tags.filter(t => t.id.startsWith('ONE')), 'one-tags');
+      if (oneTags.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" class="text-center py-6 text-slate-500">${emptyMsg("Abhi koi ONE card nahi hai. Upar 'Add ONE Batch' dabao.")}</td></tr>`;
+        return;
+      }
+      oneTags.forEach(tag => tbody.appendChild(buildStandardCardRow(tag)));
       lucide.createIcons();
     }
 
@@ -4576,7 +4648,7 @@
     function handleBatchGenerate(e) {
       e.preventDefault();
       const typeSelect = document.getElementById('gen-type').value;
-      const prefix = typeSelect === 'saf' ? 'SAF' : (typeSelect === 'menu' ? 'MNU' : (typeSelect === 'hub' ? 'HUB' : 'TAP'));
+      const prefix = typeSelect === 'saf' ? 'SAF' : (typeSelect === 'menu' ? 'MNU' : (typeSelect === 'hub' ? 'HUB' : (typeSelect === 'one' ? 'ONE' : 'TAP')));
       const startNum = parseInt(document.getElementById('gen-start').value, 10) || 1;
       const count = parseInt(document.getElementById('gen-qty').value, 10) || 20;
 
@@ -4643,12 +4715,17 @@
         const qrId = `qr-${item.id}`;
         const isMenu = item.id.startsWith('MNU');
         const isHub = item.id.startsWith('HUB');
+        const isOne = item.id.startsWith('ONE');
         const isSaf = item.id.startsWith('SAF');
         const scanUrl = `${baseDomain}?${isMenu ? 'menu' : 'card'}=${item.id}`;
 
         const card = document.createElement('div');
 
-        if (isSaf) {
+        if (isOne) {
+          card.className = 'one-card my-3 mx-auto relative';
+          card.style.width = '4.4in';
+          try { const _cv = drawCardCanvas(item.id, cardThemeKey()); const _im = document.createElement('img'); _im.alt = item.id; _im.style.cssText = 'width:100%;display:block;border-radius:18px'; _im.src = _cv.toDataURL('image/png'); card.appendChild(_im); } catch (e) { card.textContent = item.id; }
+        } else if (isSaf) {
           card.className = `saf-card ${isDarkCard ? 'bg-[#111318] text-white border-amber-500/60' : 'bg-white text-slate-900 border-slate-300'} rounded-[22px] border-2 shadow-xl relative flex flex-col justify-between items-center text-center overflow-hidden my-3 mx-auto`;
           card.style.width = "2.6in";
           card.style.height = "2.6in";
@@ -5189,7 +5266,7 @@
       const items = tags.filter(t => {
         const matchesSeries = series === 'saf'
           ? t.id.startsWith('SAF')
-          : (series === 'menu' ? t.id.startsWith('MNU') : (series === 'hub' ? t.id.startsWith('HUB') : (!t.id.startsWith('MNU') && !t.id.startsWith('HUB') && !t.id.startsWith('SAF'))));
+          : (series === 'menu' ? t.id.startsWith('MNU') : (series === 'one' ? t.id.startsWith('ONE') : series === 'hub' ? t.id.startsWith('HUB') : (!t.id.startsWith('MNU') && !t.id.startsWith('HUB') && !t.id.startsWith('ONE') && !t.id.startsWith('SAF'))));
         if (!matchesSeries) return false;
         const numMatch = t.id.match(/\d+/);
         const cardNum = numMatch ? parseInt(numMatch[0], 10) : 0;
