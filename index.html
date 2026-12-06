@@ -1257,6 +1257,9 @@
             Restore
           </button>
           <input type="file" id="restore-file" accept=".json,application/json" class="hidden" onchange="handleRestoreFile(this)">
+          <select id="card-theme-select" onchange="saveCardTheme(this)" title="Print card ka rang (row me image button se download)" class="px-2 py-1 bg-slate-800 text-slate-200 rounded-lg text-xs font-semibold">
+            <option value="blue">Card: Blue</option><option value="black">Card: Black</option><option value="green">Card: Green</option><option value="maroon">Card: Maroon</option><option value="purple">Card: Purple</option><option value="red">Card: Red</option>
+          </select>
         </div>
       </div>
     </div>
@@ -2708,7 +2711,8 @@
     function rowToolsHtml(id) {
       const sid = esc(id);
       return `<button onclick="copyCardLink('${sid}')" title="Copy card link" class="p-1.5 bg-slate-800 hover:bg-slate-700 rounded-lg text-slate-300 align-middle"><i data-lucide="link" class="w-3.5 h-3.5"></i></button>
-        <button onclick="downloadCardQR('${sid}')" title="Download QR (PNG)" class="p-1.5 bg-slate-800 hover:bg-slate-700 rounded-lg text-slate-300 align-middle"><i data-lucide="qr-code" class="w-3.5 h-3.5"></i></button>`;
+        <button onclick="downloadCardQR('${sid}')" title="Download QR (PNG)" class="p-1.5 bg-slate-800 hover:bg-slate-700 rounded-lg text-slate-300 align-middle"><i data-lucide="qr-code" class="w-3.5 h-3.5"></i></button>
+        <button onclick="downloadCardPng('${sid}')" title="Print card (PNG) - QR + ID ke saath" class="p-1.5 bg-slate-800 hover:bg-slate-700 rounded-lg text-amber-300 align-middle"><i data-lucide="image" class="w-3.5 h-3.5"></i></button>`;
     }
 
     async function copyCardLink(id) {
@@ -2720,6 +2724,110 @@
         window.prompt("Link copy karein:", url);
       }
     }
+
+
+    // ---- Print-ready card PNG (QR + ID + 5 buttons) ----
+    const CARD_THEMES = {
+      blue:   { name:'Blue & Gold',   bg:'#1f3a93', panel:'#12285f', accent:'#ffc928', title:'#ffffff', sub:'#cfd9ff', band:'#ffffff', ink:'#12285f' },
+      black:  { name:'Black & Gold',  bg:'#111111', panel:'#1e1e1e', accent:'#d6a84a', title:'#ffffff', sub:'#c9b27a', band:'#fbf6ea', ink:'#111111' },
+      green:  { name:'Green',         bg:'#0b7a4f', panel:'#065a3a', accent:'#ffe27a', title:'#ffffff', sub:'#d4f5e6', band:'#ffffff', ink:'#064e3b' },
+      maroon: { name:'Maroon & Gold', bg:'#6a1224', panel:'#45091a', accent:'#f1c76a', title:'#fff5dc', sub:'#e8c9a0', band:'#fff8ea', ink:'#45091a' },
+      purple: { name:'Purple',        bg:'#5b2bc9', panel:'#3a1a8a', accent:'#ffd24a', title:'#ffffff', sub:'#e3d8ff', band:'#ffffff', ink:'#2b1a6a' },
+      red:    { name:'Red & White',   bg:'#c4161c', panel:'#8f0d12', accent:'#ffffff', title:'#ffffff', sub:'#ffd9da', band:'#ffffff', ink:'#8f0d12' }
+    };
+    function cardThemeKey() {
+      const el = document.getElementById('card-theme-select');
+      let k = el ? el.value : '';
+      if (!CARD_THEMES[k]) { try { k = localStorage.getItem('tapspot_card_theme') || ''; } catch (e) {} }
+      return CARD_THEMES[k] ? k : 'blue';
+    }
+    function rr(ctx, x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
+    function drawStar(ctx, cx, cy, r, c) { ctx.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, q = i % 2 ? r * 0.45 : r; ctx[i ? 'lineTo' : 'moveTo'](cx + q * Math.cos(a), cy + q * Math.sin(a)); } ctx.closePath(); ctx.fillStyle = c; ctx.fill(); }
+    function drawCardCanvas(id, themeKey) {
+      const th = CARD_THEMES[themeKey] || CARD_THEMES.blue, W = 1200, H = 1080;
+      const c = document.createElement('canvas'); c.width = W; c.height = H;
+      const x = c.getContext('2d'), F = 'Inter, Arial, sans-serif';
+      const txt = (t, px, py, size, color, al, wt) => { x.font = `${wt || 800} ${size}px ${F}`; x.fillStyle = color; x.textAlign = al || 'center'; x.textBaseline = 'alphabetic'; x.fillText(t, px, py); };
+      const line = (x1, y1, x2, y2, col, w) => { x.beginPath(); x.moveTo(x1, y1); x.lineTo(x2, y2); x.strokeStyle = col; x.lineWidth = w; x.lineCap = 'round'; x.stroke(); };
+      const PHONE = new Path2D('M6.62 10.79c1.44 2.83 3.76 5.14 6.59 6.59l2.2-2.2c.27-.27.67-.36 1.02-.24 1.12.37 2.33.57 3.57.57.55 0 1 .45 1 1V20c0 .55-.45 1-1 1-9.39 0-17-7.61-17-17 0-.55.45-1 1-1h3.5c.55 0 1 .45 1 1 0 1.25.2 2.45.57 3.57.11.35.03.74-.25 1.02l-2.2 2.2z');
+      // card body
+      x.fillStyle = '#ffffff'; x.fillRect(0, 0, W, H);
+      const bgG = x.createLinearGradient(0, 0, W, H); bgG.addColorStop(0, th.bg); bgG.addColorStop(1, th.panel);
+      rr(x, 0, 0, W, H, 56); x.fillStyle = bgG; x.fill();
+      x.save(); rr(x, 0, 0, W, H, 56); x.clip();
+      // white side swooshes behind panel
+      x.fillStyle = th.band;
+      x.beginPath(); x.moveTo(0, 560); x.quadraticCurveTo(70, 440, 140, 400); x.lineTo(140, 760); x.lineTo(0, 800); x.fill();
+      x.beginPath(); x.moveTo(W, 560); x.quadraticCurveTo(W - 70, 440, W - 140, 400); x.lineTo(W - 140, 760); x.lineTo(W, 800); x.fill();
+      // bottom white band with curved edges
+      x.beginPath(); x.moveTo(0, 720); x.lineTo(W, 720); x.lineTo(W, 925); x.quadraticCurveTo(W / 2, 1010, 0, 925); x.fill();
+      // bottom strip curve (yellow line)
+      x.beginPath(); x.moveTo(0, 930); x.quadraticCurveTo(W / 2, 1016, W, 930); x.strokeStyle = th.accent; x.lineWidth = 7; x.stroke();
+      x.restore();
+      // stars + flanking lines
+      for (let i = -2; i <= 2; i++) drawStar(x, 600 + i * 56, 78, 24, th.accent);
+      line(300, 78, 480, 78, th.accent, 4); line(720, 78, 900, 78, th.accent, 4);
+      // title
+      x.font = `900 104px ${F}`;
+      const a = 'CONNECT ', b = 'WITH US', wa = x.measureText(a).width, wb = x.measureText(b).width, sx = 600 - (wa + wb) / 2;
+      txt(a, sx, 190, 104, th.title, 'left', 900); txt(b, sx + wa, 190, 104, th.accent, 'left', 900);
+      txt('One Link  •  Every Action', 600, 255, 42, th.title, 'center', 700);
+      x.beginPath(); x.moveTo(110, 262); x.quadraticCurveTo(210, 232, 330, 240); x.strokeStyle = th.accent; x.lineWidth = 4; x.stroke();
+      x.beginPath(); x.moveTo(W - 110, 262); x.quadraticCurveTo(W - 210, 232, W - 330, 240); x.stroke();
+      // main panel
+      rr(x, 90, 300, 1020, 440, 44); x.fillStyle = th.panel; x.fill(); x.lineWidth = 6; x.strokeStyle = th.accent; x.stroke();
+      // NFC symbol
+      x.lineCap = 'round'; x.lineWidth = 9; x.strokeStyle = th.accent; x.beginPath(); x.arc(265, 430, 84, 2.3, 6.9); x.stroke();
+      x.strokeStyle = '#fff'; x.lineWidth = 8; [0, 1, 2].forEach(i => { x.beginPath(); x.arc(238 + i * 4, 415, 24 + i * 20, -0.9, 0.9); x.stroke(); });
+      x.save(); x.translate(318, 490); x.rotate(0.35); rr(x, -42, -66, 84, 132, 14); x.fillStyle = th.panel; x.fill(); x.lineWidth = 7; x.strokeStyle = '#fff'; x.stroke(); txt('NFC', 0, 8, 24, th.accent, 'center', 900); x.restore();
+      txt('Tap Your Phone', 265, 625, 38, th.title, 'center', 800);
+      line(150, 668, 205, 668, th.accent, 4); line(325, 668, 380, 668, th.accent, 4);
+      rr(x, 214, 645, 102, 42, 21); x.fillStyle = th.accent; x.fill(); txt('OR', 265, 677, 28, th.panel, 'center', 900);
+      txt('Scan QR', 265, 725, 40, th.title, 'center', 800);
+      line(470, 345, 470, 700, th.accent, 3);
+      // QR box
+      rr(x, 520, 322, 560, 396, 34); x.fillStyle = '#fff'; x.fill();
+      const holder = document.createElement('div'); holder.style.cssText = 'position:fixed;left:-9999px;top:0;'; document.body.appendChild(holder);
+      try { new QRCode(holder, { text: cardLinkFor(id), width: 700, height: 700, colorDark: '#111111', colorLight: '#ffffff', correctLevel: QRCode.CorrectLevel.M }); } catch (e) {}
+      const q = holder.querySelector('canvas'); if (q) x.drawImage(q, 620, 340, 360, 360);
+      holder.remove();
+      // light rays beside QR panel
+      [[-1, 0], [-1, 1], [-1, 2]].forEach(() => {});
+      [0, 1, 2].forEach(i => { line(34, 560 + i * 22, 66, 548 + i * 20, '#9db8ff', 4); line(W - 34, 560 + i * 22, W - 66, 548 + i * 20, '#9db8ff', 4); });
+      // 5 buttons
+      const labels = ['Review', 'WhatsApp', 'Instagram', 'Call', 'Map'], cx0 = 90 + 1020 / 10, pitch = 204;
+      labels.forEach((lb, i) => {
+        const cx = cx0 + i * pitch, cy = 842, s = 150, tw = 168, th2 = 150;
+        x.save(); x.shadowColor = 'rgba(0,0,0,.18)'; x.shadowBlur = 12; x.shadowOffsetY = 4; rr(x, cx - tw / 2, cy - th2 / 2 - 12, tw, th2, 28); x.fillStyle = '#f7f8fb'; x.fill(); x.restore();
+        x.lineWidth = 2; x.strokeStyle = '#e1e5ee'; rr(x, cx - tw / 2, cy - th2 / 2 - 12, tw, th2, 28); x.stroke();
+        const iy = cy - 28;
+        if (i === 0) { const g = x.createLinearGradient(cx - 36, iy - 36, cx + 36, iy + 36);[[0, '#EA4335'], [.3, '#EA4335'], [.3, '#FBBC05'], [.5, '#FBBC05'], [.5, '#34A853'], [.72, '#34A853'], [.72, '#4285F4'], [1, '#4285F4']].forEach(p => g.addColorStop(p[0], p[1])); x.font = `800 78px ${F}`; x.textAlign = 'center'; x.fillStyle = g; x.fillText('G', cx, iy + 28); }
+        if (i === 1) { x.beginPath(); x.arc(cx, iy, 40, 0, 7); x.fillStyle = '#25D366'; x.fill(); x.save(); x.translate(cx - 25, iy - 25); x.scale(2.1, 2.1); x.fillStyle = '#fff'; x.fill(PHONE); x.restore(); }
+        if (i === 2) { const g = x.createLinearGradient(cx - 42, iy + 42, cx + 42, iy - 42);[[0, '#FEDA75'], [.3, '#FA7E1E'], [.55, '#D62976'], [.8, '#962FBF'], [1, '#4F5BD5']].forEach(p => g.addColorStop(p[0], p[1])); rr(x, cx - 42, iy - 42, 84, 84, 23); x.fillStyle = g; x.fill(); x.strokeStyle = '#fff'; x.lineWidth = 6; rr(x, cx - 23, iy - 23, 46, 46, 13); x.stroke(); x.beginPath(); x.arc(cx, iy, 11.5, 0, 7); x.stroke(); x.beginPath(); x.arc(cx + 16, iy - 16, 3.4, 0, 7); x.fillStyle = '#fff'; x.fill(); }
+        if (i === 3) { x.beginPath(); x.arc(cx, iy, 40, 0, 7); x.fillStyle = '#1976D2'; x.fill(); x.save(); x.translate(cx - 25, iy - 25); x.scale(2.1, 2.1); x.fillStyle = '#fff'; x.fill(PHONE); x.restore(); }
+        if (i === 4) { x.save(); x.translate(cx - 31, iy - 38); x.scale(2.6, 2.6); x.fillStyle = '#EA4335'; x.fill(new Path2D('M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5a2.5 2.5 0 0 1 0-5 2.5 2.5 0 0 1 0 5z')); x.restore(); }
+        txt(lb, cx, cy + 50, 26, '#2b3350', 'center', 800);
+        if (i < 4) line(cx + pitch / 2, cy - 50, cx + pitch / 2, cy + 40, '#cfd5e3', 3);
+      });
+      // footer strip
+      txt('ONE TAP', 330, 1042, 38, th.title, 'center', 700); txt('ONE SCAN', 600, 1042, 38, th.title, 'center', 700); txt('ONE LINK', 868, 1042, 38, th.title, 'center', 700);
+      [[465, 1030], [735, 1030]].forEach(p => { x.beginPath(); x.arc(p[0], p[1], 7, 0, 7); x.fillStyle = th.accent; x.fill(); });
+      line(90, 1036, 215, 1036, th.accent, 4); line(985, 1036, 1015, 1036, th.accent, 4);
+      txt(String(id).replace(/^[A-Za-z]+/, '') || id, 1110, 1046, 32, th.title, 'right', 700);
+      return c;
+    }
+    async function downloadCardPng(id) {
+      const k = cardThemeKey();
+      try { if (document.fonts && document.fonts.load) { await document.fonts.load('900 40px Inter'); await document.fonts.load('600 40px Inter'); } } catch (e) {}
+      let c; try { c = drawCardCanvas(id, k); } catch (e) { showToast('Card image nahi ban paya.'); return; }
+      c.toBlob((blob) => {
+        if (!blob) { showToast('Card image nahi ban paya.'); return; }
+        const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `${id}-card-${k}.png`;
+        document.body.appendChild(a); a.click(); document.body.removeChild(a); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+        showToast(`${id} ka print card download hua.`);
+      }, 'image/png');
+    }
+    function saveCardTheme(sel) { try { localStorage.setItem('tapspot_card_theme', sel.value); } catch (e) {} }
 
     function downloadCardQR(id) {
       const holder = document.createElement('div');
