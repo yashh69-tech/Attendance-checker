@@ -1878,10 +1878,11 @@
             <div class="p-3 bg-slate-900/60 border border-slate-800 rounded-xl flex items-center justify-between gap-3">
               <div>
                 <div class="text-xs font-bold text-white">Review style (default for all cards)</div>
-                <div class="text-[10px] text-slate-400">AI: customer picks a star, AI writes 1 review + "Change" button. Old: 5 chips (65,000+ combos, no stars)</div>
+                <div class="text-[10px] text-slate-400">AI: customer picks a star, AI writes 1 review + "Change". Same look: same screen but text from your 65k combos (free, no AI). Old: 5 chips</div>
               </div>
               <select id="se-review-style" class="bg-slate-950 border border-slate-700 rounded-lg px-2 py-1.5 text-xs text-white">
                 <option value="ai">AI (1 review + Change)</option>
+                <option value="combo">Same look, my 65k reviews (free)</option>
                 <option value="classic">Old (5 chips)</option>
               </select>
             </div>
@@ -2090,6 +2091,7 @@
           <select id="edit-input-reviewstyle" class="bg-slate-950 border border-slate-700 rounded-lg px-2 py-1.5 text-xs text-white">
             <option value="">Site default</option>
             <option value="ai">AI (1 review + Change)</option>
+            <option value="combo">Same look, my 65k reviews (free)</option>
             <option value="classic">Old (5 chips)</option>
           </select>
         </div>
@@ -4051,6 +4053,10 @@
         renderAiChips([text], card.url, myId);
         if (hint) hint.textContent = usedAi ? 'Written by AI from your choices. Edit it on Google if you like.' : 'Suggested review. Edit it on Google if you like.';
       };
+      if (window._aiStyle === 'combo') {
+        setTimeout(() => done(fallbackReview(card, star), false), 450);
+        return;
+      }
       Promise.race([
         CFAPI.aiReview(card.editId || card.id, star, Array.from(window._aiTags), window._aiLang),
         new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 9000))
@@ -4064,7 +4070,7 @@
       window._aiStar = 0;
       const starRow = document.getElementById('ai-star-row');
       const fb = document.getElementById('ai-owner-fb'); if (fb) fb.classList.add('hidden');
-      if (style !== 'ai') {
+      if (style !== 'ai' && style !== 'combo') {
         // Purana tareeka (aapka banaya): 5 review chips (65,000+ combos), koi star picker nahi
         if (starRow) starRow.classList.add('hidden');
         const sp = document.querySelector('#ai-more-box span'); if (sp) sp.textContent = 'Generate 5 New Reviews';
@@ -4073,6 +4079,8 @@
         return;
       }
       if (starRow) starRow.classList.remove('hidden');
+      // 'combo' = wahi look (star + 1 review + Change) par text aapke 65k combos se, koi AI call nahi (free)
+      { const tb = document.getElementById('ai-tag-box'), lg = document.getElementById('ai-lang'); if (tb) tb.classList.toggle('hidden', style === 'combo'); if (lg) lg.classList.toggle('hidden', style === 'combo'); }
       const sp = document.querySelector('#ai-more-box span'); if (sp) sp.textContent = 'Change';
       window._aiTags = new Set(); window._aiLang = 'mix';
       const bind = (id, sel, fn) => { const el = document.getElementById(id); if (el && !el.dataset.bound) { el.dataset.bound = '1'; el.addEventListener('click', (e) => { const b = e.target.closest(sel); if (b) fn(b); }); } };
@@ -4094,13 +4102,13 @@
     // card ka apna setting > site default > (single review + 5 star pehle se)
     function resolveReviewSettings(card) {
       const ownMode = (card.starMode === 'pre5' || card.starMode === 'empty') ? card.starMode : '';
-      const ownStyle = card.reviewStyle === 'ai' ? 'ai' : (card.reviewStyle === 'classic' ? 'classic' : '');
+      const ownStyle = (card.reviewStyle === 'ai' || card.reviewStyle === 'combo' || card.reviewStyle === 'classic') ? card.reviewStyle : '';
       if (ownMode && ownStyle) return Promise.resolve({ style: ownStyle, mode: ownMode });
       return Promise.race([
         db.collection(COLLECTION_NAME).doc('SITE_CONFIG').get().then(d => {
           const c = d.exists ? d.data() : {};
           return {
-            style: ownStyle || (c.reviewStyleDefault === 'ai' ? 'ai' : 'classic'),
+            style: ownStyle || ((c.reviewStyleDefault === 'ai' || c.reviewStyleDefault === 'combo') ? c.reviewStyleDefault : 'classic'),
             mode: ownMode || (c.starModeDefault === 'empty' ? 'empty' : 'pre5')
           };
         }).catch(() => ({ style: ownStyle || 'classic', mode: ownMode || 'pre5' })),
@@ -6471,7 +6479,7 @@
       const setV = (id, v) => { const el = document.getElementById(id); if (el) el.value = v; };
       populateGalleryEditor(c);
       setV('se-star-default', c.starModeDefault === 'empty' ? 'empty' : 'pre5');
-      setV('se-review-style', c.reviewStyleDefault === 'ai' ? 'ai' : 'classic');
+      setV('se-review-style', (c.reviewStyleDefault === 'ai' || c.reviewStyleDefault === 'combo') ? c.reviewStyleDefault : 'classic');
       setV('se-hero-badge', c.heroBadge || 'NTAG213 NFC + Dynamic QR • Built in Jaipur');
       setV('se-whatsapp', c.whatsapp || WHATSAPP_NUMBER);
       setV('se-hero-title', c.heroTitle || 'More Google reviews, one tap at a time.');
@@ -6613,7 +6621,7 @@
         galSub: val('se-gal-sub'),
         galVideo: val('se-gal-video'),
         starModeDefault: val('se-star-default') === 'empty' ? 'empty' : 'pre5',
-        reviewStyleDefault: val('se-review-style') === 'ai' ? 'ai' : 'classic',
+        reviewStyleDefault: (val('se-review-style') === 'ai' || val('se-review-style') === 'combo') ? val('se-review-style') : 'classic',
         updatedAt: firebase.firestore.FieldValue.serverTimestamp()
       };
       for (let i = 1; i <= GAL_N; i++) {
