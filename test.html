@@ -3918,6 +3918,8 @@
 
     // card ka apna setting > site default > (single review + 5 star pehle se)
     function resolveReviewSettings(card) {
+      // Sirf testing ke liye: address me &style=ai lagao to is card par AI zabardasti dikhega (save nahi hota)
+      if (/[?&]style=ai(&|$)/.test(location.search)) return Promise.resolve({ style: 'ai', mode: (card.starMode === 'empty' ? 'empty' : 'pre5') });
       const ownMode = (card.starMode === 'pre5' || card.starMode === 'empty') ? card.starMode : '';
       const ownStyle = card.reviewStyle === 'ai' ? 'ai' : (card.reviewStyle === 'classic' ? 'classic' : '');
       if (ownMode && ownStyle) return Promise.resolve({ style: ownStyle, mode: ownMode });
