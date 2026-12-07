@@ -79,7 +79,7 @@
   function apiErr(status, body) {
     var c = (body && body.error) || 'server_error';
     var e = new Error(c);
-    e.status = status; e.apiCode = c;
+    e.status = status; e.apiCode = c; e.body = body;
     if (c === 'wrong_pin' || c === 'unauthorized' || c === 'wrong_password') e.code = 'permission-denied';
     if (c === 'locked' || c === 'too_fast') {
       e.code = 'resource-exhausted';
@@ -4048,7 +4048,7 @@
       showOwnerLink(card, star);
       const done = (text, usedAi) => {
         if (myId !== _aiReqId) return;               // purana jawab ignore
-        renderAiChips([text], card.url);
+        renderAiChips([text], card.url, myId);
         if (hint) hint.textContent = usedAi ? 'Written by AI from your choices. Edit it on Google if you like.' : 'Suggested review. Edit it on Google if you like.';
       };
       Promise.race([
@@ -4108,7 +4108,7 @@
       ]);
     }
 
-    function renderAiChips(reviewsList, targetUrl) {
+    function renderAiChips(reviewsList, targetUrl, typeId) {
       const container = document.getElementById('ai-reviews-container');
       container.innerHTML = "";
 
@@ -4135,8 +4135,30 @@
         };
 
         container.appendChild(chip);
+        if (typeId !== undefined) typeReview(chip.querySelector('p'), '"' + reviewText + '"', typeId);
       });
       lucide.createIcons();
+    }
+
+    // AI ka review customer ke saamne type hota hua dikhta hai (copy/tap pehle din se poora text hi copy karta hai)
+    function typeReview(p, full, myId) {
+      if (!p) return;
+      let reduce = false; try { reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
+      if (reduce || full.length < 2) return;
+      p.style.minHeight = p.offsetHeight + 'px';   // jagah pehle se rakho, taaki neeche ka content na hile
+      p.textContent = '';
+      const cur = document.createElement('span'); cur.className = 'animate-pulse text-indigo-400'; cur.textContent = '▌';
+      const txt = document.createTextNode(''); p.appendChild(txt); p.appendChild(cur);
+      const step = Math.max(1, Math.ceil(full.length / 110));   // lamba review bhi ~2 sec me poora
+      let i = 0;
+      const tick = () => {
+        if (myId !== _aiReqId || !p.isConnected) return;       // naya review aa gaya to purana band
+        i = Math.min(full.length, i + step);
+        txt.nodeValue = full.slice(0, i);
+        if (i < full.length) setTimeout(tick, 18);
+        else { cur.remove(); p.style.minHeight = ''; }
+      };
+      tick();
     }
 
     function downloadHubQR() {
