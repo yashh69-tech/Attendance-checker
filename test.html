@@ -28,196 +28,10 @@
   <!-- QR Code Generator CDN -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 
-  <!-- Cloudflare backend shim -->
-  <script>
-/* TapSpot: Firestore-jaisa interface jo Cloudflare Worker (D1) se baat karta hai. */
-(function () {
-  'use strict';
-  var API = (window.TAPSPOT_API || 'https://tapspot-api.tapspot.workers.dev').replace(/\/+$/, '');
-  var TOKEN_KEY = 'tapspot_admin_tok_v1';
-  var ADMIN_UID = 'nuNglcyiBPPIhfzAdFn1uma9Mbh1';
-  var COLS = { nfcStandees: 'cards', nfcSecrets: 'secrets', nfcClients: 'clients' };
-
-  function TS(ms) { this._ms = ms; }
-  TS.prototype.toDate = function () { return new Date(this._ms); };
-  TS.prototype.toMillis = function () { return this._ms; };
-  Object.defineProperty(TS.prototype, 'seconds', { get: function () { return Math.floor(this._ms / 1000); } });
-  Object.defineProperty(TS.prototype, 'nanoseconds', { get: function () { return (this._ms % 1000) * 1e6; } });
-
-  function enc(v) {
-    if (v instanceof TS) return { $$: 'ms', v: v._ms };
-    if (v instanceof Date) return { $$: 'ms', v: v.getTime() };
-    if (Array.isArray(v)) return v.map(enc);
-    if (v && typeof v === 'object') {
-      if (v.$$) return v;
-      var o = {}; Object.keys(v).forEach(function (k) { if (v[k] !== undefined) o[k] = enc(v[k]); }); return o;
-    }
-    return v;
-  }
-  var ISO = /^\d{4}-\d{2}-\d{2}T/;
-  function wrap(obj) {
-    var o = {};
-    Object.keys(obj || {}).forEach(function (k) {
-      var v = obj[k];
-      if (/At$/.test(k)) {
-        if (typeof v === 'number' && v > 1e11) v = new TS(v);
-        else if (typeof v === 'string' && ISO.test(v) && !isNaN(Date.parse(v))) v = new TS(Date.parse(v));
-      }
-      o[k] = v;
-    });
-    return o;
-  }
-
-  function getTok() {
-    try {
-      var t = localStorage.getItem(TOKEN_KEY); if (!t) return null;
-      var p = JSON.parse(atob(t.split('.')[0].replace(/-/g, '+').replace(/_/g, '/')));
-      if (!(p.exp > Date.now())) { localStorage.removeItem(TOKEN_KEY); return null; }
-      return t;
-    } catch (e) { return null; }
-  }
-  function apiErr(status, body) {
-    var c = (body && body.error) || 'server_error';
-    var e = new Error(c);
-    e.status = status; e.apiCode = c;
-    if (c === 'wrong_pin' || c === 'unauthorized' || c === 'wrong_password') e.code = 'permission-denied';
-    if (c === 'locked' || c === 'too_fast') {
-      e.code = 'resource-exhausted';
-      var s = body.retryAfter || 3;
-      e.message = c === 'locked' ? 'Bahut zyada galat PIN. ' + Math.ceil(s / 60) + ' minute baad dobara try karein.' : 'Thoda ruk kar (' + s + ' sec) dobara try karein.';
-    }
-    if (c === 'wrong_password') e.message = 'Galat password!';
-    if (c === 'bad_value' || c === 'field_not_allowed') e.message = 'Ye value sahi nahi hai: ' + (body.field || '');
-    return e;
-  }
-  function api(path, opt) {
-    opt = opt || {};
-    var h = { 'Content-Type': 'application/json' };
-    if (opt.auth) { var t = getTok(); if (!t) { var e0 = new Error('unauthorized'); e0.code = 'permission-denied'; return Promise.reject(e0); } h.Authorization = 'Bearer ' + t; }
-    return fetch(API + path, { method: opt.method || 'GET', headers: h, body: opt.body ? JSON.stringify(opt.body) : undefined })
-      .then(function (r) { return r.json().catch(function () { return {}; }).then(function (b) {
-        if (!r.ok) { if (opt.auth && r.status === 401) { try { localStorage.removeItem(TOKEN_KEY); } catch (e) {} notifyAuth(); } throw apiErr(r.status, b); }
-        return b;
-      }); }, function () { var e = new Error('Network problem: internet check karein.'); e.code = 'unavailable'; throw e; });
-  }
-
-  // ---- auth ----
-  var authL = [];
-  function notifyAuth() { var u = auth.currentUser; authL.slice().forEach(function (f) { try { f(u); } catch (e) { console.error(e); } }); }
-  var auth = {
-    get currentUser() { return getTok() ? { uid: ADMIN_UID } : null; },
-    onAuthStateChanged: function (cb) { authL.push(cb); setTimeout(function () { cb(auth.currentUser); }, 0); return function () { authL = authL.filter(function (x) { return x !== cb; }); }; },
-    signInWithEmailAndPassword: function (email, password) {
-      return api('/api/admin/login', { method: 'POST', body: { password: password } }).then(function (r) {
-        try { localStorage.setItem(TOKEN_KEY, r.token); } catch (e) {}
-        notifyAuth(); return { user: { uid: ADMIN_UID } };
-      });
-    },
-    signOut: function () { try { localStorage.removeItem(TOKEN_KEY); } catch (e) {} notifyAuth(); return Promise.resolve(); }
-  };
-
-  // ---- snapshots (admin list) ----
-  function mkSnap(docs) { return { docs: docs, size: docs.length, empty: !docs.length, forEach: function (f) { docs.forEach(f); } }; }
-  function mkDoc(id, data) { return { id: id, exists: true, data: function () { return data; } }; }
-  var listeners = [], timer = null, loading = false;
-  function loadAdmin() {
-    if (loading) return Promise.resolve(); loading = true;
-    return Promise.all([api('/api/admin/cards', { auth: true }), api('/api/config')]).then(function (res) {
-      var list = res[0], cfg = res[1] || {};
-      var cards = [], secrets = [], clients = [];
-      list.forEach(function (c) {
-        var pin = c.pin, client = c.client; var id = c.id; var d = Object.assign({}, c); delete d.id; delete d.pin; delete d.client;
-        cards.push(mkDoc(id, wrap(d)));
-        if (pin) secrets.push(mkDoc(id, { pin: pin }));
-        if (client) clients.push(mkDoc(id, wrap(client)));
-      });
-      if (Object.keys(cfg).length) cards.push(mkDoc('SITE_CONFIG', wrap(cfg)));
-      var by = { cards: mkSnap(cards), secrets: mkSnap(secrets), clients: mkSnap(clients) };
-      listeners.slice().forEach(function (l) { try { l.ok(by[l.col]); } catch (e) { console.error(e); } });
-    }).catch(function (err) {
-      listeners.slice().forEach(function (l) { try { l.err(err); } catch (e) {} });
-    }).then(function () { loading = false; });
-  }
-  function schedule() {
-    if (listeners.length && !timer) timer = setInterval(function () { if (document.visibilityState === 'visible') loadAdmin(); }, 60000);
-    if (!listeners.length && timer) { clearInterval(timer); timer = null; }
-  }
-  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible' && listeners.length) loadAdmin(); });
-
-  // ---- write ops ----
-  function runOps(ops) {
-    var chain = Promise.resolve();
-    for (var i = 0; i < ops.length; i += 200) (function (part) {
-      chain = chain.then(function () { return api('/api/admin/batch', { method: 'POST', auth: true, body: { ops: part } }); });
-    })(ops.slice(i, i + 200));
-    return chain.then(function () { if (listeners.length) loadAdmin(); });
-  }
-
-  function Doc(col, id) { this.col = col; this.id = id; }
-  Doc.prototype.get = function () {
-    var self = this;
-    if (self.col !== 'cards') return Promise.resolve({ exists: false, id: self.id, data: function () { return undefined; } });
-    if (self.id === 'SITE_CONFIG') return api('/api/config').then(function (c) {
-      var has = c && Object.keys(c).length > 0;
-      return { exists: has, id: 'SITE_CONFIG', data: function () { return has ? wrap(c) : undefined; } };
-    });
-    return api('/api/card/' + encodeURIComponent(self.id)).then(function (c) {
-      var d = Object.assign({}, c); delete d.id; var w = wrap(d);
-      return { exists: true, id: self.id, data: function () { return w; } };
-    }, function (e) {
-      if (e.status === 404) return { exists: false, id: self.id, data: function () { return undefined; } };
-      throw e;
-    });
-  };
-  Doc.prototype.update = function (data) {
-    if (this.col === 'cards' && !getTok() && data && data.taps && data.taps.$$ === 'inc') {
-      return api('/api/tap/' + encodeURIComponent(this.id), { method: 'POST' }).then(function () {});
-    }
-    return runOps([{ col: this.col, id: this.id, op: 'update', data: enc(data) }]);
-  };
-  Doc.prototype.set = function (data, opts) { return runOps([{ col: this.col, id: this.id, op: 'set', merge: !!(opts && opts.merge), data: enc(data) }]); };
-  Doc.prototype.delete = function () { return runOps([{ col: this.col, id: this.id, op: 'delete' }]); };
-
-  function Col(name) { this.name = name; this.col = COLS[name] || name; }
-  Col.prototype.doc = function (id) { return new Doc(this.col, id); };
-  Col.prototype.onSnapshot = function (ok, err) {
-    var l = { col: this.col, ok: ok, err: err || function () {} };
-    listeners.push(l); schedule();
-    if (getTok()) loadAdmin(); else setTimeout(function () { l.err(Object.assign(new Error('unauthorized'), { code: 'permission-denied' })); }, 0);
-    return function () { listeners = listeners.filter(function (x) { return x !== l; }); schedule(); };
-  };
-
-  function Batch() { this.ops = []; }
-  Batch.prototype.set = function (ref, data, opts) { this.ops.push({ col: ref.col, id: ref.id, op: 'set', merge: !!(opts && opts.merge), data: enc(data) }); return this; };
-  Batch.prototype.update = function (ref, data) { this.ops.push({ col: ref.col, id: ref.id, op: 'update', data: enc(data) }); return this; };
-  Batch.prototype.delete = function (ref) { this.ops.push({ col: ref.col, id: ref.id, op: 'delete' }); return this; };
-  Batch.prototype.commit = function () { return this.ops.length ? runOps(this.ops) : Promise.resolve(); };
-
-  var db = { settings: function () {}, collection: function (n) { return new Col(n); }, batch: function () { return new Batch(); } };
-
-  var firebase = {
-    initializeApp: function () {},
-    firestore: function () { return db; },
-    auth: function () { return auth; }
-  };
-  firebase.firestore.FieldValue = {
-    serverTimestamp: function () { return { $$: 'ts' }; },
-    increment: function (n) { return { $$: 'inc', n: n }; },
-    delete: function () { return { $$: 'del' }; }
-  };
-  firebase.firestore.Timestamp = {
-    fromMillis: function (ms) { return new TS(ms); },
-    fromDate: function (d) { return new TS(d.getTime()); }
-  };
-  window.firebase = firebase;
-  window.CFAPI = {
-    merchantCheck: function (id, pin) { return api('/api/merchant/check', { method: 'POST', body: { id: id, pin: pin } }); },
-    aiReview: function (id, stars, tags, lang) { return api('/api/review', { method: 'POST', body: { id: id, stars: stars, tags: tags, lang: lang } }); },
-    merchantSave: function (id, pin, fields) { return api('/api/merchant/save', { method: 'POST', body: { id: id, pin: pin, fields: fields } }); }
-  };
-})();
-
-  </script>
+  <!-- Firebase Compat SDKs -->
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Playfair+Display:ital,wght@0,600;0,800;1,600&display=swap');
@@ -916,7 +730,7 @@
       <form onsubmit="handleAdminLogin(event)" class="space-y-3 text-left">
         <div>
           <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Admin Email</label>
-          <input type="email" id="input-admin-email" placeholder="admin@tapspot.in" autofocus
+          <input type="email" id="input-admin-email" placeholder="admin@tapspot.in" required autofocus
             class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-indigo-500">
         </div>
         <div>
@@ -2366,8 +2180,16 @@
 
     // Sahi PIN -> true, galat PIN -> false
     async function verifyPinViaRules(cardId, pin) {
+      const b = db.batch();
+      b.set(db.collection(ATTEMPTS_COLLECTION).doc(cardId), {
+        pin: pin,
+        ts: firebase.firestore.FieldValue.serverTimestamp()
+      });
+      b.update(db.collection(COLLECTION_NAME).doc(cardId), {
+        pinCheck: firebase.firestore.FieldValue.serverTimestamp()
+      });
       try {
-        await CFAPI.merchantCheck(cardId, pin);
+        await b.commit();
         return true;
       } catch (e) {
         if (e && e.code === 'permission-denied') return false;
@@ -2380,13 +2202,13 @@
       if (isAdminSession()) {
         return db.collection(COLLECTION_NAME).doc(cardId).update(payload);
       }
-      const f = {};
-      Object.keys(payload).forEach((k) => {
-        const v = payload[k];
-        if (v && typeof v === 'object' && v.$$) return;   // activatedAt server-side lagta hai
-        f[k] = v;
+      const b = db.batch();
+      b.set(db.collection(ATTEMPTS_COLLECTION).doc(cardId), {
+        pin: pin,
+        ts: firebase.firestore.FieldValue.serverTimestamp()
       });
-      return CFAPI.merchantSave(cardId, pin, f);
+      b.update(db.collection(COLLECTION_NAME).doc(cardId), payload);
+      return b.commit();
     }
 
     function updateMigrateBtn() {
@@ -4055,7 +3877,10 @@
         CFAPI.aiReview(card.editId || card.id, star, Array.from(window._aiTags), window._aiLang),
         new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 9000))
       ]).then(r => done(r.review, true))
-        .catch(() => done(fallbackReview(card, star), false));
+        .catch((e) => {
+          done(fallbackReview(card, star), false);
+          if (/[?&]debug=1/.test(location.search) && hint && myId === _aiReqId) hint.textContent = 'DEBUG: AI failed -> ' + ((e && (e.code || e.message)) || 'unknown') + ' | ' + ((e && e.message) || '');
+        });
     }
 
     function initStarUI(card, cfg) {
