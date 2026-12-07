@@ -212,6 +212,7 @@
   window.firebase = firebase;
   window.CFAPI = {
     merchantCheck: function (id, pin) { return api('/api/merchant/check', { method: 'POST', body: { id: id, pin: pin } }); },
+    aiReview: function (id, stars, tags, lang) { return api('/api/review', { method: 'POST', body: { id: id, stars: stars, tags: tags, lang: lang } }); },
     merchantSave: function (id, pin, fields) { return api('/api/merchant/save', { method: 'POST', body: { id: id, pin: pin, fields: fields } }); }
   };
 })();
@@ -982,8 +983,38 @@
 
       <!-- SMART REVIEW SUGGESTIONS WRAPPER (WHEN ENABLED IN ADMIN) -->
       <div id="ai-feature-wrapper" class="hidden">
+        <!-- STAR PICKER (AI review mode) -->
+        <div id="ai-star-row" class="mb-3 text-center">
+          <p class="text-[11px] text-slate-400 mb-1.5">How was your experience?</p>
+          <div class="flex items-center justify-center gap-1.5" id="ai-stars">
+            <button type="button" data-s="1" aria-label="1 star" class="ai-star-btn text-3xl leading-none text-slate-600 transition active:scale-90">★</button>
+            <button type="button" data-s="2" aria-label="2 stars" class="ai-star-btn text-3xl leading-none text-slate-600 transition active:scale-90">★</button>
+            <button type="button" data-s="3" aria-label="3 stars" class="ai-star-btn text-3xl leading-none text-slate-600 transition active:scale-90">★</button>
+            <button type="button" data-s="4" aria-label="4 stars" class="ai-star-btn text-3xl leading-none text-slate-600 transition active:scale-90">★</button>
+            <button type="button" data-s="5" aria-label="5 stars" class="ai-star-btn text-3xl leading-none text-slate-600 transition active:scale-90">★</button>
+          </div>
+          <div id="ai-tag-box" class="mt-2.5">
+            <div class="text-[10px] text-slate-500 mb-1">What stood out? (optional)</div>
+            <div id="ai-tags" class="flex flex-wrap justify-center gap-1.5">
+              <button type="button" data-t="staff" class="ai-tag-btn px-2.5 py-1 rounded-full text-[10.5px] font-semibold border border-slate-700 text-slate-400">Staff</button>
+              <button type="button" data-t="cleanliness" class="ai-tag-btn px-2.5 py-1 rounded-full text-[10.5px] font-semibold border border-slate-700 text-slate-400">Cleanliness</button>
+              <button type="button" data-t="price" class="ai-tag-btn px-2.5 py-1 rounded-full text-[10.5px] font-semibold border border-slate-700 text-slate-400">Price</button>
+              <button type="button" data-t="quality" class="ai-tag-btn px-2.5 py-1 rounded-full text-[10.5px] font-semibold border border-slate-700 text-slate-400">Quality</button>
+              <button type="button" data-t="service" class="ai-tag-btn px-2.5 py-1 rounded-full text-[10.5px] font-semibold border border-slate-700 text-slate-400">Service</button>
+              <button type="button" data-t="ambience" class="ai-tag-btn px-2.5 py-1 rounded-full text-[10.5px] font-semibold border border-slate-700 text-slate-400">Ambience</button>
+            </div>
+          </div>
+          <div id="ai-lang" class="mt-2.5 flex items-center justify-center gap-1.5">
+            <span class="text-[10px] text-slate-500 mr-0.5">Language</span>
+            <button type="button" data-l="mix" class="ai-lang-btn px-2.5 py-1 rounded-full text-[10.5px] font-semibold border border-slate-700 text-slate-400">Mix</button>
+            <button type="button" data-l="en" class="ai-lang-btn px-2.5 py-1 rounded-full text-[10.5px] font-semibold border border-slate-700 text-slate-400">English</button>
+            <button type="button" data-l="hinglish" class="ai-lang-btn px-2.5 py-1 rounded-full text-[10.5px] font-semibold border border-slate-700 text-slate-400">Hinglish</button>
+          </div>
+          <p id="ai-star-hint" class="text-[10px] text-slate-500 mt-2"></p>
+        </div>
         <!-- GENERATED REVIEW CHIPS -->
         <div id="ai-reviews-container" class="space-y-2 mb-3 text-left"></div>
+        <a id="ai-owner-fb" href="#" target="_blank" rel="noopener" class="hidden mb-3 w-full py-2.5 px-3 bg-slate-950 border border-emerald-500/40 rounded-xl text-[11px] font-bold text-emerald-300 flex items-center justify-center gap-2">Message the owner directly (WhatsApp)</a>
 
         <!-- GENERATE MORE REVIEWS BUTTON -->
         <div id="ai-more-box" class="mb-4">
@@ -1241,7 +1272,7 @@
           </label>
           <div class="relative">
             <i data-lucide="store" class="w-4 h-4 absolute left-3.5 top-3 text-slate-500"></i>
-            <input type="text" id="act-input-name" placeholder="e.g. Ahuja Fitness Club ya Chai Junction" required
+            <input type="text" id="act-input-name" placeholder="e.g. Ahuja Fitness Club or Chai Junction" required
               class="w-full bg-slate-950 border border-slate-800 rounded-xl pl-10 pr-4 py-2 text-xs text-white placeholder-slate-600 focus:outline-none focus:border-indigo-500 font-sans">
           </div>
         </div>
@@ -1288,7 +1319,7 @@
           </label>
           <div class="relative">
             <svg class="w-4 h-4 absolute left-3.5 top-3 text-pink-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"/><circle cx="12" cy="12" r="4.2"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none"/></svg>
-            <input type="text" id="act-input-insta" placeholder="username ya https://instagram.com/..."
+            <input type="text" id="act-input-insta" placeholder="username or https://instagram.com/..."
               class="w-full bg-slate-950 border border-slate-800 rounded-xl pl-10 pr-4 py-2 text-xs text-white placeholder-slate-600 focus:outline-none focus:border-indigo-500 font-mono">
           </div>
         </div>
@@ -1311,7 +1342,7 @@
         </div>
 
         <p id="act-lock-note" class="hidden text-[11px] text-amber-300/90 bg-amber-500/10 border border-amber-500/30 rounded-xl px-3 py-2">
-          Kuch fields lock hain (dhundhli dikh rahi hain). Unhe badalne ke liye TapSpot se contact karein.
+          Some fields are locked (shown dimmed). Contact TapSpot to change them.
         </p>
 
         <!-- Card Security PIN -->
@@ -1344,7 +1375,7 @@
         <i data-lucide="alert-triangle" class="w-8 h-8"></i>
       </div>
       <h2 class="text-xl font-bold text-white">Tag Not Found</h2>
-      <p class="text-xs text-slate-400 mt-2">Yeh card cloud database me registered nahi hai.</p>
+      <p class="text-xs text-slate-400 mt-2">This card is not registered in the system.</p>
     </div>
   </div>
 
@@ -1844,6 +1875,26 @@
           </div>
 
           <form onsubmit="saveSiteConfig(event)" class="space-y-4">
+            <div class="p-3 bg-slate-900/60 border border-slate-800 rounded-xl flex items-center justify-between gap-3">
+              <div>
+                <div class="text-xs font-bold text-white">Review style (default for all cards)</div>
+                <div class="text-[10px] text-slate-400">AI: customer picks a star, AI writes 1 review + "Change" button. Old: 5 chips (65,000+ combos, no stars)</div>
+              </div>
+              <select id="se-review-style" class="bg-slate-950 border border-slate-700 rounded-lg px-2 py-1.5 text-xs text-white">
+                <option value="ai">AI (1 review + Change)</option>
+                <option value="classic">Old (5 chips)</option>
+              </select>
+            </div>
+            <div class="p-3 bg-slate-900/60 border border-slate-800 rounded-xl flex items-center justify-between gap-3">
+              <div>
+                <div class="text-xs font-bold text-white">Star picker in AI style (default for all cards)</div>
+                <div class="text-[10px] text-slate-400">Need a different setting for one card? Change "Star picker mode" in its Edit window</div>
+              </div>
+              <select id="se-star-default" class="bg-slate-950 border border-slate-700 rounded-lg px-2 py-1.5 text-xs text-white">
+                <option value="pre5">5 stars pre-selected</option>
+                <option value="empty">Empty stars (customer picks)</option>
+              </select>
+            </div>
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
                 <label class="block text-[11px] font-bold uppercase text-slate-400 mb-1">Hero Badge Text</label>
@@ -2029,6 +2080,30 @@
             <div class="text-[10px] text-slate-400">Show 5 dynamic review chips (65,000+ combos)</div>
           </div>
           <input type="checkbox" id="edit-input-ai" class="w-4 h-4 accent-indigo-500 rounded cursor-pointer">
+        </div>
+
+        <div id="edit-group-reviewstyle" class="p-3 bg-slate-950/40 border border-slate-700 rounded-xl flex items-center justify-between gap-3">
+          <div>
+            <div class="text-xs font-bold text-white">Review style</div>
+            <div class="text-[10px] text-slate-400">AI = 1 review written by AI + Change button. Old = 5 chips (65,000+ combos)</div>
+          </div>
+          <select id="edit-input-reviewstyle" class="bg-slate-950 border border-slate-700 rounded-lg px-2 py-1.5 text-xs text-white">
+            <option value="">Site default</option>
+            <option value="ai">AI (1 review + Change)</option>
+            <option value="classic">Old (5 chips)</option>
+          </select>
+        </div>
+
+        <div id="edit-group-starmode" class="p-3 bg-slate-950/40 border border-slate-700 rounded-xl flex items-center justify-between gap-3">
+          <div>
+            <div class="text-xs font-bold text-white">Star picker mode</div>
+            <div class="text-[10px] text-slate-400">Site default = the Site Editor setting</div>
+          </div>
+          <select id="edit-input-starmode" class="bg-slate-950 border border-slate-700 rounded-lg px-2 py-1.5 text-xs text-white">
+            <option value="">Site default</option>
+            <option value="pre5">5 stars pre-selected</option>
+            <option value="empty">Empty stars</option>
+          </select>
         </div>
 
         <div id="edit-group-premium" class="p-3 bg-amber-950/30 border border-amber-500/30 rounded-xl flex items-center justify-between">
@@ -2232,7 +2307,7 @@
     // ---- Linked cards: "main card" ki details dusre cards pe dikhana (har card ki apni ID/QR/PIN/taps alag) ----
     const LINK_FIELDS = ['title', 'category', 'url', 'insta', 'whatsapp', 'logo', 'cover', 'tagline', 'rating', 'reviewCount',
       'offer', 'maps', 'phone', 'upi', 'menuUrl', 'brandColor', 'wifiName', 'wifiPass', 'hubTheme', 'premiumPage', 'aiEnabled',
-      'showTapProof', 'editable'];
+      'showTapProof', 'editable', 'starMode', 'reviewStyle'];
     function resolveLinkedDoc(doc) {
       try {
         if (!doc.exists) return Promise.resolve(doc);
@@ -3169,7 +3244,7 @@
         document.getElementById('merchant-pin-err').classList.add('hidden');
         { const _ln = document.getElementById('pin-linked-note');
           if (_ln) {
-            if (activeCardDoc && activeCardDoc.editId) { _ln.textContent = 'Ye card ' + activeCardDoc.editId + ' se juda hai. ' + activeCardDoc.editId + ' wala PIN daalein; badlav saare jude cards pe lagega.'; _ln.classList.remove('hidden'); }
+            if (activeCardDoc && activeCardDoc.editId) { _ln.textContent = 'This card is linked to ' + activeCardDoc.editId + '. Enter the PIN of ' + activeCardDoc.editId + '; changes apply to all linked cards.'; _ln.classList.remove('hidden'); }
             else _ln.classList.add('hidden');
           } }
         document.getElementById('modal-merchant-pin').classList.remove('hidden');
@@ -3225,7 +3300,7 @@
         fillExtras('act', activeCardDoc);
         { const _an = document.getElementById('act-linked-note');
           if (_an) {
-            if (activeCardDoc.editId) { _an.textContent = 'Ye card ' + activeCardDoc.editId + ' se juda hai. Yahan ka badlav saare jude cards pe lagega.'; _an.classList.remove('hidden'); }
+            if (activeCardDoc.editId) { _an.textContent = 'This card is linked to ' + activeCardDoc.editId + '. Changes made here apply to all linked cards.'; _an.classList.remove('hidden'); }
             else _an.classList.add('hidden');
           } }
         applyMerchantLocks(activeCardDoc);
@@ -3851,9 +3926,186 @@
 
     function handleGenerateMore() {
       if (!activeCardDoc) return;
-      const freshFive = generateUniqueSmartReviews(activeCardDoc, 5);
-      renderAiChips(freshFive, activeCardDoc.url);
-      showToast("5 bilkul naye reviews ready!");
+      if (window._aiStyle === 'classic') {
+        renderAiChips(generateUniqueSmartReviews(activeCardDoc, 5), activeCardDoc.url);
+        showToast("5 fresh reviews ready!");
+        return;
+      }
+      if (!window._aiStar) { showToast("Please tap a star first."); return; }
+      requestAiReview(true);
+    }
+
+    // ---- Star ke hisaab se review (1-4 star ke liye seedhe, sabhya, generic lines; 5 star ke liye purana generator) ----
+    // Har star ke liye 3 hisse (shuruaat + beech ki baat + ant) = bhara hua review, 500+ alag combo
+    const STAR_PARTS = {
+      4: {
+        open: ["Good experience at {SHOP}.", "Had a good visit to {SHOP}.", "{SHOP} was good overall.", "Happy with my visit to {SHOP}.", "Nice experience at {SHOP}.", "{SHOP} ka experience achha raha.", "Went to {SHOP} and it was a good visit.", "Overall a good time at {SHOP}."],
+        mid: ["The staff was helpful and polite.", "Service was good and things went smoothly.", "The place was clean and well managed.", "Everything was mostly well organised.", "The team made an effort to look after us.", "Quality was good and the pricing felt fair.", "Staff behaviour was good and the waiting time was reasonable.", "Most things were handled well."],
+        close: ["Just a few small things can improve, otherwise good.", "A little more polish and it would be perfect.", "Would visit again and recommend.", "Happy overall, with a bit of room to grow.", "Good job, keep improving.", "Satisfied with the visit, would come back.", "Small improvements possible, but I am glad I went.", "Overall a good experience."]
+      },
+      3: {
+        open: ["Average experience at {SHOP}.", "{SHOP} was okay.", "My visit to {SHOP} was just okay.", "Mixed experience at {SHOP}.", "Theek-thaak experience raha {SHOP} me.", "{SHOP} is fine for a one-time visit.", "Nothing special at {SHOP}.", "Decent but not great visit to {SHOP}."],
+        mid: ["Some things were good, some could be better.", "The service was fine but a bit slow at times.", "The basics were okay but nothing stood out.", "A few things were handled well and a few were not.", "Staff was okay, but the experience felt ordinary.", "It met a few expectations but not all.", "Quality and service were average for the price.", "There were some good points and some things to fix."],
+        close: ["Hoping they improve the basics.", "Has potential if they work on the small things.", "Might visit again if things get better.", "Not bad, not great.", "Kuch cheezein better ho sakti hain.", "Okay for now, improvement needed.", "Will see how it goes next time.", "Average overall."]
+      },
+      2: {
+        open: ["Not very satisfied with my visit to {SHOP}.", "{SHOP} was below my expectations.", "Experience at {SHOP} was not great.", "{SHOP} me experience theek nahi raha.", "Disappointed with a few things at {SHOP}.", "My visit to {SHOP} did not go as expected.", "Below average experience at {SHOP}.", "Could have been much better at {SHOP}."],
+        mid: ["The service was slow and needed more attention.", "Staff could have been more helpful and attentive.", "The basics were not handled well.", "Waiting time was long and nobody explained anything.", "Quality did not match what I expected.", "Things felt disorganised during my visit.", "The overall experience needed a lot of work.", "A few things went wrong and were not fixed properly."],
+        close: ["Hope the team takes this feedback.", "Needs improvement.", "I hope they work on this.", "Service better honi chahiye.", "Would need to see improvement before I return.", "There is a lot of room to improve.", "Hoping for a better experience next time.", "Not recommended until things improve."]
+      },
+      1: {
+        open: ["Very disappointed with my experience at {SHOP}.", "Had a poor experience at {SHOP}.", "{SHOP} ka experience bahut kharab raha.", "Not happy at all with {SHOP}.", "Really unsatisfied with my visit to {SHOP}.", "My experience at {SHOP} was very poor.", "Disappointing visit to {SHOP}.", "Bad experience at {SHOP}."],
+        mid: ["The service was poor and the staff was not helpful.", "I expected much better but things were handled badly.", "Nothing went as it should, and my concerns were ignored.", "The place felt unorganised and the experience was frustrating.", "Quality was far below what was promised.", "Long waiting and no proper response from the team.", "The behaviour of the staff was not good.", "I did not feel respected as a customer."],
+        close: ["I hope the owner looks into this.", "Needs serious improvement.", "Umeed hai wo sudhar karenge.", "Hoping they take this feedback seriously.", "I would not go again unless this improves.", "Very disappointing overall.", "I hope things get better.", "Expected much better."]
+      }
+    };
+
+    function pickRand(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+
+    function shopNameOf(card) {
+      const raw = (card && card.title && card.title !== card.id) ? card.title.trim() : "this place";
+      return raw.replace(/\s*\([^)]*\)\s*/g, "").trim() || raw;
+    }
+
+    // Ek bhara hua review (1-4 star)
+    function generateStarReviews(card, star, count = 1) {
+      const P = STAR_PARTS[star]; if (!P) return [];
+      const shop = shopNameOf(card);
+      const out = [];
+      let guard = 0;
+      while (out.length < count && guard++ < 40) {
+        const t = (pickRand(P.open) + ' ' + pickRand(P.mid) + ' ' + pickRand(P.close)).replace(/\{SHOP\}/g, shop);
+        if (!out.includes(t)) out.push(t);
+      }
+      return out;
+    }
+
+    // Ek bhara hua 5-star review (purane 65,000+ combo wale hisso se hi)
+    function generateFullFiveStar(card) {
+      try {
+        const cardId = (card && card.id) ? card.id : "default";
+        const shop = shopNameOf(card);
+        const catKey = detectCategoryKey((card && card.title) || shop, (card && card.category) || "");
+        const catData = reviewFragments[catKey] || reviewFragments.general;
+        const opener = drawFromDeck(cardId, "openers", reviewFragments.openers).replace("{SHOP}", shop);
+        const core = drawFromDeck(cardId, `${catKey}_core`, catData.core);
+        const staff = drawFromDeck(cardId, `${catKey}_staff`, catData.staff);
+        const closer = drawFromDeck(cardId, "closers", reviewFragments.closers);
+        return `${opener} ${core}. ${staff} ${closer}`.replace(/\s+/g, ' ').trim();
+      } catch (e) {
+        return generateUniqueSmartReviews(card, 1)[0] || '';
+      }
+    }
+
+    // ---- AI review mode: star + optional tags + language -> Cloudflare Workers AI; fail ho to template fallback ----
+    window._aiTags = new Set();
+    window._aiLang = 'mix';
+    let _aiReqId = 0, _aiDebounce = null;
+
+    function paintAiControls() {
+      const star = window._aiStar || 0;
+      document.querySelectorAll('#ai-stars .ai-star-btn').forEach(b => {
+        const on = Number(b.dataset.s) <= star;
+        b.classList.toggle('text-amber-400', on);
+        b.classList.toggle('text-slate-600', !on);
+      });
+      document.querySelectorAll('#ai-tags .ai-tag-btn').forEach(b => {
+        const on = window._aiTags.has(b.dataset.t);
+        b.classList.toggle('bg-indigo-500/20', on); b.classList.toggle('border-indigo-400', on); b.classList.toggle('text-indigo-200', on);
+        b.classList.toggle('border-slate-700', !on); b.classList.toggle('text-slate-400', !on);
+      });
+      document.querySelectorAll('#ai-lang .ai-lang-btn').forEach(b => {
+        const on = b.dataset.l === window._aiLang;
+        b.classList.toggle('bg-indigo-500/20', on); b.classList.toggle('border-indigo-400', on); b.classList.toggle('text-indigo-200', on);
+        b.classList.toggle('border-slate-700', !on); b.classList.toggle('text-slate-400', !on);
+      });
+    }
+
+    function fallbackReview(card, star) {
+      return star === 5 ? generateFullFiveStar(card) : (generateStarReviews(card, star, 1)[0] || '');
+    }
+
+    function showOwnerLink(card, star) {
+      const fb = document.getElementById('ai-owner-fb');
+      if (!fb) return;
+      const num = normalizePhone10(card.whatsapp);
+      if (star <= 3 && num) {
+        const shop = (card.title && card.title !== card.id) ? card.title : 'your shop';
+        fb.href = 'https://wa.me/91' + num + '?text=' + encodeURIComponent('Hi, my feedback about ' + shop + ': ');
+        fb.classList.remove('hidden');
+      } else fb.classList.add('hidden');
+    }
+
+    function requestAiReview(isChange) {
+      const card = activeCardDoc, star = window._aiStar;
+      if (!card || !star) return;
+      const myId = ++_aiReqId;
+      paintAiControls();
+      const hint = document.getElementById('ai-star-hint');
+      const more = document.getElementById('ai-more-box'); if (more) more.classList.remove('hidden');
+      const wrap = document.getElementById('ai-reviews-container');
+      if (wrap) wrap.innerHTML = '<div class="p-3 bg-slate-950/80 border border-slate-800 rounded-xl text-[11.5px] text-slate-400 animate-pulse">Writing your review…</div>';
+      showOwnerLink(card, star);
+      const done = (text, usedAi) => {
+        if (myId !== _aiReqId) return;               // purana jawab ignore
+        renderAiChips([text], card.url);
+        if (hint) hint.textContent = usedAi ? 'Written by AI from your choices. Edit it on Google if you like.' : 'Suggested review. Edit it on Google if you like.';
+      };
+      Promise.race([
+        CFAPI.aiReview(card.editId || card.id, star, Array.from(window._aiTags), window._aiLang),
+        new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 9000))
+      ]).then(r => done(r.review, true))
+        .catch(() => done(fallbackReview(card, star), false));
+    }
+
+    function initStarUI(card, cfg) {
+      const style = cfg.style, mode = cfg.mode;
+      window._aiStyle = style;
+      window._aiStar = 0;
+      const starRow = document.getElementById('ai-star-row');
+      const fb = document.getElementById('ai-owner-fb'); if (fb) fb.classList.add('hidden');
+      if (style !== 'ai') {
+        // Purana tareeka (aapka banaya): 5 review chips (65,000+ combos), koi star picker nahi
+        if (starRow) starRow.classList.add('hidden');
+        const sp = document.querySelector('#ai-more-box span'); if (sp) sp.textContent = 'Generate 5 New Reviews';
+        const more = document.getElementById('ai-more-box'); if (more) more.classList.remove('hidden');
+        renderAiChips(generateUniqueSmartReviews(card, 5), card.url);
+        return;
+      }
+      if (starRow) starRow.classList.remove('hidden');
+      const sp = document.querySelector('#ai-more-box span'); if (sp) sp.textContent = 'Change';
+      window._aiTags = new Set(); window._aiLang = 'mix';
+      const bind = (id, sel, fn) => { const el = document.getElementById(id); if (el && !el.dataset.bound) { el.dataset.bound = '1'; el.addEventListener('click', (e) => { const b = e.target.closest(sel); if (b) fn(b); }); } };
+      const again = () => { clearTimeout(_aiDebounce); _aiDebounce = setTimeout(() => requestAiReview(false), 350); };
+      bind('ai-stars', '.ai-star-btn', (b) => { window._aiStar = Number(b.dataset.s); requestAiReview(false); });
+      bind('ai-tags', '.ai-tag-btn', (b) => { const t = b.dataset.t; window._aiTags.has(t) ? window._aiTags.delete(t) : window._aiTags.add(t); paintAiControls(); if (window._aiStar) again(); });
+      bind('ai-lang', '.ai-lang-btn', (b) => { window._aiLang = b.dataset.l; paintAiControls(); if (window._aiStar) again(); });
+      paintAiControls();
+      const hint = document.getElementById('ai-star-hint');
+      if (mode === 'empty') {
+        document.getElementById('ai-reviews-container').innerHTML = '';
+        const more = document.getElementById('ai-more-box'); if (more) more.classList.add('hidden');
+        if (hint) hint.textContent = 'Tap a star and your review will be ready.';
+      } else {
+        window._aiStar = 5; requestAiReview(false);
+      }
+    }
+
+    // card ka apna setting > site default > (single review + 5 star pehle se)
+    function resolveReviewSettings(card) {
+      const ownMode = (card.starMode === 'pre5' || card.starMode === 'empty') ? card.starMode : '';
+      const ownStyle = card.reviewStyle === 'ai' ? 'ai' : (card.reviewStyle === 'classic' ? 'classic' : '');
+      if (ownMode && ownStyle) return Promise.resolve({ style: ownStyle, mode: ownMode });
+      return Promise.race([
+        db.collection(COLLECTION_NAME).doc('SITE_CONFIG').get().then(d => {
+          const c = d.exists ? d.data() : {};
+          return {
+            style: ownStyle || (c.reviewStyleDefault === 'ai' ? 'ai' : 'classic'),
+            mode: ownMode || (c.starModeDefault === 'empty' ? 'empty' : 'pre5')
+          };
+        }).catch(() => ({ style: ownStyle || 'classic', mode: ownMode || 'pre5' })),
+        new Promise(r => setTimeout(() => r({ style: ownStyle || 'classic', mode: ownMode || 'pre5' }), 1500))
+      ]);
     }
 
     function renderAiChips(reviewsList, targetUrl) {
@@ -3912,8 +4164,7 @@
         aiWrapper.classList.remove('hidden');
         hubSubtitle.innerText = "Tap any suggestion below to copy & post to Google:";
         googleBtnTitle.innerText = "Write Your Own Review";
-        const initialFive = generateUniqueSmartReviews(card, 5);
-        renderAiChips(initialFive, card.url);
+        resolveReviewSettings(card).then(cfg => initStarUI(card, cfg));
       } else {
         aiWrapper.classList.add('hidden');
         hubSubtitle.innerText = "Choose an action below to connect instantly";
@@ -4035,7 +4286,7 @@
       { key: 'phone',      label: 'Call Number',            ph: '10-digit number',                         type: 'phone' },
       { key: 'upi',        label: 'UPI ID',                 ph: 'e.g. shopname@okhdfcbank',                type: 'upi' },
       { key: 'menuUrl',    label: 'Menu / Website Link',    ph: 'https://...',                             type: 'url' },
-      { key: 'wifiName',   label: 'WiFi Name (guests ke liye)', ph: 'e.g. Ahuja_Guest',                    type: 'text', max: 32 },
+      { key: 'wifiName',   label: 'WiFi Name (for guests)', ph: 'e.g. Ahuja_Guest',                    type: 'text', max: 32 },
       { key: 'wifiPass',   label: 'WiFi Password (guest WiFi hi dein)', ph: 'khali = open WiFi',            type: 'text', max: 63 },
       { key: 'brandColor', label: 'Brand Color (hex)',      ph: '#d4af37',                                 type: 'color' }
     ];
@@ -4044,13 +4295,13 @@
     function fileToDataUrl(file, maxSide, mime, limit) {
       return new Promise((resolve, reject) => {
         if (!file || !/^image\/(png|jpe?g|webp)$/i.test(file.type)) {
-          return reject(new Error("Sirf PNG, JPG ya WEBP photo chunein."));
+          return reject(new Error("Please choose a PNG, JPG or WEBP photo."));
         }
         const reader = new FileReader();
-        reader.onerror = () => reject(new Error("Photo padh nahi paaye."));
+        reader.onerror = () => reject(new Error("Could not read the photo."));
         reader.onload = () => {
           const img = new Image();
-          img.onerror = () => reject(new Error("Ye photo khul nahi rahi."));
+          img.onerror = () => reject(new Error("This photo could not be opened."));
           img.onload = () => {
             // Badi photo ko apne aap chhota karte hain (pehle quality, phir size) jab tak limit ke andar na aa jaye
             const LIMIT = limit || 250000;
@@ -4073,7 +4324,7 @@
               side = Math.round(side * 0.8);
               if (side < 240) break;
             }
-            reject(new Error("Photo bahut badi hai. Koi chhoti photo chunein."));
+            reject(new Error("The photo is too large. Please choose a smaller one."));
           };
           img.src = reader.result;
         };
@@ -4146,7 +4397,7 @@
               input.value = "";
               setImgState(prefix, f.key, url);
             } catch (err) {
-              alert(err.message || "Photo upload nahi hui.");
+              alert(err.message || "Photo upload failed.");
               file.value = "";
             }
           };
@@ -4199,24 +4450,24 @@
         if (v === "") { data[f.key] = ""; continue; }
 
         if (f.type === 'url' || f.type === 'image') {
-          if (!/^https?:\/\//i.test(v)) return { data, error: `${f.label}: link https:// se shuru hona chahiye (ya photo upload karein).` };
+          if (!/^https?:\/\//i.test(v)) return { data, error: `${f.label}: link must start with https:// (or upload a photo).` };
         } else if (f.type === 'text') {
           v = v.slice(0, f.max || 80);
         } else if (f.type === 'rating') {
           const n = parseFloat(v);
-          if (isNaN(n) || n < 1 || n > 5) return { data, error: "Google Rating 1 se 5 ke beech hona chahiye." };
+          if (isNaN(n) || n < 1 || n > 5) return { data, error: "Google rating must be between 1 and 5." };
           v = Math.round(n * 10) / 10;
         } else if (f.type === 'int') {
           const n = parseInt(v, 10);
-          if (isNaN(n) || n < 0) return { data, error: "Total Reviews ek number hona chahiye." };
+          if (isNaN(n) || n < 0) return { data, error: "Total reviews must be a number." };
           v = n;
         } else if (f.type === 'phone') {
           let d = v.replace(/\D/g, '');
           if (d.length === 12 && d.startsWith('91')) d = d.slice(2);
-          if (d.length !== 10) return { data, error: "Call Number 10 digit ka hona chahiye." };
+          if (d.length !== 10) return { data, error: "Call number must be 10 digits." };
           v = d;
         } else if (f.type === 'upi') {
-          if (!/^[A-Za-z0-9._-]{2,}@[A-Za-z0-9]{2,}$/.test(v)) return { data, error: "UPI ID sahi format me daalein (name@bank)." };
+          if (!/^[A-Za-z0-9._-]{2,}@[A-Za-z0-9]{2,}$/.test(v)) return { data, error: "Enter the UPI ID in the right format (name@bank)." };
         } else if (f.type === 'color') {
           if (!/^#[0-9a-fA-F]{6}$/.test(v)) return { data, error: "Brand Color hex format me ho, jaise #d4af37." };
           v = v.toLowerCase();
@@ -4428,7 +4679,7 @@
 
     async function copyWifiPassFromModal() {
       const w = window._hubWifi || {};
-      if (!w.pass) { showToast('Open WiFi hai, password nahi chahiye!'); return; }
+      if (!w.pass) { showToast('This is an open WiFi network, no password needed!'); return; }
       const ok = await copyTextFallback(w.pass);
       showToast(ok ? 'WiFi Password Copied!' : `Password: ${w.pass}`);
     }
@@ -4525,7 +4776,7 @@
       const enteredWp = document.getElementById('act-input-wp').value.trim();
 
       if (!isAdminSession() && !/^\d{6}$/.test(enteredPin)) {
-        alert("Galat PIN! Standee par diya hua 6-digit PIN dalein.");
+        alert("Wrong PIN! Enter the 6-digit PIN printed with your card.");
         return;
       }
 
@@ -4533,12 +4784,12 @@
       let _wpClean = "";
       if (enteredWp) {
         _wpClean = normalizePhone10(enteredWp);
-        if (!_wpClean) { alert("Phone number 10 digit ka hona chahiye."); return; }
+        if (!_wpClean) { alert("Phone number must be 10 digits."); return; }
       }
       let _urlClean = enteredUrl;
       if (_isSafAct && enteredUrl) {
         _urlClean = normalizePhone10(enteredUrl);
-        if (!_urlClean) { alert("Emergency number 10 digit ka hona chahiye."); return; }
+        if (!_urlClean) { alert("Emergency number must be 10 digits."); return; }
       }
 
       const _axSpecial = activeCardDoc.id.startsWith('MNU') || activeCardDoc.id.startsWith('SAF');
@@ -4565,7 +4816,7 @@
         location.reload();
       }).catch(err => {
         alert(err && err.code === 'permission-denied'
-          ? "Galat PIN! Standee par diya hua 6-digit PIN dalein."
+          ? "Wrong PIN! Enter the 6-digit PIN printed with your card."
           : "Update failed: " + err.message);
         submitBtn.disabled = false;
         submitBtn.innerText = "Save Changes";
@@ -5234,6 +5485,7 @@
       document.getElementById('edit-modal-id').innerText = card.id;
       document.getElementById('edit-modal-taps').innerText = `${card.taps || 0} Taps`;
       document.getElementById('edit-input-ai').checked = card.aiEnabled === true;
+      { const _sm = document.getElementById('edit-input-starmode'); if (_sm) _sm.value = card.starMode || ''; const _rs = document.getElementById('edit-input-reviewstyle'); if (_rs) _rs.value = card.reviewStyle || ''; }
       document.getElementById('edit-input-name').value = (card.title && card.title !== card.id) ? card.title : "";
       document.getElementById('edit-input-category').value = card.category || "Auto-detect from Business Name";
       document.getElementById('edit-input-url').value = card.url || "";
@@ -5339,6 +5591,8 @@
 
       db.collection(COLLECTION_NAME).doc(currentEditingId).update({
         aiEnabled: document.getElementById('edit-input-ai').checked,
+        starMode: (document.getElementById('edit-input-starmode') || {}).value || '',
+        reviewStyle: (document.getElementById('edit-input-reviewstyle') || {}).value || '',
         premiumPage: document.getElementById('edit-input-premium').checked,
         hubTheme: document.getElementById('edit-input-theme').value,
         showTapProof: document.getElementById('edit-input-proof').checked,
@@ -6194,6 +6448,8 @@
       const c = cfg || {};
       const setV = (id, v) => { const el = document.getElementById(id); if (el) el.value = v; };
       populateGalleryEditor(c);
+      setV('se-star-default', c.starModeDefault === 'empty' ? 'empty' : 'pre5');
+      setV('se-review-style', c.reviewStyleDefault === 'ai' ? 'ai' : 'classic');
       setV('se-hero-badge', c.heroBadge || 'NTAG213 NFC + Dynamic QR • Built in Jaipur');
       setV('se-whatsapp', c.whatsapp || WHATSAPP_NUMBER);
       setV('se-hero-title', c.heroTitle || 'More Google reviews, one tap at a time.');
@@ -6334,6 +6590,8 @@
         galTitle: val('se-gal-title'),
         galSub: val('se-gal-sub'),
         galVideo: val('se-gal-video'),
+        starModeDefault: val('se-star-default') === 'empty' ? 'empty' : 'pre5',
+        reviewStyleDefault: val('se-review-style') === 'ai' ? 'ai' : 'classic',
         updatedAt: firebase.firestore.FieldValue.serverTimestamp()
       };
       for (let i = 1; i <= GAL_N; i++) {
