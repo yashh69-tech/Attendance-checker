@@ -87,6 +87,8 @@
       e.message = c === 'locked' ? 'Bahut zyada galat PIN. ' + Math.ceil(s / 60) + ' minute baad dobara try karein.' : 'Thoda ruk kar (' + s + ' sec) dobara try karein.';
     }
     if (c === 'wrong_password') e.message = 'Galat password!';
+    if (c === 'need_code') e.message = 'Authenticator app ka 6 digit code daalo.';
+    if (c === 'wrong_code') e.message = 'Code galat hai ya purana ho gaya. Naya code daalo.';
     if (c === 'bad_value' || c === 'field_not_allowed') e.message = 'Ye value sahi nahi hai: ' + (body.field || '');
     return e;
   }
@@ -107,8 +109,8 @@
   var auth = {
     get currentUser() { return getTok() ? { uid: ADMIN_UID } : null; },
     onAuthStateChanged: function (cb) { authL.push(cb); setTimeout(function () { cb(auth.currentUser); }, 0); return function () { authL = authL.filter(function (x) { return x !== cb; }); }; },
-    signInWithEmailAndPassword: function (email, password) {
-      return api('/api/admin/login', { method: 'POST', body: { password: password } }).then(function (r) {
+    signInWithEmailAndPassword: function (email, password, code) {
+      return api('/api/admin/login', { method: 'POST', body: { password: password, code: code || undefined } }).then(function (r) {
         try { localStorage.setItem(TOKEN_KEY, r.token); } catch (e) {}
         notifyAuth(); return { user: { uid: ADMIN_UID } };
       });
@@ -213,6 +215,8 @@
   window.CFAPI = {
     merchantCheck: function (id, pin) { return api('/api/merchant/check', { method: 'POST', body: { id: id, pin: pin } }); },
     aiReview: function (id, stars, tags, lang) { return api('/api/review', { method: 'POST', body: { id: id, stars: stars, tags: tags, lang: lang } }); },
+    backupNow: function () { return api('/api/admin/backup-now', { method: 'POST', auth: true, body: {} }); },
+    backupStatus: function () { return api('/api/admin/backup-status', { auth: true }); },
     merchantSave: function (id, pin, fields) { return api('/api/merchant/save', { method: 'POST', body: { id: id, pin: pin, fields: fields } }); }
   };
 })();
@@ -924,6 +928,11 @@
           <input type="password" id="input-admin-password" placeholder="••••••••" required
             class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-indigo-500">
         </div>
+        <div id="admin-code-box" class="hidden">
+          <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">6-digit code (Authenticator app)</label>
+          <input type="text" id="input-admin-code" inputmode="numeric" autocomplete="one-time-code" maxlength="7" placeholder="123456"
+            class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-xs text-white tracking-widest focus:outline-none focus:border-indigo-500">
+        </div>
         <button type="submit" id="btn-admin-login" class="w-full py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-xs font-bold transition flex items-center justify-center gap-2 mt-2">
           <i data-lucide="lock" class="w-4 h-4"></i>
           <span>Sign In to Admin Studio</span>
@@ -976,7 +985,9 @@
 
       <p id="hub-tagline" class="hidden text-xs text-slate-400 mt-0.5"></p>
       <div id="hub-rating" class="hidden inline-flex items-center gap-1.5 mt-2 px-3 py-1 rounded-full border border-amber-500/30 text-[11px] font-semibold text-amber-300"></div>
+      <div id="hub-banner" class="hidden mt-3 px-3 py-2.5 rounded-xl border border-rose-400/50 bg-gradient-to-r from-rose-500/15 to-amber-500/15 text-xs font-bold text-rose-100 text-center"></div>
       <div id="hub-offer" class="hidden mt-3 px-3 py-2 rounded-xl border border-dashed border-amber-400/60 bg-amber-500/5 text-xs font-semibold text-amber-100"></div>
+      <div id="hub-repeat" class="hidden mt-3 px-3 py-2 rounded-xl border border-dashed border-emerald-400/60 bg-emerald-500/5 text-xs font-semibold text-emerald-100"></div>
       <div id="hub-proof" class="hidden mt-2 text-[11px] font-semibold text-slate-300"></div>
 
       <p id="hub-subtitle" class="text-[11px] text-slate-400 mt-2 mb-5">Choose an action below to connect instantly</p>
@@ -1471,6 +1482,15 @@
           <button onclick="downloadBackupJson()" title="Saare cards ka backup (JSON)" class="px-2.5 py-1 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-lg text-xs font-semibold whitespace-nowrap">
             Backup
           </button>
+          <button onclick="openReport()" title="Monthly report: kis card par kitne taps aaye + WhatsApp" class="px-2.5 py-1 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-lg text-xs font-semibold whitespace-nowrap">
+            Report
+          </button>
+          <button onclick="openBulk()" title="Saare cards ek saath: Smart Review aur Review style" class="px-2.5 py-1 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-lg text-xs font-semibold whitespace-nowrap">
+            Bulk
+          </button>
+          <button onclick="backupToGithubNow()" title="Abhi GitHub me auto-backup chalao" class="px-2.5 py-1 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-lg text-xs font-semibold whitespace-nowrap">
+            Auto-backup
+          </button>
           <button onclick="downloadCsv()" title="Excel/Sheets ke liye CSV" class="px-2.5 py-1 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-lg text-xs font-semibold whitespace-nowrap">
             CSV
           </button>
@@ -1503,6 +1523,8 @@
           <option value="zero">0 taps wale</option>
           <option value="stale">15+ din se tap nahi</option>
           <option value="unpaid">Payment pending</option>
+          <option value="expired">Paid-till khatam (expired)</option>
+          <option value="soon">Paid-till 30 din me khatam</option>
         </select>
         <select id="list-sort" onchange="onListControl()" class="bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-xs font-semibold text-white focus:outline-none focus:border-indigo-500">
           <option value="id">Sort: Card ID</option>
@@ -1511,6 +1533,7 @@
           <option value="stale">Sabse purana tap pehle</option>
         </select>
         <span id="list-count" class="text-[11px] text-slate-500 whitespace-nowrap"></span>
+        <button type="button" id="inactive-badge" onclick="showInactive()" class="hidden px-2.5 py-1 rounded-lg text-[11px] font-bold bg-amber-500/15 text-amber-300 border border-amber-500/40 hover:bg-amber-500/25 whitespace-nowrap"></button>
       </div>
 
       <!-- TAB 1: REVIEW STANDEES (TAP SERIES ONLY) -->
@@ -2199,6 +2222,15 @@
               <option value="pending">Pending</option>
             </select>
           </div>
+          <div>
+            <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Paid till (optional, plan / Smart Pro ki aakhri tareekh)</label>
+            <input type="date" id="edit-input-paidtill"
+              class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-indigo-500 font-sans">
+          </div>
+        </div>
+        <div id="edit-history-box" class="hidden p-3 bg-slate-950/40 border border-slate-700 rounded-xl">
+          <div class="text-[11px] font-bold text-slate-400 uppercase mb-1.5">Recent changes <span class="normal-case font-medium text-slate-500">(kisne kab kya badla, values nahi dikhte)</span></div>
+          <div id="edit-history-list" class="space-y-1 text-[11px] text-slate-300 font-sans"></div>
         </div>
         <div>
           <label class="block text-[11px] font-bold text-slate-400 uppercase">Security PIN</label>
@@ -2309,7 +2341,7 @@
     // ---- Linked cards: "main card" ki details dusre cards pe dikhana (har card ki apni ID/QR/PIN/taps alag) ----
     const LINK_FIELDS = ['title', 'category', 'url', 'insta', 'whatsapp', 'logo', 'cover', 'tagline', 'rating', 'reviewCount',
       'offer', 'maps', 'phone', 'upi', 'menuUrl', 'brandColor', 'wifiName', 'wifiPass', 'hubTheme', 'premiumPage', 'aiEnabled',
-      'showTapProof', 'editable', 'starMode', 'reviewStyle'];
+      'showTapProof', 'editable', 'starMode', 'reviewStyle', 'bannerText', 'bannerUntil', 'repeatOffer'];
     function resolveLinkedDoc(doc) {
       try {
         if (!doc.exists) return Promise.resolve(doc);
@@ -2593,7 +2625,8 @@
       btn.innerText = "Signing in...";
 
       try {
-        const cred = await auth.signInWithEmailAndPassword(email, password);
+        const _code = (document.getElementById('input-admin-code') || {}).value || '';
+        const cred = await auth.signInWithEmailAndPassword(email, password, _code.replace(/\s/g, ''));
         if (!ADMIN_UIDS.includes(cred.user.uid)) {
           const badUid = cred.user.uid;
           await auth.signOut();
@@ -2602,7 +2635,13 @@
       } catch (err) {
         errEl.innerText = err.message || "Invalid email or password!";
         errEl.classList.remove('hidden');
-        document.getElementById('input-admin-password').value = "";
+        if (err && (err.apiCode === 'need_code' || err.apiCode === 'wrong_code')) {
+          // Password sahi tha, ab 2FA code chahiye: password wahi rehne do, code ka box dikhao
+          const cb = document.getElementById('admin-code-box'); if (cb) cb.classList.remove('hidden');
+          const ci = document.getElementById('input-admin-code'); if (ci) { ci.value = ''; ci.focus(); }
+        } else {
+          document.getElementById('input-admin-password').value = "";
+        }
       } finally {
         btn.disabled = false;
         btn.innerHTML = '<i data-lucide="lock" class="w-4 h-4"></i><span>Sign In to Admin Studio</span>';
@@ -2789,11 +2828,14 @@
         case 'zero': return !(tag.taps > 0);
         case 'stale': { const l = lastTapInfo(tag); return isActivated(tag) && (l.never || l.stale); }
         case 'unpaid': return (clientsMap[tag.id] || {}).payStatus === 'pending';
+        case 'expired': { const p = paidTillInfo(tag); return !!p && p.state === 'expired'; }
+        case 'soon': { const p = paidTillInfo(tag); return !!p && p.state === 'soon'; }
         default: return true;
       }
     }
 
     function applyListView(arr, tabName) {
+      if (tabName === 'tags') { try { updateInactiveBadge(); } catch (e) {} }
       let out = arr.filter(t => matchesQuery(t) && matchesFilter(t));
       if (listSort === 'taps') out = out.slice().sort((a, b) => (b.taps || 0) - (a.taps || 0));
       else if (listSort === 'recent') out = out.slice().sort((a, b) => tsMillis(b.lastTapAt) - tsMillis(a.lastTapAt));
@@ -2819,6 +2861,17 @@
     }
 
     // ---- client details (admin-only collection) ----
+    // Paid till: 'expired' (khatam), 'soon' (30 din ke andar), 'ok', ya '' (set nahi)
+    function paidTillInfo(tag) {
+      const s = (clientsMap[tag.id] || {}).paidTill;
+      if (!s || !/^\d{4}-\d{2}-\d{2}$/.test(s)) return null;
+      const end = Date.parse(s + 'T00:00:00Z');           // IST din ke hisaab se: aaj ki IST tareekh se compare
+      const today = Date.parse(istDateKey(0) + 'T00:00:00Z');
+      const days = Math.round((end - today) / DAY_MS);
+      const label = new Date(end).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+      return { days, label, state: days < 0 ? 'expired' : (days <= 30 ? 'soon' : 'ok') };
+    }
+
     function adminInfoHtml(tag) {
       let _lk = '';
       if (tag.mainId) _lk = `<div class="text-[10px] font-sans font-bold text-indigo-300 truncate">&rarr; ${esc(tag.mainId)}</div>`;
@@ -2830,7 +2883,39 @@
       if (c.amount !== undefined && c.amount !== null && c.amount !== '') parts.push('Rs ' + esc(Number(c.amount).toLocaleString('en-IN')));
       if (c.payStatus === 'paid') parts.push('<span class="text-emerald-400">Paid</span>');
       if (c.payStatus === 'pending') parts.push('<span class="text-amber-400">Pending</span>');
-      return _lk + (parts.length ? `<div class="text-[10px] font-sans text-slate-400 truncate">${parts.join(' • ')}</div>` : '');
+      const _pt = paidTillInfo(tag);
+      let _ptHtml = '';
+      if (_pt) {
+        const col = _pt.state === 'expired' ? 'text-rose-400' : (_pt.state === 'soon' ? 'text-amber-400' : 'text-slate-400');
+        const txt = _pt.state === 'expired' ? ('Khatam ' + _pt.label + ' (' + (-_pt.days) + ' din pehle)') : ('Till ' + _pt.label + (_pt.state === 'soon' ? ' (' + _pt.days + ' din)' : ''));
+        _ptHtml = '<div class="text-[10px] font-sans font-bold ' + col + ' truncate">' + esc(txt) + '</div>';
+      }
+      return _lk + (parts.length ? `<div class="text-[10px] font-sans text-slate-400 truncate">${parts.join(' • ')}</div>` : '') + _ptHtml;
+    }
+
+    // ---- Change history (sirf field ke naam + kisne + kab) ----
+    const HIST_LABELS = { url: 'Google link', title: 'Name', category: 'Category', insta: 'Instagram', whatsapp: 'WhatsApp', phone: 'Call no.', logo: 'Logo', cover: 'Cover', tagline: 'Tagline', offer: 'Offer', rating: 'Rating', reviewCount: 'Review count', maps: 'Maps', menuUrl: 'Menu link', upi: 'UPI', wifiName: 'WiFi name', wifiPass: 'WiFi password', brandColor: 'Brand color', bannerText: 'Festival banner', bannerUntil: 'Banner date', repeatOffer: 'Welcome-back offer', hubTheme: 'Theme', premiumPage: 'Premium page', aiEnabled: 'Smart Review', reviewStyle: 'Review style', starMode: 'Star mode', showTapProof: 'Tap proof', showQrDownload: 'QR download', editable: 'Permissions', mainId: 'Linked main' };
+    function renderHistory(card) {
+      const box = document.getElementById('edit-history-box'), list = document.getElementById('edit-history-list');
+      if (!box || !list) return;
+      const hs = (card && Array.isArray(card.history)) ? card.history.slice(-12).reverse() : [];
+      box.classList.toggle('hidden', !hs.length);
+      list.innerHTML = hs.map(e => {
+        const when = new Date(Number(e.t) || 0).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Kolkata' });
+        const who = e.by === 'customer' ? '<span class="text-amber-300 font-bold">Customer</span>' : '<span class="text-indigo-300 font-bold">Admin</span>';
+        return '<div>' + esc(when) + ' • ' + who + ' • ' + esc((e.k || []).map(k => HIST_LABELS[k] || k).join(', ')) + '</div>';
+      }).join('');
+    }
+    function changedKeys(card, payload) {
+      const out = [];
+      Object.keys(payload).forEach(k => {
+        if (k === 'history') return;
+        const nv = payload[k], ov = card ? card[k] : undefined;
+        if (nv && typeof nv === 'object' && !Array.isArray(nv)) { out.push(k); return; }   // delete() jaisa special value
+        const a = (ov === undefined || ov === null) ? '' : ov, b = (nv === undefined || nv === null) ? '' : nv;
+        if (JSON.stringify(a) !== JSON.stringify(b)) out.push(k);
+      });
+      return out;
     }
 
     function fillClientFields(id) {
@@ -2838,6 +2923,7 @@
       document.getElementById('edit-input-client').value = c.clientName || '';
       document.getElementById('edit-input-amount').value = (c.amount === undefined || c.amount === null) ? '' : c.amount;
       document.getElementById('edit-input-pay').value = c.payStatus || '';
+      const _pt = document.getElementById('edit-input-paidtill'); if (_pt) _pt.value = c.paidTill || '';
     }
 
     function readClientFields() {
@@ -2851,16 +2937,30 @@
         amount = Math.round(n);
       }
       if (!['', 'paid', 'pending'].includes(pay)) return { data: null, error: "Payment status galat hai." };
-      return { data: { clientName: name, amount, payStatus: pay }, error: '' };
+      const _ptEl = document.getElementById('edit-input-paidtill');
+      const paidTill = _ptEl ? String(_ptEl.value || '').trim() : '';
+      if (paidTill && !/^\d{4}-\d{2}-\d{2}$/.test(paidTill)) return { data: null, error: "Paid till ki tareekh galat hai." };
+      return { data: { clientName: name, amount, payStatus: pay, paidTill }, error: '' };
     }
 
     function saveClientData(id, data) {
-      const empty = !data.clientName && data.amount === '' && !data.payStatus;
+      const empty = !data.clientName && data.amount === '' && !data.payStatus && !data.paidTill;
       if (empty && !clientsMap[id]) return Promise.resolve();
       return db.collection(CLIENTS_COLLECTION).doc(id).set(data, { merge: true });
     }
 
     // ---- tap chart (last 7 days) ----
+    // ---- month helpers (IST) ----
+    function monthKeyOf(offset) { const d = new Date(Date.now() + IST_MS); d.setUTCDate(1); d.setUTCMonth(d.getUTCMonth() + offset); return d.toISOString().slice(0, 7); }
+    function monthTaps(tag, mk) { const days = (tag && tag.tapDays) || {}; let n = 0; for (const k in days) if (k.startsWith(mk)) n += Number(days[k]) || 0; return n; }
+    function monthLabel(mk) { return new Date(mk + '-01T00:00:00Z').toLocaleDateString('en-IN', { month: 'long', year: 'numeric', timeZone: 'UTC' }); }
+    function bestDayText(tag) {
+      const days = (tag && tag.tapDays) || {}; let bk = '', bv = 0;
+      for (const k in days) { const v = Number(days[k]) || 0; if (v > bv) { bv = v; bk = k; } }
+      if (!bv) return '';
+      return 'Best day: ' + new Date(bk + 'T00:00:00Z').toLocaleDateString('en-IN', { day: 'numeric', month: 'short', timeZone: 'UTC' }) + ' (' + bv + ' taps) • ';
+    }
+
     function renderTapChart(containerId, card) {
       const box = document.getElementById(containerId);
       if (!box) return;
@@ -2882,10 +2982,11 @@
       const labels = keys.map(k => `<div class="flex-1 text-center text-[10px] text-slate-500">${dn[new Date(k + 'T00:00:00Z').getUTCDay()]}<br>${Number(k.slice(8))}</div>`).join('');
 
       box.innerHTML = `<div class="p-3 bg-slate-950/60 border border-slate-800 rounded-xl text-left">
-        <div class="flex items-center justify-between text-[11px] mb-2"><span class="font-bold text-slate-300 uppercase tracking-wider">Taps (last 7 din)</span><span class="text-emerald-300 font-bold">Is hafte: ${week}</span></div>
+        <div class="flex items-center justify-between text-[11px] mb-2"><span class="font-bold text-slate-300 uppercase tracking-wider">Taps (last 7 days)</span><span class="text-emerald-300 font-bold">This week: ${week}</span></div>
         <div class="flex items-end gap-1.5 h-[58px]">${bars}</div>
         <div class="flex gap-1.5 mt-1">${labels}</div>
-        <div class="text-[10px] text-slate-500 mt-2">Pichhle 30 din: ${month} • Total: ${Number(card.taps) || 0}${hasData ? '' : ' • Daily graph aaj se jama hona shuru hoga'}</div>
+        <div class="text-[10px] text-slate-500 mt-2">This month: ${monthTaps(card, monthKeyOf(0))} • Last month: ${monthTaps(card, monthKeyOf(-1))} • Last 30 days: ${month} • Total: ${Number(card.taps) || 0}</div>
+        <div class="text-[10px] text-slate-500 mt-0.5">${bestDayText(card)}${hasData ? '' : 'Daily graph starts building from today'}</div>
       </div>`;
       box.classList.remove('hidden');
     }
@@ -2904,6 +3005,132 @@
 
     const tsIso = (ts) => (ts && typeof ts.toDate === 'function') ? ts.toDate().toISOString() : '';
     const todayStamp = () => new Date().toISOString().slice(0, 10);
+
+    // ---- Monthly report + inactive alert (admin) ----
+    function reportCards() { return tags.filter(t => t && t.id !== 'SITE_CONFIG' && !t.id.startsWith('MNU') && isActivated(t)); }
+    function isInactive(t) { const l = lastTapInfo(t); return l.never || l.stale; }
+    function updateInactiveBadge() {
+      const b = document.getElementById('inactive-badge'); if (!b) return;
+      const n = reportCards().filter(isInactive).length;
+      b.textContent = '⚠ ' + n + ' cards 15+ din se inactive';
+      b.classList.toggle('hidden', !n || !__tagsLoaded);
+    }
+    function showInactive() {
+      const f = document.getElementById('list-filter'); if (f) f.value = 'stale';
+      onListControl();
+    }
+    function reportMonthKey() { return monthKeyOf(Number((document.getElementById('report-month') || {}).value || 0)); }
+    function openReport() { const m = document.getElementById('report-modal'); if (m) { m.classList.remove('hidden'); renderReport(); } }
+    function closeReport() { const m = document.getElementById('report-modal'); if (m) m.classList.add('hidden'); }
+    function renderReport() {
+      const mk = reportMonthKey(), only = (document.getElementById('report-inactive') || {}).checked;
+      let list = reportCards();
+      const inactiveAll = list.filter(isInactive).length;
+      if (only) list = list.filter(isInactive);
+      const sentN = list.filter(t => t.reportSent === mk).length;
+      if ((document.getElementById('report-hide-sent') || {}).checked) list = list.filter(t => t.reportSent !== mk);
+      list = list.map(t => ({ t, n: monthTaps(t, mk) })).sort((a, b) => b.n - a.n);
+      const totalM = list.reduce((a, x) => a + x.n, 0);
+      const sum = document.getElementById('report-summary');
+      if (sum) sum.textContent = monthLabel(mk) + ' • ' + list.length + ' cards • ' + totalM + ' taps • ' + inactiveAll + ' inactive (15+ din) • ' + sentN + ' bheje gaye';
+      const box = document.getElementById('report-list'); if (!box) return;
+      box.innerHTML = list.map(({ t, n }) => {
+        const last = lastTapInfo(t), c = clientsMap[t.id] || {};
+        const nm = (t.title && t.title !== t.id) ? t.title : t.id;
+        return '<div class="flex items-center gap-2 p-2 bg-slate-950/60 border border-slate-800 rounded-xl">' +
+          '<div class="min-w-0 flex-1"><div class="text-xs font-bold text-white truncate">' + esc(nm) + ' <span class="text-[10px] text-slate-500 font-mono">' + esc(t.id) + '</span></div>' +
+          '<div class="text-[10px] ' + (last.stale || last.never ? 'text-amber-400' : 'text-slate-500') + ' truncate">' + (c.clientName ? esc(c.clientName) + ' • ' : '') + 'Total ' + esc(t.taps || 0) + ' • Last tap: ' + esc(last.text) + '</div></div>' +
+          '<div class="text-center w-14"><div class="text-base font-bold text-emerald-300">' + n + '</div><div class="text-[9px] text-slate-500">is mahine</div></div>' +
+          (t.reportSent === mk ? '<span class="text-[10px] font-bold text-emerald-400">✓ Sent</span>' : '') +
+          '<button type="button" onclick="reportSend(\'' + t.id + '\')" class="px-2 py-1 rounded-lg text-[10px] font-bold bg-emerald-600 hover:bg-emerald-500 text-white">WhatsApp</button>' +
+          '<button type="button" onclick="reportCopy(\'' + t.id + '\')" class="px-2 py-1 rounded-lg text-[10px] font-bold bg-slate-700 hover:bg-slate-600 text-white">Copy</button></div>';
+      }).join('') || '<div class="text-xs text-slate-500 p-3">Koi card nahi mila.</div>';
+    }
+    function reportMessage(tag) {
+      const mk = reportMonthKey();
+      const shop = (tag.title && tag.title !== tag.id) ? tag.title.trim() : 'aapki shop';
+      const n = monthTaps(tag, mk), last = lastTapInfo(tag);
+      if (isInactive(tag) && !monthTaps(tag, mk)) {
+        return ['Namaste Bhaiya, Yash bol raha hoon TapSpot se. *' + shop + '* ke card par ' + (last.never ? 'abhi tak koi tap nahi aaya' : 'kaafi din se koi tap nahi aaya') + '.',
+          '', 'Card ko counter par aisi jagah rakhein jahan customer ko seedha dikhe, aur billing ke time customer se bol dein ki "card tap karke review de dijiye". Isse reviews jaldi badhte hain.',
+          '', 'Koi bhi help chahiye ho to bas message kar dena.', '— *Yash | TapSpot*'].join('\n');
+      }
+      return ['*TapSpot Monthly Report* 📊', '', '*' + shop + '* (' + tag.id + ')', monthLabel(mk) + ': *' + n + ' taps*', 'Ab tak total: *' + (tag.taps || 0) + ' taps*',
+        'Last tap: ' + last.text, '', 'Billing ke time customer se card tap karwate rahein, isse Google reviews badhte hain. Koi help chahiye ho to bas message kar dena.', '— *Yash | TapSpot*'].join('\n');
+    }
+    function reportSend(id) {
+      const tag = tags.find(t => t.id === id); if (!tag) return;
+      const num = formatWhatsAppNumber(tag.whatsapp);
+      if (!num) { showToast('WhatsApp number missing! Edit card first.'); return; }
+      window.open('https://wa.me/' + num + '?text=' + encodeURIComponent(reportMessage(tag)), '_blank');
+      const mk = reportMonthKey(); tag.reportSent = mk; renderReport();            // turant "Sent" dikhao
+      db.collection(COLLECTION_NAME).doc(id).update({ reportSent: mk }).catch(err => console.warn(err));
+    }
+    function reportNext() {
+      const mk = reportMonthKey(), only = (document.getElementById('report-inactive') || {}).checked;
+      let list = reportCards().filter(t => t.reportSent !== mk && formatWhatsAppNumber(t.whatsapp));
+      if (only) list = list.filter(isInactive);
+      list = list.map(t => ({ t, n: monthTaps(t, mk) })).sort((a, b) => b.n - a.n);
+      if (!list.length) { showToast('Sab ko bhej diya (ya WhatsApp number nahi hai).'); return; }
+      reportSend(list[0].t.id);
+    }
+    function reportCopy(id) {
+      const tag = tags.find(t => t.id === id); if (!tag) return;
+      const txt = reportMessage(tag);
+      const done = () => showToast(id + ': message copy ho gaya');
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(done, () => alert(txt)); else alert(txt);
+    }
+    function downloadReportCsv() {
+      const mk = reportMonthKey(); const rows = reportCards().map(t => { const c = clientsMap[t.id] || {}; return [t.id, (t.title && t.title !== t.id) ? t.title : '', c.clientName || '', monthTaps(t, mk), t.taps || 0, tsIso(t.lastTapAt), isInactive(t) ? 'inactive' : '']; });
+      const csv = '﻿' + [['Card ID', 'Business', 'Client', 'Taps ' + mk, 'Total taps', 'Last tap', 'Status']].concat(rows).map(r => r.map(csvCell).join(',')).join('\r\n');
+      downloadFile('tapspot-report-' + mk + '.csv', csv, 'text/csv;charset=utf-8');
+    }
+
+    // ---- Bulk switches: saare cards ek saath ----
+    function openBulk() { const m = document.getElementById('bulk-modal'); if (m) { m.classList.remove('hidden'); const x = document.getElementById('bulk-msg'); if (x) x.classList.add('hidden'); } }
+    function closeBulk() { const m = document.getElementById('bulk-modal'); if (m) m.classList.add('hidden'); }
+    function bulkTargets() {
+      const scope = (document.getElementById('bulk-scope') || {}).value || 'review';
+      let list = tags.filter(t => t && t.id && t.id !== 'SITE_CONFIG' && /^[A-Za-z0-9_-]{3,24}$/.test(t.id));
+      if (scope === 'review') list = list.filter(t => !/^(MNU|HUB|ONE|SAF)/.test(t.id));
+      else if (scope === 'filtered') { const ok = new Set(applyListView(list, currentListTab).map(t => t.id)); list = list.filter(t => ok.has(t.id)); }
+      return list;
+    }
+    async function bulkApply(payload, label) {
+      if (!isAdminSession()) { alert('Ye sirf admin login se ho sakta hai.'); return; }
+      const list = bulkTargets();
+      if (!list.length) { alert('Koi card nahi mila.'); return; }
+      if (!confirm(list.length + ' cards par "' + label + '" lagana hai?')) return;
+      const msg = document.getElementById('bulk-msg');
+      try {
+        for (let i = 0; i < list.length; i += 200) {
+          const b = db.batch();
+          list.slice(i, i + 200).forEach(t => b.update(db.collection(COLLECTION_NAME).doc(t.id), payload));
+          await b.commit();
+        }
+        if (msg) { msg.textContent = 'Ho gaya: ' + list.length + ' cards (' + label + ')'; msg.classList.remove('hidden'); }
+        showToast(list.length + ' cards: ' + label);
+      } catch (e) { alert('Bulk fail: ' + (e && e.message ? e.message : e)); }
+    }
+    function bulkApplyStyle() {
+      const v = (document.getElementById('bulk-style') || {}).value || '';
+      const names = { '': 'Site default', ai: 'AI', combo: 'Same look (free)', classic: 'Old (5 chips)' };
+      return bulkApply({ reviewStyle: v }, 'Review style = ' + names[v]);
+    }
+
+    // ---- Auto-backup (GitHub) ka status dekho / abhi chalao ----
+    async function backupToGithubNow() {
+      if (!window.CFAPI || !CFAPI.backupNow) { alert('Ye sirf naye (Cloudflare) version me chalta hai.'); return; }
+      try {
+        const st = await CFAPI.backupStatus().catch(() => ({}));
+        const last = st && st.at ? ('Pichhla auto-backup: ' + new Date(st.at).toLocaleString() + (st.ok ? ' (ho gaya, ' + st.cards + ' cards)' : ' (FAIL: ' + (st.error || '') + ')') + '\n\n') : 'Abhi tak koi auto-backup nahi hua.\n\n';
+        if (!confirm(last + 'Abhi GitHub me backup bhejna hai?')) return;
+        showToast('Backup ja raha hai...');
+        const r = await CFAPI.backupNow();
+        if (r && r.ok) showToast('Backup ho gaya: ' + r.cards + ' cards (' + r.kb + ' KB). GitHub repo me dekho.');
+        else alert('Backup fail: ' + ((r && r.error) || 'pata nahi'));
+      } catch (e) { alert('Backup fail: ' + (e && e.message ? e.message : e)); }
+    }
 
     function downloadBackupJson() {
       if (!tags.length) { showToast("Backup ke liye koi card nahi hai."); return; }
@@ -2984,13 +3211,13 @@
 
     function downloadCsv() {
       if (!tags.length) { showToast("Export ke liye koi card nahi hai."); return; }
-      const head = ['Card ID', 'Type', 'Business', 'Category', 'Link', 'Instagram', 'WhatsApp', 'PIN', 'Taps', 'Last tap', 'Activated', 'Premium page', 'Client', 'Amount', 'Payment'];
+      const head = ['Card ID', 'Type', 'Business', 'Category', 'Link', 'Instagram', 'WhatsApp', 'PIN', 'Taps', 'Last tap', 'Activated', 'Premium page', 'Client', 'Amount', 'Payment', 'Paid till'];
       const rows = tags.map(t => {
         const c = clientsMap[t.id] || {};
         const p = getPin(t);
         return [t.id, t.type || t.id.slice(0, 3), (t.title && t.title !== t.id) ? t.title : '', t.category || '', t.url || '', t.insta || '', t.whatsapp || '',
           p === '—' ? '' : p, t.taps || 0, tsIso(t.lastTapAt), tsIso(t.activatedAt), t.premiumPage === false ? 'OFF' : 'ON',
-          c.clientName || '', c.amount === undefined ? '' : c.amount, c.payStatus || ''];
+          c.clientName || '', c.amount === undefined ? '' : c.amount, c.payStatus || '', c.paidTill || ''];
       });
       const csv = '﻿' + [head].concat(rows).map(r => r.map(csvCell).join(',')).join('\r\n');
       downloadFile(`tapspot-cards-${todayStamp()}.csv`, csv, 'text/csv;charset=utf-8');
@@ -4254,6 +4481,7 @@
       { id: 'wp',     label: 'WhatsApp & call number',  keys: ['whatsapp', 'phone'] },
       { id: 'photos', label: 'Logo & cover photo',      keys: ['logo', 'cover'] },
       { id: 'text',   label: 'Tagline, offer, rating',  keys: ['tagline', 'offer', 'rating', 'reviewCount'] },
+      { id: 'banner', label: 'Festival banner & welcome-back offer', keys: ['bannerText', 'bannerUntil', 'repeatOffer'] },
       { id: 'links',  label: 'Maps, UPI, menu link',    keys: ['maps', 'upi', 'menuUrl'] },
       { id: 'wifi',   label: 'WiFi',                    keys: ['wifiName', 'wifiPass'] },
       { id: 'color',  label: 'Brand color',             keys: ['brandColor'] }
@@ -4312,6 +4540,9 @@
       { key: 'rating',     label: 'Google Rating (1 to 5)', ph: 'e.g. 4.8 (apni Google rating)',           type: 'rating' },
       { key: 'reviewCount',label: 'Total Google Reviews',   ph: 'e.g. 320',                                type: 'int' },
       { key: 'offer',      label: 'Offer Banner',           ph: 'e.g. Aaj sab par 10% off',                type: 'text', max: 80 },
+      { key: 'bannerText',  label: 'Festival / Special Banner', ph: 'e.g. Happy Diwali! Flat 15% off till Sunday', type: 'text', max: 80 },
+      { key: 'bannerUntil', label: 'Banner till (date, optional - after this it hides itself)', ph: '', type: 'date' },
+      { key: 'repeatOffer', label: 'Welcome-back offer (only returning customers see it)', ph: 'e.g. Show this screen: free coffee on your next visit', type: 'text', max: 80 },
       { key: 'maps',       label: 'Google Maps Link',       ph: 'https://maps.app.goo.gl/...',             type: 'url' },
       { key: 'phone',      label: 'Call Number',            ph: '10-digit number',                         type: 'phone' },
       { key: 'upi',        label: 'UPI ID',                 ph: 'e.g. shopname@okhdfcbank',                type: 'upi' },
@@ -4392,7 +4623,7 @@
         wrap.appendChild(label);
 
         const input = document.createElement('input');
-        input.type = "text";
+        input.type = (f.type === 'date') ? "date" : "text";
         input.id = `${prefix}-x-${f.key}`;
         input.placeholder = f.ph;
         input.maxLength = f.max || 300;
@@ -4496,6 +4727,8 @@
           if (d.length === 12 && d.startsWith('91')) d = d.slice(2);
           if (d.length !== 10) return { data, error: "Call number must be 10 digits." };
           v = d;
+        } else if (f.type === 'date') {
+          if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) return { data, error: "Banner ki date galat hai." };
         } else if (f.type === 'upi') {
           if (!/^[A-Za-z0-9._-]{2,}@[A-Za-z0-9]{2,}$/.test(v)) return { data, error: "Enter the UPI ID in the right format (name@bank)." };
         } else if (f.type === 'color') {
@@ -4570,6 +4803,24 @@
       const offerEl = $('hub-offer');
       if (has(card.offer)) { offerEl.textContent = String(card.offer); offerEl.classList.remove('hidden'); }
       else offerEl.classList.add('hidden');
+
+      // Festival banner: bannerUntil ke baad apne aap hat jata hai (IST)
+      const bnEl = $('hub-banner');
+      if (bnEl) {
+        const until = String(card.bannerUntil || '').trim();
+        const live = has(card.bannerText) && (!until || istDateKey(0) <= until);
+        if (live) { bnEl.textContent = '✨ ' + String(card.bannerText); bnEl.classList.remove('hidden'); } else bnEl.classList.add('hidden');
+      }
+      // Welcome-back offer: sirf wo visitor jo is card ko pehle (6+ ghante pehle) dekh chuka hai (apne phone ki memory me)
+      const rpEl = $('hub-repeat');
+      if (rpEl) {
+        let returning = false;
+        try {
+          const qp = new URLSearchParams(location.search), cid = card.id || qp.get('card') || qp.get('menu') || '', k = 'tapspot_seen_' + cid, now = Date.now(), first = Number(localStorage.getItem(k)) || 0;
+          if (!cid) { /* id nahi mila: offer mat dikhao */ } else if (!first) localStorage.setItem(k, String(now)); else returning = (now - first) >= 6 * 3600 * 1000;
+        } catch (e) {}
+        if (returning && has(card.repeatOffer) && !isAdminSession()) { rpEl.textContent = '🎁 Welcome back! ' + String(card.repeatOffer); rpEl.classList.remove('hidden'); } else rpEl.classList.add('hidden');
+      }
 
       const bizName = (card.title && card.title !== card.id) ? card.title : 'Shop';
       const mapsUrl = okUrl(card.maps);
@@ -5549,6 +5800,7 @@
       document.getElementById('edit-group-perms').style.display = (isMenu || isSaf) ? 'none' : 'block';
       renderEditPerms(card);
       fillClientFields(card.id);
+      renderHistory(card);
       renderTapChart('edit-tap-chart', card);
       const editUrlEl = document.getElementById('edit-input-url');
       if (editUrlEl) {
@@ -5619,7 +5871,8 @@
         }
       }
 
-      db.collection(COLLECTION_NAME).doc(currentEditingId).update({
+      const _curCard = tags.find(t => t.id === currentEditingId) || {};
+      const _editPayload = {
         aiEnabled: document.getElementById('edit-input-ai').checked,
         starMode: (document.getElementById('edit-input-starmode') || {}).value || '',
         reviewStyle: (document.getElementById('edit-input-reviewstyle') || {}).value || '',
@@ -5635,7 +5888,10 @@
         whatsapp: document.getElementById('edit-input-wp').value.trim(),
         ..._ex.data,
         ...(_exSpecial ? {} : { editable: readEditPerms() })
-      }).then(() => db.collection(SECRETS_COLLECTION).doc(_selfId).set({ pin: _newPin }, { merge: true }))
+      };
+      { const _ck = changedKeys(_curCard, _editPayload).slice(0, 20);
+        if (_ck.length) _editPayload.history = [...(Array.isArray(_curCard.history) ? _curCard.history : []), { t: Date.now(), by: 'admin', k: _ck }].slice(-25); }
+      db.collection(COLLECTION_NAME).doc(currentEditingId).update(_editPayload).then(() => db.collection(SECRETS_COLLECTION).doc(_selfId).set({ pin: _newPin }, { merge: true }))
       .then(() => {
         if (!_kids.length) return;
         const _b = db.batch();
@@ -6738,5 +6994,68 @@
       });
     })();
   </script>
+
+  <!-- BULK SWITCHES (admin) -->
+  <div id="bulk-modal" class="hidden no-print fixed inset-0 z-[90] bg-black/70 flex items-center justify-center p-4" onclick="if(event.target===this)closeBulk()">
+    <div class="w-full max-w-sm bg-slate-900 border border-slate-700 rounded-2xl p-4 space-y-3 text-left">
+      <div class="flex items-center justify-between">
+        <div class="text-sm font-bold text-white">Bulk switches (saare cards ek saath)</div>
+        <button type="button" onclick="closeBulk()" class="text-slate-400 hover:text-white text-lg leading-none px-1">&times;</button>
+      </div>
+      <div>
+        <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Kin cards par</label>
+        <select id="bulk-scope" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2 py-1.5 text-xs text-white">
+          <option value="review">Sirf review cards (TAP series)</option>
+          <option value="all">Sab cards (TAP, HUB, ONE, SAF, menu)</option>
+          <option value="filtered">Sirf jo list me abhi dikh rahe hain (search/filter ke baad)</option>
+        </select>
+      </div>
+      <div class="p-3 bg-slate-950/60 border border-slate-800 rounded-xl">
+        <div class="text-xs font-bold text-white mb-1">Smart Review Suggestions</div>
+        <div class="text-[10px] text-slate-400 mb-2">OFF par card par koi review suggestion nahi dikhta (na AI, na chips).</div>
+        <div class="flex gap-2">
+          <button type="button" onclick="bulkApply({ aiEnabled: true }, 'Smart Review ON')" class="flex-1 py-1.5 rounded-lg text-xs font-bold bg-indigo-600 hover:bg-indigo-500 text-white">Sab ON</button>
+          <button type="button" onclick="bulkApply({ aiEnabled: false }, 'Smart Review OFF')" class="flex-1 py-1.5 rounded-lg text-xs font-bold bg-slate-700 hover:bg-slate-600 text-white">Sab OFF</button>
+        </div>
+      </div>
+      <div class="p-3 bg-slate-950/60 border border-slate-800 rounded-xl">
+        <div class="text-xs font-bold text-white mb-1">Review style</div>
+        <div class="text-[10px] text-slate-400 mb-2">Har card ki apni setting is se badal jayegi.</div>
+        <div class="flex gap-2">
+          <select id="bulk-style" class="flex-1 bg-slate-950 border border-slate-700 rounded-lg px-2 py-1.5 text-xs text-white">
+            <option value="">Site default</option>
+            <option value="ai">AI (1 review + Change)</option>
+            <option value="combo">Same look, my 65k (free)</option>
+            <option value="classic">Old (5 chips)</option>
+          </select>
+          <button type="button" onclick="bulkApplyStyle()" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-indigo-600 hover:bg-indigo-500 text-white">Apply</button>
+        </div>
+      </div>
+      <p id="bulk-msg" class="text-[11px] text-emerald-300 hidden"></p>
+    </div>
+  </div>
+
+  <!-- MONTHLY REPORT (admin) -->
+  <div id="report-modal" class="hidden no-print fixed inset-0 z-[90] bg-black/70 flex items-center justify-center p-3" onclick="if(event.target===this)closeReport()">
+    <div class="w-full max-w-2xl max-h-[88vh] flex flex-col bg-slate-900 border border-slate-700 rounded-2xl p-4 text-left">
+      <div class="flex items-center justify-between mb-3">
+        <div class="text-sm font-bold text-white">Monthly report</div>
+        <button type="button" onclick="closeReport()" class="text-slate-400 hover:text-white text-lg leading-none px-1">&times;</button>
+      </div>
+      <div class="flex flex-wrap items-center gap-2 mb-3">
+        <select id="report-month" onchange="renderReport()" class="bg-slate-950 border border-slate-700 rounded-lg px-2 py-1.5 text-xs text-white">
+          <option value="0">Is mahine</option>
+          <option value="-1">Pichhla mahina</option>
+          <option value="-2">Us se pichhla mahina</option>
+        </select>
+        <label class="flex items-center gap-1.5 text-xs text-slate-300"><input type="checkbox" id="report-inactive" onchange="renderReport()" class="accent-amber-500"> Sirf inactive (15+ din)</label>
+        <label class="flex items-center gap-1.5 text-xs text-slate-300"><input type="checkbox" id="report-hide-sent" onchange="renderReport()" class="accent-emerald-500"> Bheje hue chhupao</label>
+        <button type="button" onclick="reportNext()" class="px-2.5 py-1 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-xs font-bold">Next &rarr; WhatsApp</button>
+        <button type="button" onclick="downloadReportCsv()" class="ml-auto px-2.5 py-1 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-lg text-xs font-semibold">CSV</button>
+      </div>
+      <div id="report-summary" class="text-[11px] text-slate-400 mb-2"></div>
+      <div id="report-list" class="overflow-y-auto space-y-1.5 pr-1"></div>
+    </div>
+  </div>
 </body>
 </html>
