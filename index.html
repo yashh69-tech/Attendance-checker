@@ -217,6 +217,9 @@
     aiReview: function (id, stars, tags, lang) { return api('/api/review', { method: 'POST', body: { id: id, stars: stars, tags: tags, lang: lang } }); },
     backupNow: function () { return api('/api/admin/backup-now', { method: 'POST', auth: true, body: {} }); },
     backupStatus: function () { return api('/api/admin/backup-status', { auth: true }); },
+    feedback: function (id, stars, text, contact) { return api('/api/feedback', { method: 'POST', body: { id: id, stars: stars, text: text, contact: contact || '' } }); },
+    merchantFeedback: function (id, pin) { return api('/api/merchant/feedback', { method: 'POST', body: { id: id, pin: pin } }); },
+    adminFeedback: function () { return api('/api/admin/feedback', { auth: true }); },
     merchantSave: function (id, pin, fields) { return api('/api/merchant/save', { method: 'POST', body: { id: id, pin: pin, fields: fields } }); }
   };
 })();
@@ -1025,6 +1028,17 @@
         </div>
         <!-- GENERATED REVIEW CHIPS -->
         <div id="ai-reviews-container" class="space-y-2 mb-3 text-left"></div>
+        <div id="fb-box" class="hidden mb-3 p-3 bg-slate-950 border border-amber-500/30 rounded-xl text-left">
+          <div id="fb-form">
+            <p class="text-[11.5px] font-bold text-amber-200">Not happy? Tell the shop directly.</p>
+            <p class="text-[10px] text-slate-400 mt-0.5 mb-2">Your message goes privately to the owner so they can fix it. You can still post on Google any time.</p>
+            <textarea id="fb-text" maxlength="500" rows="3" placeholder="What went wrong? (a few words is enough)" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-amber-400"></textarea>
+            <input type="tel" id="fb-contact" inputmode="tel" maxlength="20" placeholder="Phone number (optional, if you want a call back)" class="w-full mt-2 bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-amber-400">
+            <button type="button" id="fb-send" onclick="submitFeedback()" class="mt-2 w-full py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold">Send to the owner</button>
+            <p id="fb-err" class="hidden text-[10px] text-rose-400 mt-1.5"></p>
+          </div>
+          <p id="fb-done" class="hidden text-[11.5px] text-emerald-300 font-semibold">Thank you. Your message has reached the owner.</p>
+        </div>
         <a id="ai-owner-fb" href="#" target="_blank" rel="noopener" class="hidden mb-3 w-full py-2.5 px-3 bg-slate-950 border border-emerald-500/40 rounded-xl text-[11px] font-bold text-emerald-300 flex items-center justify-center gap-2">Message the owner directly (WhatsApp)</a>
 
         <!-- GENERATE MORE REVIEWS BUTTON -->
@@ -1142,6 +1156,81 @@
            class="hub-powered-phone text-[11px] font-mono font-bold text-indigo-400 hover:text-indigo-300 tracking-wider transition" rel="noopener noreferrer">
           7665219980
         </a>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================== -->
+  <!-- 1A. PRIVATE FEEDBACK PAGE (1-3 STARS) -->
+  <!-- ========================================== -->
+  <div id="view-private-feedback" class="hidden min-h-screen flex items-center justify-center p-4" style="background: var(--hub-page, #020617);">
+    <div class="max-w-sm w-full rounded-3xl p-6 shadow-2xl text-center relative select-none border" style="background: var(--hub-bg, #0f1115); border-color: color-mix(in srgb, var(--hub-accent, #d4af37) 35%, transparent);">
+      <div class="flex items-center justify-between pb-3 mb-4 border-b" style="border-color: var(--hub-tile-border, #2a2e36);">
+        <button type="button" onclick="closePrivateFeedback(true)" aria-label="Back" class="p-1.5 rounded-xl text-slate-300 hover:text-white transition" style="color: var(--hub-accent, #d4af37);">
+          <i data-lucide="chevron-left" class="w-5 h-5"></i>
+        </button>
+        <span class="text-xs font-bold tracking-wide" style="color: var(--hub-accent, #d4af37);">TapSpot</span>
+        <button type="button" onclick="closePrivateFeedback(true)" aria-label="Close" class="p-1.5 rounded-xl text-slate-400 hover:text-white transition" style="color: var(--hub-accent, #d4af37);">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <img id="pf-logo" alt="" class="hidden w-16 h-16 mx-auto rounded-full object-cover border-2 mb-3 shadow-lg" style="border-color: var(--hub-accent, #d4af37);">
+      <div id="pf-initials" class="w-16 h-16 mx-auto rounded-full flex items-center justify-center font-serif-menu font-bold text-xl mb-3 border-2" style="background: var(--hub-bg, #0f1115); border-color: var(--hub-accent, #d4af37); color: var(--hub-accent, #d4af37);">TS</div>
+
+      <h2 id="pf-title" class="font-serif-menu text-xl font-bold tracking-tight" style="color: var(--hub-accent, #d4af37);">Share Feedback</h2>
+      <p class="text-xs text-slate-300 mt-1">Share your experience with us</p>
+
+      <div id="pf-stars" class="flex items-center justify-center gap-2 my-4">
+        <button type="button" data-s="1" aria-label="1 star" class="pf-star-btn text-3xl leading-none text-slate-600 transition active:scale-90">★</button>
+        <button type="button" data-s="2" aria-label="2 stars" class="pf-star-btn text-3xl leading-none text-slate-600 transition active:scale-90">★</button>
+        <button type="button" data-s="3" aria-label="3 stars" class="pf-star-btn text-3xl leading-none text-slate-600 transition active:scale-90">★</button>
+        <button type="button" data-s="4" aria-label="4 stars" class="pf-star-btn text-3xl leading-none text-slate-600 transition active:scale-90">★</button>
+        <button type="button" data-s="5" aria-label="5 stars" class="pf-star-btn text-3xl leading-none text-slate-600 transition active:scale-90">★</button>
+      </div>
+
+      <div id="pf-form" class="text-left space-y-3">
+        <div>
+          <label for="pf-text" class="block text-xs font-semibold text-slate-200 mb-1.5">Tell us more</label>
+          <textarea id="pf-text" maxlength="500" rows="4" placeholder="Share details of your experience..."
+            class="w-full rounded-2xl px-3.5 py-2.5 text-xs text-white placeholder-slate-400 focus:outline-none border"
+            style="background: var(--hub-tile, #181b21); border-color: var(--hub-tile-border, #2a2e36);"></textarea>
+        </div>
+        <div class="relative">
+          <i data-lucide="phone" class="w-4 h-4 absolute left-3.5 top-3 text-slate-400"></i>
+          <input type="tel" id="pf-contact" inputmode="tel" maxlength="20" placeholder="Phone number (optional)"
+            class="w-full rounded-2xl pl-10 pr-3.5 py-2.5 text-xs text-white placeholder-slate-400 focus:outline-none border"
+            style="background: var(--hub-tile, #181b21); border-color: var(--hub-tile-border, #2a2e36);">
+        </div>
+        <button type="button" id="pf-send" onclick="submitPrivateFeedback()"
+          class="w-full py-3 rounded-2xl text-xs font-extrabold shadow-lg transition active:scale-98"
+          style="background: var(--hub-accent, #d4af37); color: var(--hub-on, #111111);">
+          Submit Feedback
+        </button>
+        <p id="pf-err" class="hidden text-[11px] text-rose-400 text-center"></p>
+      </div>
+
+      <div id="pf-done" class="hidden py-4 space-y-3">
+        <div class="w-12 h-12 mx-auto rounded-full flex items-center justify-center" style="background: color-mix(in srgb, var(--hub-accent, #d4af37) 18%, transparent); color: var(--hub-accent, #d4af37);">
+          <i data-lucide="check-circle-2" class="w-7 h-7"></i>
+        </div>
+        <p id="pf-done-msg" class="text-sm font-bold text-white">Thank you! Your feedback has been received.</p>
+        <p class="text-xs text-slate-400">Your message has been shared with the shop owner.</p>
+        <a id="pf-wa" href="#" target="_blank" rel="noopener noreferrer"
+          class="hidden w-full py-2.5 px-3 rounded-2xl text-xs font-bold flex items-center justify-center gap-2 border"
+          style="background: var(--hub-tile, #181b21); border-color: var(--hub-tile-border, #2a2e36); color: var(--hub-accent, #d4af37);">
+          <i data-lucide="message-circle" class="w-4 h-4"></i>
+          <span>Message owner on WhatsApp</span>
+        </a>
+        <button type="button" onclick="closePrivateFeedback(true)"
+          class="w-full py-2.5 rounded-2xl text-xs font-bold border text-slate-200"
+          style="background: var(--hub-tile, #181b21); border-color: var(--hub-tile-border, #2a2e36);">
+          Back to Shop Page
+        </button>
+      </div>
+
+      <div class="mt-5 pt-3 border-t text-center" style="border-color: var(--hub-tile-border, #2a2e36);">
+        <span class="text-[10px] text-slate-400 tracking-wider uppercase font-semibold">Powered by TapSpot NFC</span>
       </div>
     </div>
   </div>
@@ -1274,6 +1363,11 @@
         <p id="act-linked-note" class="hidden mt-2 text-[11px] text-amber-300 bg-amber-500/10 border border-amber-500/20 rounded-lg px-3 py-2"></p>
       </div>
       <div id="act-tap-chart" class="hidden mb-4"></div>
+      <div id="act-feedback-box" class="hidden mb-4 p-3 bg-slate-950/60 border border-amber-500/30 rounded-xl">
+        <div class="text-[11px] font-bold text-amber-200 uppercase mb-1.5">Customer feedback <span class="normal-case font-medium text-slate-500">(private, 30 din baad apne aap hat jata hai)</span></div>
+        <div id="act-feedback-list" class="space-y-1.5 text-[11px] text-slate-300 max-h-48 overflow-y-auto"></div>
+      </div>
+      <button type="button" id="act-staff-guide" onclick="openStaffGuide((activeCardDoc && activeCardDoc.title && activeCardDoc.title !== activeCardDoc.id) ? activeCardDoc.title : '')" class="hidden mb-4 w-full py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-slate-200">Staff ke liye guide (print karein)</button>
 
       <form id="form-activation" onsubmit="handleActivationSubmit(event)" class="space-y-3.5">
         <!-- Business Name -->
@@ -1484,6 +1578,9 @@
           </button>
           <button onclick="openReport()" title="Monthly report: kis card par kitne taps aaye + WhatsApp" class="px-2.5 py-1 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-lg text-xs font-semibold whitespace-nowrap">
             Report
+          </button>
+          <button onclick="openStaffGuide('')" title="Staff ke liye print hone wala guide" class="px-2.5 py-1 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-lg text-xs font-semibold whitespace-nowrap">
+            Staff guide
           </button>
           <button onclick="openBulk()" title="Saare cards ek saath: Smart Review aur Review style" class="px-2.5 py-1 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-lg text-xs font-semibold whitespace-nowrap">
             Bulk
@@ -2227,6 +2324,10 @@
             <input type="date" id="edit-input-paidtill"
               class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-indigo-500 font-sans">
           </div>
+        </div>
+        <div id="edit-feedback-box" class="hidden p-3 bg-slate-950/40 border border-amber-500/30 rounded-xl">
+          <div class="text-[11px] font-bold text-amber-200 uppercase mb-1.5">Customer feedback <span class="normal-case font-medium text-slate-500">(private, 30 din baad apne aap hat jata hai)</span></div>
+          <div id="edit-feedback-list" class="space-y-1.5 text-[11px] text-slate-300 font-sans max-h-48 overflow-y-auto"></div>
         </div>
         <div id="edit-history-box" class="hidden p-3 bg-slate-950/40 border border-slate-700 rounded-xl">
           <div class="text-[11px] font-bold text-slate-400 uppercase mb-1.5">Recent changes <span class="normal-case font-medium text-slate-500">(kisne kab kya badla, values nahi dikhte)</span></div>
@@ -3020,7 +3121,7 @@
       onListControl();
     }
     function reportMonthKey() { return monthKeyOf(Number((document.getElementById('report-month') || {}).value || 0)); }
-    function openReport() { const m = document.getElementById('report-modal'); if (m) { m.classList.remove('hidden'); renderReport(); } }
+    function openReport() { const m = document.getElementById('report-modal'); if (m) { m.classList.remove('hidden'); renderReport(); adminFeedbackMap(true); } }
     function closeReport() { const m = document.getElementById('report-modal'); if (m) m.classList.add('hidden'); }
     function renderReport() {
       const mk = reportMonthKey(), only = (document.getElementById('report-inactive') || {}).checked;
@@ -3056,7 +3157,7 @@
           '', 'Koi bhi help chahiye ho to bas message kar dena.', '— *Yash | TapSpot*'].join('\n');
       }
       return ['*TapSpot Monthly Report* 📊', '', '*' + shop + '* (' + tag.id + ')', monthLabel(mk) + ': *' + n + ' taps*', 'Ab tak total: *' + (tag.taps || 0) + ' taps*',
-        'Last tap: ' + last.text, '', 'Billing ke time customer se card tap karwate rahein, isse Google reviews badhte hain. Koi help chahiye ho to bas message kar dena.', '— *Yash | TapSpot*'].join('\n');
+        'Last tap: ' + last.text, ...(fbCountThisMonth(tag.editId || tag.mainId || tag.id, mk) ? ['Private feedback aaya: *' + fbCountThisMonth(tag.editId || tag.mainId || tag.id, mk) + '* (panel me dekh lein)'] : []), '', 'Billing ke time customer se card tap karwate rahein, isse Google reviews badhte hain. Koi help chahiye ho to bas message kar dena.', '— *Yash | TapSpot*'].join('\n');
     }
     function reportSend(id) {
       const tag = tags.find(t => t.id === id); if (!tag) return;
@@ -3534,6 +3635,8 @@
           } }
         applyMerchantLocks(activeCardDoc);
         renderTapChart('act-tap-chart', activeCardDoc);
+        { const _sg = document.getElementById('act-staff-guide'); if (_sg) _sg.classList.remove('hidden'); }
+        loadOwnerFeedback(activeCardDoc.editId || activeCardDoc.id, enteredPin);
       } else {
         document.getElementById('merchant-pin-err').classList.remove('hidden');
       }
@@ -4254,9 +4357,98 @@
       return star === 5 ? generateFullFiveStar(card) : (generateStarReviews(card, star, 1)[0] || '');
     }
 
+    function fbWhen(t) { try { return new Date(t).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }); } catch (e) { return ''; } }
+    function fbHtml(list) {
+      if (!list || !list.length) return '<div class="text-slate-500">Abhi koi private feedback nahi aaya (pichhle 30 din me).</div>';
+      return list.map(f => '<div class="p-2 bg-slate-900 border border-slate-800 rounded-lg"><div class="text-[10px] text-slate-500">' + esc(fbWhen(f.t)) + ' • ' + esc(String(f.s)) + ' star' + (f.c ? ' • <span class="text-emerald-300 font-mono">' + esc(f.c) + '</span>' : '') + '</div><div class="text-slate-200 mt-0.5 whitespace-pre-wrap break-words">' + esc(f.m) + '</div></div>').join('');
+    }
+    async function loadOwnerFeedback(id, pin) {
+      const box = document.getElementById('act-feedback-box'), lst = document.getElementById('act-feedback-list');
+      if (!box || !lst) return;
+      box.classList.add('hidden');
+      try {
+        let list;
+        if (isAdminSession()) { const m = await adminFeedbackMap(true); list = (m[id] || []).slice().reverse(); }
+        else list = (await CFAPI.merchantFeedback(id, pin)).list;
+        lst.innerHTML = fbHtml(list); box.classList.remove('hidden');
+      } catch (e) { /* feedback nahi dikha to baaki panel chalta rahe */ }
+    }
+    let _fbMap = null, _fbAt = 0;
+    async function adminFeedbackMap(force) {
+      if (!force && _fbMap && Date.now() - _fbAt < 60000) return _fbMap;
+      try { _fbMap = await CFAPI.adminFeedback(); _fbAt = Date.now(); } catch (e) { _fbMap = _fbMap || {}; }
+      return _fbMap;
+    }
+    function fbCountThisMonth(id, mk) {
+      const l = (_fbMap && _fbMap[id]) || [];
+      return l.filter(f => new Date(f.t + 19800000).toISOString().slice(0, 7) === mk).length;
+    }
+    async function loadEditFeedback(card) {
+      const box = document.getElementById('edit-feedback-box'), lst = document.getElementById('edit-feedback-list');
+      if (!box || !lst) return;
+      box.classList.add('hidden');
+      const m = await adminFeedbackMap(true);
+      if (currentEditingId !== card.id) return;
+      const list = (m[card.editId || card.mainId || card.id] || m[card.id] || []).slice().reverse();
+      if (!list.length) return;
+      lst.innerHTML = fbHtml(list); box.classList.remove('hidden');
+    }
+    function openStaffGuide(shop) {
+      const w = window.open('', '_blank'); if (!w) { showToast('Popup blocked: browser me popup allow karein.'); return; }
+      const name = esc(shop || '');
+      w.document.write('<!doctype html><html lang="hi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Staff Guide</title><style>' +
+        'body{font-family:-apple-system,Segoe UI,Roboto,Noto Sans Devanagari,sans-serif;margin:0;padding:24px;color:#111;max-width:760px;margin:auto;line-height:1.55}' +
+        'h1{font-size:26px;margin:0 0 4px}.sub{color:#555;margin-bottom:18px}ol{padding-left:22px}li{margin-bottom:12px;font-size:18px}' +
+        '.say{background:#f3f4f6;border-left:5px solid #d4af37;padding:10px 14px;border-radius:6px;font-weight:600;margin-top:6px}' +
+        '.box{border:2px solid #111;border-radius:10px;padding:12px 16px;margin-top:16px}.no{border-color:#b91c1c}.no h2{color:#b91c1c}h2{font-size:19px;margin:0 0 6px}' +
+        'ul{margin:0;padding-left:20px}.foot{margin-top:18px;color:#666;font-size:13px}button{font-size:16px;padding:10px 18px;margin-bottom:14px}@media print{button{display:none}body{padding:0}}' +
+        '</style></head><body><button onclick="window.print()">Print karein</button>' +
+        '<h1>Staff Guide: Google Review kaise dilwayein</h1><div class="sub">' + (name ? 'Dukaan: <b>' + name + '</b> &nbsp;|&nbsp; ' : '') + 'TapSpot review card</div>' +
+        '<ol>' +
+        '<li><b>Bill banate waqt customer se bolein:</b><div class="say">&ldquo;Sir/Madam, apna phone is card par tap kar dijiye aur 1 minute me Google par review de dijiye. Hamare liye bahut madad hogi.&rdquo;</div></li>' +
+        '<li><b>Card dikhayein:</b> Phone ka upar wala hissa card se lagwayein. Agar NFC na chale to card par bana <b>QR code</b> scan karwayein.</li>' +
+        '<li><b>Customer ko screen par ye karna hai:</b> 5 star pehle se chuna hoga aur review likha hua dikhega. Review par tap karein, wo copy ho jayega aur Google khul jayega. Wahan <b>Post</b> dabana hai.</li>' +
+        '<li><b>Customer ko review padhne ya badalne dein.</b> Chahe to apne shabdon me likhe.</li>' +
+        '<li><b>Agar customer khush nahi hai:</b> bahas na karein. Use bolein: <div class="say">&ldquo;Aap isi page par &lsquo;Tell the shop directly&rsquo; me likh dijiye, hum sudhar karenge.&rdquo;</div> Uski baat dhyan se sunein aur manager/owner ko batayein.</li>' +
+        '</ol>' +
+        '<div class="box"><h2>Zaroor karein</h2><ul><li>Card counter par aisi jagah rakhein jahan customer ki nazar pade.</li><li>Card/stand saaf rakhein, uske upar kuch na rakhein.</li><li>Sabhi khush customers se muskurakar review ke liye kahein.</li><li>Naya number ya link badalna ho to owner ko batayein.</li></ul></div>' +
+        '<div class="box no"><h2>Ye bilkul na karein</h2><ul><li>Review ke badle paise, discount ya gift ka laalach na dein (Google ke rules ke khilaf hai).</li><li>Customer ko jabardasti ya baar baar na bolein.</li><li>Customer ke badle khud review na likhein.</li><li>Naraaz customer ko Google par review dene se rokein nahi.</li></ul></div>' +
+        '<div class="foot">TapSpot | tapspot.in</div></body></html>');
+      w.document.close();
+    }
+    function showFeedbackBox(star) {
+      const box = document.getElementById('fb-box'); if (!box) return;
+      if (star >= 1 && star <= 3) {
+        box.classList.remove('hidden');
+        const sent = !!window._fbSent;
+        document.getElementById('fb-form').classList.toggle('hidden', sent);
+        document.getElementById('fb-done').classList.toggle('hidden', !sent);
+      } else box.classList.add('hidden');
+    }
+    async function submitFeedback() {
+      const card = activeCardDoc, star = window._aiStar;
+      const err = document.getElementById('fb-err'), btn = document.getElementById('fb-send');
+      const text = (document.getElementById('fb-text').value || '').trim();
+      const contact = (document.getElementById('fb-contact').value || '').trim();
+      err.classList.add('hidden');
+      if (!card || !(star >= 1 && star <= 3)) return;
+      if (text.length < 3) { err.textContent = 'Please write a few words.'; err.classList.remove('hidden'); return; }
+      if (contact && !/^[0-9+\-\s]{6,20}$/.test(contact)) { err.textContent = 'Phone number looks wrong. Leave it empty if you prefer.'; err.classList.remove('hidden'); return; }
+      btn.disabled = true; btn.textContent = 'Sending…';
+      try {
+        await CFAPI.feedback(card.id, star, text, contact);
+        window._fbSent = true; showFeedbackBox(star);
+      } catch (e) {
+        err.textContent = (e && e.apiCode === 'too_fast') ? 'Please wait a few seconds and try again.' : 'Could not send. Please check your internet and try again.';
+        err.classList.remove('hidden');
+      }
+      btn.disabled = false; btn.textContent = 'Send to the owner';
+    }
+
     function showOwnerLink(card, star) {
       const fb = document.getElementById('ai-owner-fb');
       if (!fb) return;
+      showFeedbackBox(star);
       const num = normalizePhone10(card.whatsapp);
       if (star <= 3 && num) {
         const shop = (card.title && card.title !== card.id) ? card.title : 'your shop';
@@ -4265,9 +4457,129 @@
       } else fb.classList.add('hidden');
     }
 
+    function paintPfStars() {
+      const star = window._aiStar || 0;
+      document.querySelectorAll('#pf-stars .pf-star-btn').forEach(b => {
+        const on = Number(b.dataset.s) <= star;
+        b.style.color = on ? 'var(--hub-accent, #d4af37)' : '#475569';
+      });
+    }
+
+    function openPrivateFeedback(card, star) {
+      const hub = document.getElementById('view-smart-hub');
+      const bar = document.getElementById('hub-sticky-bar');
+      const pf = document.getElementById('view-private-feedback');
+      if (!pf) return;
+      if (hub) hub.classList.add('hidden');
+      if (bar) bar.classList.add('hidden');
+
+      const title = (card.title && card.title !== card.id) ? card.title.trim() : 'Share Feedback';
+      document.getElementById('pf-title').textContent = title;
+
+      const logoEl = document.getElementById('pf-logo');
+      const initEl = document.getElementById('pf-initials');
+      const rawLogo = String(card.logo || '').trim();
+      const okLogo = (/^https?:\/\//i.test(rawLogo) || /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+\/=]+$/.test(rawLogo)) ? rawLogo : '';
+      const initials = title.split(/\s+/).filter(Boolean).slice(0, 2).map(w => Array.from(w)[0]).join('').toUpperCase() || 'TS';
+      initEl.textContent = initials;
+      if (okLogo) {
+        logoEl.onerror = () => { logoEl.classList.add('hidden'); initEl.classList.remove('hidden'); };
+        logoEl.src = okLogo;
+        logoEl.classList.remove('hidden');
+        initEl.classList.add('hidden');
+      } else {
+        logoEl.classList.add('hidden');
+        initEl.classList.remove('hidden');
+      }
+
+      const starsWrap = document.getElementById('pf-stars');
+      if (starsWrap && !starsWrap.dataset.bound) {
+        starsWrap.dataset.bound = '1';
+        starsWrap.addEventListener('click', (e) => {
+          const b = e.target.closest('.pf-star-btn');
+          if (!b) return;
+          const s = Number(b.dataset.s);
+          window._aiStar = s;
+          if (s >= 4) {
+            closePrivateFeedback(false);
+            requestAiReview(false);
+          } else {
+            paintPfStars();
+            paintAiControls();
+          }
+        });
+      }
+      paintPfStars();
+
+      const sent = !!window._fbSent;
+      document.getElementById('pf-form').classList.toggle('hidden', sent);
+      document.getElementById('pf-done').classList.toggle('hidden', !sent);
+      document.getElementById('pf-err').classList.add('hidden');
+      const doneMsg = document.getElementById('pf-done-msg');
+      if (doneMsg) doneMsg.textContent = 'Thank you! Your feedback has been received by ' + title + '.';
+
+      const waBtn = document.getElementById('pf-wa');
+      const num = normalizePhone10(card.whatsapp);
+      if (waBtn && num) {
+        waBtn.href = 'https://wa.me/91' + num + '?text=' + encodeURIComponent('Hi, my feedback about ' + title + ': ');
+        waBtn.classList.remove('hidden');
+      } else if (waBtn) {
+        waBtn.classList.add('hidden');
+      }
+
+      pf.classList.remove('hidden');
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function closePrivateFeedback(resetStar) {
+      const pf = document.getElementById('view-private-feedback');
+      const hub = document.getElementById('view-smart-hub');
+      const bar = document.getElementById('hub-sticky-bar');
+      if (pf) pf.classList.add('hidden');
+      if (hub) hub.classList.remove('hidden');
+      if (bar && hub && hub.classList.contains('hub-has-bar')) bar.classList.remove('hidden');
+      if (resetStar && window._aiStar <= 3) {
+        window._aiStar = 0;
+        paintAiControls();
+        const more = document.getElementById('ai-more-box');
+        if (more) more.classList.add('hidden');
+        const wrap = document.getElementById('ai-reviews-container');
+        if (wrap) wrap.innerHTML = '';
+        const hint = document.getElementById('ai-star-hint');
+        if (hint) hint.textContent = 'Tap a star and your review will be ready.';
+      }
+    }
+
+    async function submitPrivateFeedback() {
+      const card = activeCardDoc, star = window._aiStar;
+      const err = document.getElementById('pf-err'), btn = document.getElementById('pf-send');
+      const text = (document.getElementById('pf-text').value || '').trim();
+      const contact = (document.getElementById('pf-contact').value || '').trim();
+      err.classList.add('hidden');
+      if (!card || !(star >= 1 && star <= 3)) return;
+      if (text.length < 3) { err.textContent = 'Please write a few words.'; err.classList.remove('hidden'); return; }
+      if (contact && !/^[0-9+\-\s]{6,20}$/.test(contact)) { err.textContent = 'Phone number looks wrong. Leave it empty if you prefer.'; err.classList.remove('hidden'); return; }
+      btn.disabled = true; btn.textContent = 'Submitting…';
+      try {
+        await CFAPI.feedback(card.id, star, text, contact);
+        window._fbSent = true;
+        document.getElementById('pf-form').classList.add('hidden');
+        document.getElementById('pf-done').classList.remove('hidden');
+      } catch (e) {
+        err.textContent = (e && e.apiCode === 'too_fast') ? 'Please wait a few seconds and try again.' : 'Could not send. Please check your internet and try again.';
+        err.classList.remove('hidden');
+      }
+      btn.disabled = false; btn.textContent = 'Submit Feedback';
+    }
+
     function requestAiReview(isChange) {
       const card = activeCardDoc, star = window._aiStar;
       if (!card || !star) return;
+      if (star <= 3) {
+        paintAiControls();
+        openPrivateFeedback(card, star);
+        return;
+      }
       const myId = ++_aiReqId;
       paintAiControls();
       const hint = document.getElementById('ai-star-hint');
@@ -4885,12 +5197,15 @@
         accent = color;
         on = ((0.299 * r + 0.587 * g + 0.114 * bl) / 255) > 0.6 ? '#111111' : '#ffffff';
       }
-      v.style.setProperty('--hub-accent', accent);
-      v.style.setProperty('--hub-on', on);
-      v.style.setProperty('--hub-bg', t.bg);
-      v.style.setProperty('--hub-tile', t.tile);
-      v.style.setProperty('--hub-tile-border', t.line);
-      v.style.setProperty('--hub-page', t.page);
+      [v, document.getElementById('view-private-feedback')].forEach(el => {
+        if (!el) return;
+        el.style.setProperty('--hub-accent', accent);
+        el.style.setProperty('--hub-on', on);
+        el.style.setProperty('--hub-bg', t.bg);
+        el.style.setProperty('--hub-tile', t.tile);
+        el.style.setProperty('--hub-tile-border', t.line);
+        el.style.setProperty('--hub-page', t.page);
+      });
     }
 
     function escapeWifiVal(v) {
@@ -5037,7 +5352,7 @@
       if (!el) return;
       el.classList.add('show');
       const hide = () => el.classList.remove('show');
-      const ids = ['view-smart-hub', 'view-safetag', 'view-activation', 'view-invalid'];
+      const ids = ['view-smart-hub', 'view-private-feedback', 'view-safetag', 'view-activation', 'view-invalid'];
       const obs = new MutationObserver(() => {
         if (ids.some(id => { const v = document.getElementById(id); return v && !v.classList.contains('hidden'); })) { hide(); obs.disconnect(); }
       });
@@ -5801,6 +6116,7 @@
       renderEditPerms(card);
       fillClientFields(card.id);
       renderHistory(card);
+      loadEditFeedback(card);
       renderTapChart('edit-tap-chart', card);
       const editUrlEl = document.getElementById('edit-input-url');
       if (editUrlEl) {
