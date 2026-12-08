@@ -1161,81 +1161,6 @@
   </div>
 
   <!-- ========================================== -->
-  <!-- 1A. PRIVATE FEEDBACK PAGE (1-3 STARS) -->
-  <!-- ========================================== -->
-  <div id="view-private-feedback" class="hidden min-h-screen flex items-center justify-center p-4" style="background: var(--hub-page, #020617);">
-    <div class="max-w-sm w-full rounded-3xl p-6 shadow-2xl text-center relative select-none border" style="background: var(--hub-bg, #0f1115); border-color: color-mix(in srgb, var(--hub-accent, #d4af37) 35%, transparent);">
-      <div class="flex items-center justify-between pb-3 mb-4 border-b" style="border-color: var(--hub-tile-border, #2a2e36);">
-        <button type="button" onclick="closePrivateFeedback(true)" aria-label="Back" class="p-1.5 rounded-xl text-slate-300 hover:text-white transition" style="color: var(--hub-accent, #d4af37);">
-          <i data-lucide="chevron-left" class="w-5 h-5"></i>
-        </button>
-        <span class="text-xs font-bold tracking-wide" style="color: var(--hub-accent, #d4af37);">TapSpot</span>
-        <button type="button" onclick="closePrivateFeedback(true)" aria-label="Close" class="p-1.5 rounded-xl text-slate-400 hover:text-white transition" style="color: var(--hub-accent, #d4af37);">
-          <i data-lucide="x" class="w-4 h-4"></i>
-        </button>
-      </div>
-
-      <img id="pf-logo" alt="" class="hidden w-16 h-16 mx-auto rounded-full object-cover border-2 mb-3 shadow-lg" style="border-color: var(--hub-accent, #d4af37);">
-      <div id="pf-initials" class="w-16 h-16 mx-auto rounded-full flex items-center justify-center font-serif-menu font-bold text-xl mb-3 border-2" style="background: var(--hub-bg, #0f1115); border-color: var(--hub-accent, #d4af37); color: var(--hub-accent, #d4af37);">TS</div>
-
-      <h2 id="pf-title" class="font-serif-menu text-xl font-bold tracking-tight" style="color: var(--hub-accent, #d4af37);">Share Feedback</h2>
-      <p class="text-xs text-slate-300 mt-1">Share your experience with us</p>
-
-      <div id="pf-stars" class="flex items-center justify-center gap-2 my-4">
-        <button type="button" data-s="1" aria-label="1 star" class="pf-star-btn text-3xl leading-none text-slate-600 transition active:scale-90">★</button>
-        <button type="button" data-s="2" aria-label="2 stars" class="pf-star-btn text-3xl leading-none text-slate-600 transition active:scale-90">★</button>
-        <button type="button" data-s="3" aria-label="3 stars" class="pf-star-btn text-3xl leading-none text-slate-600 transition active:scale-90">★</button>
-        <button type="button" data-s="4" aria-label="4 stars" class="pf-star-btn text-3xl leading-none text-slate-600 transition active:scale-90">★</button>
-        <button type="button" data-s="5" aria-label="5 stars" class="pf-star-btn text-3xl leading-none text-slate-600 transition active:scale-90">★</button>
-      </div>
-
-      <div id="pf-form" class="text-left space-y-3">
-        <div>
-          <label for="pf-text" class="block text-xs font-semibold text-slate-200 mb-1.5">Tell us more</label>
-          <textarea id="pf-text" maxlength="500" rows="4" placeholder="Share details of your experience..."
-            class="w-full rounded-2xl px-3.5 py-2.5 text-xs text-white placeholder-slate-400 focus:outline-none border"
-            style="background: var(--hub-tile, #181b21); border-color: var(--hub-tile-border, #2a2e36);"></textarea>
-        </div>
-        <div class="relative">
-          <i data-lucide="phone" class="w-4 h-4 absolute left-3.5 top-3 text-slate-400"></i>
-          <input type="tel" id="pf-contact" inputmode="tel" maxlength="20" placeholder="Phone number (optional)"
-            class="w-full rounded-2xl pl-10 pr-3.5 py-2.5 text-xs text-white placeholder-slate-400 focus:outline-none border"
-            style="background: var(--hub-tile, #181b21); border-color: var(--hub-tile-border, #2a2e36);">
-        </div>
-        <button type="button" id="pf-send" onclick="submitPrivateFeedback()"
-          class="w-full py-3 rounded-2xl text-xs font-extrabold shadow-lg transition active:scale-98"
-          style="background: var(--hub-accent, #d4af37); color: var(--hub-on, #111111);">
-          Submit Feedback
-        </button>
-        <p id="pf-err" class="hidden text-[11px] text-rose-400 text-center"></p>
-      </div>
-
-      <div id="pf-done" class="hidden py-4 space-y-3">
-        <div class="w-12 h-12 mx-auto rounded-full flex items-center justify-center" style="background: color-mix(in srgb, var(--hub-accent, #d4af37) 18%, transparent); color: var(--hub-accent, #d4af37);">
-          <i data-lucide="check-circle-2" class="w-7 h-7"></i>
-        </div>
-        <p id="pf-done-msg" class="text-sm font-bold text-white">Thank you! Your feedback has been received.</p>
-        <p class="text-xs text-slate-400">Your message has been shared with the shop owner.</p>
-        <a id="pf-wa" href="#" target="_blank" rel="noopener noreferrer"
-          class="hidden w-full py-2.5 px-3 rounded-2xl text-xs font-bold flex items-center justify-center gap-2 border"
-          style="background: var(--hub-tile, #181b21); border-color: var(--hub-tile-border, #2a2e36); color: var(--hub-accent, #d4af37);">
-          <i data-lucide="message-circle" class="w-4 h-4"></i>
-          <span>Message owner on WhatsApp</span>
-        </a>
-        <button type="button" onclick="closePrivateFeedback(true)"
-          class="w-full py-2.5 rounded-2xl text-xs font-bold border text-slate-200"
-          style="background: var(--hub-tile, #181b21); border-color: var(--hub-tile-border, #2a2e36);">
-          Back to Shop Page
-        </button>
-      </div>
-
-      <div class="mt-5 pt-3 border-t text-center" style="border-color: var(--hub-tile-border, #2a2e36);">
-        <span class="text-[10px] text-slate-400 tracking-wider uppercase font-semibold">Powered by TapSpot NFC</span>
-      </div>
-    </div>
-  </div>
-
-  <!-- ========================================== -->
   <!-- 1B. CUSTOMER SAFETAG PRIVACY ALERT VIEW (SAF SERIES) -->
   <!-- ========================================== -->
   <div id="view-safetag" class="hidden min-h-screen flex items-center justify-center p-4 bg-slate-950">
@@ -2228,6 +2153,17 @@
           </select>
         </div>
 
+        <div id="edit-group-privategate" class="p-3 bg-emerald-950/30 border border-emerald-500/30 rounded-xl flex items-center justify-between">
+          <div>
+            <div class="text-xs font-bold text-white flex items-center gap-1.5">
+              <i data-lucide="shield-check" class="w-3.5 h-3.5 text-emerald-400"></i>
+              <span>1–3★ Private Feedback (Paid)</span>
+            </div>
+            <div class="text-[10px] text-slate-400">ON: 1–3 star par auto review yahin submit hoke aap &amp; merchant ke paas jayega</div>
+          </div>
+          <input type="checkbox" id="edit-input-privategate" class="w-4 h-4 accent-emerald-500 rounded cursor-pointer">
+        </div>
+
         <div id="edit-group-premium" class="p-3 bg-amber-950/30 border border-amber-500/30 rounded-xl flex items-center justify-between">
           <div>
             <div class="text-xs font-bold text-white flex items-center gap-1.5">
@@ -2442,7 +2378,7 @@
     // ---- Linked cards: "main card" ki details dusre cards pe dikhana (har card ki apni ID/QR/PIN/taps alag) ----
     const LINK_FIELDS = ['title', 'category', 'url', 'insta', 'whatsapp', 'logo', 'cover', 'tagline', 'rating', 'reviewCount',
       'offer', 'maps', 'phone', 'upi', 'menuUrl', 'brandColor', 'wifiName', 'wifiPass', 'hubTheme', 'premiumPage', 'aiEnabled',
-      'showTapProof', 'editable', 'starMode', 'reviewStyle', 'bannerText', 'bannerUntil', 'repeatOffer'];
+      'showTapProof', 'editable', 'starMode', 'reviewStyle', 'privateGate', 'bannerText', 'bannerUntil', 'repeatOffer'];
     function resolveLinkedDoc(doc) {
       try {
         if (!doc.exists) return Promise.resolve(doc);
@@ -3561,6 +3497,15 @@
       }).catch(err => alert("Toggle failed: " + err.message));
     }
 
+    function togglePrivateGate(cardId, currentStatus) {
+      const nextStatus = !currentStatus;
+      db.collection(COLLECTION_NAME).doc(cardId).update({
+        privateGate: nextStatus
+      }).then(() => {
+        showToast(nextStatus ? `${cardId}: 1–3★ Private Feedback ON` : `${cardId}: 1–3★ Private Feedback OFF`);
+      }).catch(err => alert("Toggle failed: " + err.message));
+    }
+
     // ==========================================
     // SECRET TRIPLE TAP DETECTOR (FOR MERCHANT EDIT)
     // ==========================================
@@ -4457,105 +4402,44 @@
       } else fb.classList.add('hidden');
     }
 
-    function paintPfStars() {
-      const star = window._aiStar || 0;
-      document.querySelectorAll('#pf-stars .pf-star-btn').forEach(b => {
-        const on = Number(b.dataset.s) <= star;
-        b.style.color = on ? 'var(--hub-accent, #d4af37)' : '#475569';
-      });
+    function renderPrivateReviewSubmit(reviewText, card, star) {
+      const container = document.getElementById('ai-reviews-container');
+      if (!container) return;
+      if (window._fbSent) {
+        const more = document.getElementById('ai-more-box'); if (more) more.classList.add('hidden');
+        container.innerHTML = `
+          <div class="p-4 bg-slate-950/90 border border-emerald-500/40 rounded-xl text-center space-y-1.5">
+            <div class="text-emerald-400 text-lg">✓</div>
+            <p class="text-xs font-bold text-emerald-300">Thank you! Your feedback has been submitted.</p>
+            <p class="text-[10.5px] text-slate-400">Your review has been shared directly with the owner.</p>
+          </div>`;
+        return;
+      }
+      container.innerHTML = `
+        <div class="p-3 bg-slate-950/80 border border-slate-800 rounded-xl space-y-2.5 text-left">
+          <div class="flex items-center justify-between">
+            <span class="text-[10.5px] font-bold text-amber-400">${'★'.repeat(star)}${'☆'.repeat(5 - star)} Your Review</span>
+            <span class="text-[10px] text-slate-400">Edit if you like</span>
+          </div>
+          <textarea id="pg-text" maxlength="500" rows="3" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-[11.5px] text-white leading-snug focus:outline-none focus:border-amber-400"></textarea>
+          <input type="tel" id="pg-contact" inputmode="tel" maxlength="20" placeholder="Phone number (optional)"
+            class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-amber-400">
+          <button type="button" id="pg-send" onclick="submitPrivateGateReview()"
+            class="w-full py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-extrabold transition active:scale-98 shadow">
+            Submit Review
+          </button>
+          <p id="pg-err" class="hidden text-[10.5px] text-rose-400"></p>
+        </div>`;
+      const ta = document.getElementById('pg-text');
+      if (ta) ta.value = reviewText;
     }
 
-    function openPrivateFeedback(card, star) {
-      const hub = document.getElementById('view-smart-hub');
-      const bar = document.getElementById('hub-sticky-bar');
-      const pf = document.getElementById('view-private-feedback');
-      if (!pf) return;
-      if (hub) hub.classList.add('hidden');
-      if (bar) bar.classList.add('hidden');
-
-      const title = (card.title && card.title !== card.id) ? card.title.trim() : 'Share Feedback';
-      document.getElementById('pf-title').textContent = title;
-
-      const logoEl = document.getElementById('pf-logo');
-      const initEl = document.getElementById('pf-initials');
-      const rawLogo = String(card.logo || '').trim();
-      const okLogo = (/^https?:\/\//i.test(rawLogo) || /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+\/=]+$/.test(rawLogo)) ? rawLogo : '';
-      const initials = title.split(/\s+/).filter(Boolean).slice(0, 2).map(w => Array.from(w)[0]).join('').toUpperCase() || 'TS';
-      initEl.textContent = initials;
-      if (okLogo) {
-        logoEl.onerror = () => { logoEl.classList.add('hidden'); initEl.classList.remove('hidden'); };
-        logoEl.src = okLogo;
-        logoEl.classList.remove('hidden');
-        initEl.classList.add('hidden');
-      } else {
-        logoEl.classList.add('hidden');
-        initEl.classList.remove('hidden');
-      }
-
-      const starsWrap = document.getElementById('pf-stars');
-      if (starsWrap && !starsWrap.dataset.bound) {
-        starsWrap.dataset.bound = '1';
-        starsWrap.addEventListener('click', (e) => {
-          const b = e.target.closest('.pf-star-btn');
-          if (!b) return;
-          const s = Number(b.dataset.s);
-          window._aiStar = s;
-          if (s >= 4) {
-            closePrivateFeedback(false);
-            requestAiReview(false);
-          } else {
-            paintPfStars();
-            paintAiControls();
-          }
-        });
-      }
-      paintPfStars();
-
-      const sent = !!window._fbSent;
-      document.getElementById('pf-form').classList.toggle('hidden', sent);
-      document.getElementById('pf-done').classList.toggle('hidden', !sent);
-      document.getElementById('pf-err').classList.add('hidden');
-      const doneMsg = document.getElementById('pf-done-msg');
-      if (doneMsg) doneMsg.textContent = 'Thank you! Your feedback has been received by ' + title + '.';
-
-      const waBtn = document.getElementById('pf-wa');
-      const num = normalizePhone10(card.whatsapp);
-      if (waBtn && num) {
-        waBtn.href = 'https://wa.me/91' + num + '?text=' + encodeURIComponent('Hi, my feedback about ' + title + ': ');
-        waBtn.classList.remove('hidden');
-      } else if (waBtn) {
-        waBtn.classList.add('hidden');
-      }
-
-      pf.classList.remove('hidden');
-      if (window.lucide) lucide.createIcons();
-    }
-
-    function closePrivateFeedback(resetStar) {
-      const pf = document.getElementById('view-private-feedback');
-      const hub = document.getElementById('view-smart-hub');
-      const bar = document.getElementById('hub-sticky-bar');
-      if (pf) pf.classList.add('hidden');
-      if (hub) hub.classList.remove('hidden');
-      if (bar && hub && hub.classList.contains('hub-has-bar')) bar.classList.remove('hidden');
-      if (resetStar && window._aiStar <= 3) {
-        window._aiStar = 0;
-        paintAiControls();
-        const more = document.getElementById('ai-more-box');
-        if (more) more.classList.add('hidden');
-        const wrap = document.getElementById('ai-reviews-container');
-        if (wrap) wrap.innerHTML = '';
-        const hint = document.getElementById('ai-star-hint');
-        if (hint) hint.textContent = 'Tap a star and your review will be ready.';
-      }
-    }
-
-    async function submitPrivateFeedback() {
+    async function submitPrivateGateReview() {
       const card = activeCardDoc, star = window._aiStar;
-      const err = document.getElementById('pf-err'), btn = document.getElementById('pf-send');
-      const text = (document.getElementById('pf-text').value || '').trim();
-      const contact = (document.getElementById('pf-contact').value || '').trim();
-      err.classList.add('hidden');
+      const err = document.getElementById('pg-err'), btn = document.getElementById('pg-send');
+      const text = (document.getElementById('pg-text').value || '').trim();
+      const contact = (document.getElementById('pg-contact').value || '').trim();
+      if (err) err.classList.add('hidden');
       if (!card || !(star >= 1 && star <= 3)) return;
       if (text.length < 3) { err.textContent = 'Please write a few words.'; err.classList.remove('hidden'); return; }
       if (contact && !/^[0-9+\-\s]{6,20}$/.test(contact)) { err.textContent = 'Phone number looks wrong. Leave it empty if you prefer.'; err.classList.remove('hidden'); return; }
@@ -4563,34 +4447,43 @@
       try {
         await CFAPI.feedback(card.id, star, text, contact);
         window._fbSent = true;
-        document.getElementById('pf-form').classList.add('hidden');
-        document.getElementById('pf-done').classList.remove('hidden');
+        renderPrivateReviewSubmit('', card, star);
+        showToast('Feedback submitted!');
       } catch (e) {
-        err.textContent = (e && e.apiCode === 'too_fast') ? 'Please wait a few seconds and try again.' : 'Could not send. Please check your internet and try again.';
+        err.textContent = (e && e.apiCode === 'too_fast') ? 'Please wait a few seconds and try again.' : 'Could not submit. Please check your internet and try again.';
         err.classList.remove('hidden');
+        btn.disabled = false; btn.textContent = 'Submit Review';
       }
-      btn.disabled = false; btn.textContent = 'Submit Feedback';
     }
 
     function requestAiReview(isChange) {
       const card = activeCardDoc, star = window._aiStar;
       if (!card || !star) return;
-      if (star <= 3) {
-        paintAiControls();
-        openPrivateFeedback(card, star);
-        return;
-      }
       const myId = ++_aiReqId;
       paintAiControls();
+      const isPrivateGate = card.privateGate === true && star <= 3;
       const hint = document.getElementById('ai-star-hint');
-      const more = document.getElementById('ai-more-box'); if (more) more.classList.remove('hidden');
+      const more = document.getElementById('ai-more-box');
+      if (more) more.classList.toggle('hidden', isPrivateGate && !!window._fbSent);
+      const googleBtn = document.getElementById('hub-btn-google');
+      if (googleBtn) googleBtn.classList.toggle('hidden', isPrivateGate);
       const wrap = document.getElementById('ai-reviews-container');
       if (wrap) wrap.innerHTML = '<div class="p-3 bg-slate-950/80 border border-slate-800 rounded-xl text-[11.5px] text-slate-400 animate-pulse">Writing your review…</div>';
-      showOwnerLink(card, star);
+      if (isPrivateGate) {
+        const fbBox = document.getElementById('fb-box'); if (fbBox) fbBox.classList.add('hidden');
+        const ownerFb = document.getElementById('ai-owner-fb'); if (ownerFb) ownerFb.classList.add('hidden');
+      } else {
+        showOwnerLink(card, star);
+      }
       const done = (text, usedAi) => {
         if (myId !== _aiReqId) return;               // purana jawab ignore
-        renderAiChips([text], card.url, myId);
-        if (hint) hint.textContent = usedAi ? 'Written by AI from your choices. Edit it on Google if you like.' : 'Suggested review. Edit it on Google if you like.';
+        if (isPrivateGate) {
+          renderPrivateReviewSubmit(text, card, star);
+          if (hint) hint.textContent = 'Review generated. Tap Submit Review to send.';
+        } else {
+          renderAiChips([text], card.url, myId);
+          if (hint) hint.textContent = usedAi ? 'Written by AI from your choices. Edit it on Google if you like.' : 'Suggested review. Edit it on Google if you like.';
+        }
       };
       if (window._aiStyle === 'combo') {
         setTimeout(() => done(fallbackReview(card, star), false), 450);
@@ -5197,15 +5090,12 @@
         accent = color;
         on = ((0.299 * r + 0.587 * g + 0.114 * bl) / 255) > 0.6 ? '#111111' : '#ffffff';
       }
-      [v, document.getElementById('view-private-feedback')].forEach(el => {
-        if (!el) return;
-        el.style.setProperty('--hub-accent', accent);
-        el.style.setProperty('--hub-on', on);
-        el.style.setProperty('--hub-bg', t.bg);
-        el.style.setProperty('--hub-tile', t.tile);
-        el.style.setProperty('--hub-tile-border', t.line);
-        el.style.setProperty('--hub-page', t.page);
-      });
+      v.style.setProperty('--hub-accent', accent);
+      v.style.setProperty('--hub-on', on);
+      v.style.setProperty('--hub-bg', t.bg);
+      v.style.setProperty('--hub-tile', t.tile);
+      v.style.setProperty('--hub-tile-border', t.line);
+      v.style.setProperty('--hub-page', t.page);
     }
 
     function escapeWifiVal(v) {
@@ -5352,7 +5242,7 @@
       if (!el) return;
       el.classList.add('show');
       const hide = () => el.classList.remove('show');
-      const ids = ['view-smart-hub', 'view-private-feedback', 'view-safetag', 'view-activation', 'view-invalid'];
+      const ids = ['view-smart-hub', 'view-safetag', 'view-activation', 'view-invalid'];
       const obs = new MutationObserver(() => {
         if (ids.some(id => { const v = document.getElementById(id); return v && !v.classList.contains('hidden'); })) { hide(); obs.disconnect(); }
       });
@@ -5513,6 +5403,17 @@
            </button>`
         : '';
 
+      const isGate = tag.privateGate === true;
+      const gateButtonHtml = isGate
+        ? `<button onclick="togglePrivateGate('${tag.id}', true)" title="Click to turn OFF 1-3★ Private Feedback" class="mt-1 px-2.5 py-1 rounded-lg text-[10px] font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/40 hover:bg-emerald-500/25 transition flex items-center gap-1.5">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+            <span>1-3★ PRIVATE (ON)</span>
+           </button>`
+        : `<button onclick="togglePrivateGate('${tag.id}', false)" title="Click to turn ON 1-3★ Private Feedback (Paid)" class="mt-1 px-2.5 py-1 rounded-lg text-[10px] font-bold bg-slate-800 text-slate-400 border border-slate-700 hover:border-slate-500 hover:text-white transition flex items-center gap-1.5">
+            <span class="w-1.5 h-1.5 rounded-full bg-slate-500"></span>
+            <span>1-3★ PRIVATE (OFF)</span>
+           </button>`;
+
       const tr = document.createElement('tr');
       tr.className = "hover:bg-slate-800/40 transition";
       tr.innerHTML = `
@@ -5525,7 +5426,7 @@
           <div class="text-[10px] text-slate-400 truncate">${esc(tag.category || 'Auto-detect')}</div>
           ${adminInfoHtml(tag)}
         </td>
-        <td class="py-3 px-4">${aiButtonHtml}${premiumButtonHtml}</td>
+        <td class="py-3 px-4">${aiButtonHtml}${premiumButtonHtml}${gateButtonHtml}</td>
         <td class="py-3 px-4 font-mono text-emerald-400 font-bold bg-slate-950/40 rounded">${esc(getPin(tag))}</td>
         ${tapCellHtml(tag)}
         <td class="py-3 px-4 text-right space-x-1.5 whitespace-nowrap">
@@ -6100,6 +6001,8 @@
       }
 
       document.getElementById('edit-group-ai').style.display = (isMenu || isSaf) ? 'none' : 'flex';
+      document.getElementById('edit-group-privategate').style.display = (isMenu || isSaf) ? 'none' : 'flex';
+      document.getElementById('edit-input-privategate').checked = card.privateGate === true;
       document.getElementById('edit-group-premium').style.display = (isMenu || isSaf) ? 'none' : 'flex';
       document.getElementById('edit-input-premium').checked = card.premiumPage !== false;
       document.getElementById('edit-group-theme').style.display = (isMenu || isSaf) ? 'none' : 'block';
@@ -6192,6 +6095,7 @@
         aiEnabled: document.getElementById('edit-input-ai').checked,
         starMode: (document.getElementById('edit-input-starmode') || {}).value || '',
         reviewStyle: (document.getElementById('edit-input-reviewstyle') || {}).value || '',
+        privateGate: document.getElementById('edit-input-privategate').checked,
         premiumPage: document.getElementById('edit-input-premium').checked,
         hubTheme: document.getElementById('edit-input-theme').value,
         showTapProof: document.getElementById('edit-input-proof').checked,
