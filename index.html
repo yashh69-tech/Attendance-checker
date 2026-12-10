@@ -796,6 +796,8 @@
                   <button type="button" data-cat="clinic" class="demo-cat-btn px-2.5 py-2 rounded-lg text-xs font-semibold bg-slate-900 border border-slate-700 text-slate-300">Clinic</button>
                   <button type="button" data-cat="jewellery" class="demo-cat-btn px-2.5 py-2 rounded-lg text-xs font-semibold bg-slate-900 border border-slate-700 text-slate-300">Jewellery</button>
                   <button type="button" data-cat="optical" class="demo-cat-btn px-2.5 py-2 rounded-lg text-xs font-semibold bg-slate-900 border border-slate-700 text-slate-300">Optical</button>
+                  <button type="button" data-cat="school" class="demo-cat-btn px-2.5 py-2 rounded-lg text-xs font-semibold bg-slate-900 border border-slate-700 text-slate-300">School</button>
+                  <button type="button" data-cat="college" class="demo-cat-btn px-2.5 py-2 rounded-lg text-xs font-semibold bg-slate-900 border border-slate-700 text-slate-300">College</button>
                 </div>
               </div>
 
@@ -1527,6 +1529,8 @@
               <option value="Car Detailing, Wash & Automobile Garage">Car Detailing & Garage</option>
               <option value="Jewellery, Gold, Silver & Bridal">Jewellery & Showroom</option>
               <option value="Optical & Eyewear Store">Optical & Eyewear Store</option>
+              <option value="School & Pre-School">School & Pre-School</option>
+              <option value="College & University">College & University</option>
               <option value="Fashion, Clothing & Boutique">Clothing & Retail Store</option>
               <option value="General Store & Local Business">General Local Store</option>
             </select>
@@ -2426,6 +2430,8 @@
             <option value="Car Detailing, Wash & Automobile Garage">Car Detailing & Garage</option>
             <option value="Jewellery, Gold, Silver & Bridal">Jewellery & Showroom</option>
             <option value="Optical & Eyewear Store">Optical & Eyewear Store</option>
+            <option value="School & Pre-School">School & Pre-School</option>
+            <option value="College & University">College & University</option>
             <option value="Fashion, Clothing & Boutique">Clothing & Retail Store</option>
             <option value="General Store & Local Business">General Local Store</option>
           </select>
@@ -4143,6 +4149,68 @@
           "Electronics ke kaam ke liye kaafi bharosemand dukaan hai."
         ]
       },
+      school: {
+        core: [
+          "teachers explain every topic patiently and make learning enjoyable",
+          "the classrooms are clean, bright and well-ventilated",
+          "my child comes home happy and keeps talking about school",
+          "studies and activities are nicely balanced",
+          "the campus is safe, neat and well supervised",
+          "homework and tests are reasonable and well planned",
+          "sports, art and activities give children a chance to shine",
+          "the school bus and pick-up system is organised and on time",
+          "parents get regular updates and the teachers are easy to reach",
+          "the fee structure is clear with no hidden charges",
+          "discipline is maintained in a kind and friendly way"
+        ],
+        staff: [
+          "Teachers genuinely care about every child.",
+          "The principal and office staff are polite and cooperative.",
+          "Class teachers listen to parents and respond quickly.",
+          "Staff keeps children safe and well looked after.",
+          "Management is organised and approachable.",
+          "The whole team creates a warm, positive atmosphere."
+        ],
+        hinglish: [
+          "Teachers bahut ache se padhate hain aur bachcha school jaane ke liye excited rehta hai.",
+          "Campus saaf-suthra aur safe hai, parents ko tension nahi hoti.",
+          "Padhai ke saath sports aur activities par bhi dhyan diya jaata hai.",
+          "Class teacher parents ki baat dhyan se sunte hain, jaldi reply bhi dete hain.",
+          "Fees ka structure clear hai aur koi hidden charges nahi hain {SHOP} me.",
+          "Bachcha yahan aakar confident bhi hua hai aur discipline bhi seekha hai."
+        ]
+      },
+      college: {
+        core: [
+          "the faculty is knowledgeable and explains concepts clearly",
+          "classrooms, labs and the library are well maintained",
+          "the campus has a positive, focused learning environment",
+          "lectures, practicals and assignments are well planned",
+          "students get good support for projects and exam preparation",
+          "the campus is clean, safe and easy to move around",
+          "clubs, fests and events add a lot to the college experience",
+          "the administration is organised and the office work is quick",
+          "the fee structure is transparent and fair for what is offered",
+          "teachers encourage questions and practical learning",
+          "the library and study areas are quiet and comfortable"
+        ],
+        staff: [
+          "Professors are approachable and always ready to help.",
+          "The office and admission staff are polite and guide properly.",
+          "Faculty supports students beyond the classroom.",
+          "Management listens to student feedback.",
+          "Seniors and teachers make new students feel welcome.",
+          "The whole team is supportive and professional."
+        ],
+        hinglish: [
+          "Professors bahut ache se samjhate hain aur doubts bhi patience se clear karte hain.",
+          "Campus ka mahaul padhai ke liye bilkul sahi hai, library aur labs bhi badhiya hain.",
+          "Fests aur events se college life ka maja aa gaya, padhai ke saath balance bhi hai.",
+          "Admission aur office process simple raha, staff ne poori help ki {SHOP} me.",
+          "Fees kaafi reasonable lagi aur facilities bhi theek-thaak hain.",
+          "Faculty supportive hai, projects aur exams dono me guide karte hain."
+        ]
+      },
       coaching: {
         core: [
           "teachers explain concepts from basics in a simple way",
@@ -4312,6 +4380,9 @@
     function detectCategoryKey(bizName, category) {
       const safeCat = (category || "").toLowerCase().includes("auto-detect") ? "" : (category || "");
       const combined = `${bizName} ${safeCat}`.toLowerCase();
+      // Category chosen in the dropdown wins (so "College & University" is never mistaken for another type)
+      if (/\b(school|playschool|pre-school|preschool|kindergarten|nursery|vidyalaya)\b/.test(safeCat.toLowerCase())) return "school";
+      if (/\b(college|university|polytechnic)\b/.test(safeCat.toLowerCase())) return "college";
       if (/\b(gym|fitness|workout|crossfit|akhada)\b/.test(combined)) return "gym";
       if (/\b(cafe|coffee|food|restaurant|restro|chai|bake|bakery|dhaba|bistro|sweets|mithai|kitchen|pizza|burger)\b/.test(combined)) return "cafe";
       if (/\b(salon|saloon|spa|beauty|hair|parlour|parlor|barber|makeup|unisex|makeover)\b/.test(combined)) return "salon";
@@ -4321,7 +4392,9 @@
       if (/\b(optical|opticals|eyewear|eye|chashma|specs|spectacles|lens|lenskart|vision)\b/.test(combined)) return "optical";
       if (/\b(cloth|clothing|garment|boutique|saree|lehenga|fashion|apparel|menswear|wear|textile|tailor|kurti)\b/.test(combined)) return "clothing";
       if (/\b(mobile|phone|laptop|computer|electronic|electronics|repair|gadget|appliances|it|tech)\b/.test(combined)) return "electronics";
-      if (/\b(coaching|tuition|institute|classes|academy|school|study|library)\b/.test(combined)) return "coaching";
+      if (/\b(college|university|polytechnic|mahavidyalaya|iti)\b/.test(combined)) return "college";
+      if (/\b(school|playschool|pre-school|preschool|kindergarten|nursery|vidyalaya|vidya mandir|convent)\b/.test(combined)) return "school";
+      if (/\b(coaching|tuition|institute|classes|academy|study|library)\b/.test(combined)) return "coaching";
       return "general";
     }
 
@@ -4595,6 +4668,18 @@
         .catch(() => done(fallbackReview(card, star), false));
     }
 
+    // School / College cards: show education-friendly names on the "What stood out?" chips (text only)
+    function applyEduTagLabels(card) {
+      try {
+        const k = detectCategoryKey((card && card.title) || '', (card && card.category) || '');
+        const edu = (k === 'school' || k === 'college') ? { staff: 'Teachers', price: 'Fees', service: 'Teaching', ambience: 'Campus' } : {};
+        document.querySelectorAll('#ai-tags .ai-tag-btn').forEach(b => {
+          if (!b.dataset.def) b.dataset.def = b.textContent;
+          b.textContent = edu[b.dataset.t] || b.dataset.def;
+        });
+      } catch (e) {}
+    }
+
     function initStarUI(card, cfg) {
       const style = cfg.style, mode = cfg.mode;
       window._aiStyle = style;
@@ -4614,6 +4699,7 @@
       { const tb = document.getElementById('ai-tag-box'), lg = document.getElementById('ai-lang'); if (tb) tb.classList.toggle('hidden', style === 'combo'); if (lg) lg.classList.toggle('hidden', style === 'combo'); }
       const sp = document.querySelector('#ai-more-box span'); if (sp) sp.textContent = 'Change';
       window._aiTags = new Set(); window._aiLang = 'mix';
+      applyEduTagLabels(card);
       const bind = (id, sel, fn) => { const el = document.getElementById(id); if (el && !el.dataset.bound) { el.dataset.bound = '1'; el.addEventListener('click', (e) => { const b = e.target.closest(sel); if (b) fn(b); }); } };
       const again = () => { clearTimeout(_aiDebounce); _aiDebounce = setTimeout(() => requestAiReview(false), 350); };
       bind('ai-stars', '.ai-star-btn', (b) => { window._aiStar = Number(b.dataset.s); requestAiReview(false); });
@@ -6526,6 +6612,26 @@
           "Accurate eye check-up and helped pick a lightweight frame that suits my face.",
           "Aankhon ka check-up accurate tha aur anti-glare lenses rate ke hisaab se best hain.",
           "Fast delivery and zero pushy upselling toward expensive frames."
+        ]
+      },
+      school: {
+        name: "Bright Future Public School",
+        initials: "BF",
+        rating: "★ 4.8 (126 Reviews)",
+        samples: [
+          "Teachers are patient and caring, and my child enjoys going to school every day.",
+          "Campus saaf aur safe hai, aur class teacher parents ki baat dhyan se sunte hain.",
+          "Clear fee structure and a good balance of studies, sports and activities."
+        ]
+      },
+      college: {
+        name: "Pink City Degree College",
+        initials: "PC",
+        rating: "★ 4.7 (98 Reviews)",
+        samples: [
+          "Faculty is knowledgeable and approachable, and the library and labs are well maintained.",
+          "Professors doubts patience se clear karte hain aur campus ka mahaul padhai ke liye accha hai.",
+          "Smooth admission process with helpful office staff and a fair fee structure."
         ]
       }
     };
