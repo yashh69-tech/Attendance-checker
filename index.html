@@ -21,12 +21,10 @@
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:image" content="https://tapspot.in/og-image.png">
 
-  <!-- Tailwind CSS CDN -->
-  <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Lucide Icons -->
-  <script src="https://unpkg.com/lucide@0.517.0/dist/umd/lucide.min.js"></script>
-  <!-- QR Code Generator CDN -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <!-- Lucide Icons -->
+  <script src="lucide.min.js"></script>
+  <!-- QR Code Generator (self-hosted) -->
+  <script src="qrcode.min.js"></script>
 
   <!-- Cloudflare backend shim -->
   <script>
@@ -84,12 +82,12 @@
     if (c === 'locked' || c === 'too_fast') {
       e.code = 'resource-exhausted';
       var s = body.retryAfter || 3;
-      e.message = c === 'locked' ? 'Bahut zyada galat PIN. ' + Math.ceil(s / 60) + ' minute baad dobara try karein.' : 'Thoda ruk kar (' + s + ' sec) dobara try karein.';
+      e.message = c === 'locked' ? 'Too many wrong PIN attempts. Please try again in ' + Math.ceil(s / 60) + ' minute(s).' : 'Please wait ' + s + ' seconds and try again.';
     }
-    if (c === 'wrong_password') e.message = 'Galat password!';
-    if (c === 'need_code') e.message = 'Authenticator app ka 6 digit code daalo.';
-    if (c === 'wrong_code') e.message = 'Code galat hai ya purana ho gaya. Naya code daalo.';
-    if (c === 'bad_value' || c === 'field_not_allowed') e.message = 'Ye value sahi nahi hai: ' + (body.field || '');
+    if (c === 'wrong_password') e.message = 'Wrong password.';
+    if (c === 'need_code') e.message = 'Enter the 6-digit code from your authenticator app.';
+    if (c === 'wrong_code') e.message = 'The code is wrong or expired. Enter a new code.';
+    if (c === 'bad_value' || c === 'field_not_allowed') e.message = 'This value is not valid: ' + (body.field || '');
     return e;
   }
   function api(path, opt) {
@@ -100,7 +98,7 @@
       .then(function (r) { return r.json().catch(function () { return {}; }).then(function (b) {
         if (!r.ok) { if (opt.auth && r.status === 401) { try { localStorage.removeItem(TOKEN_KEY); } catch (e) {} notifyAuth(); } throw apiErr(r.status, b); }
         return b;
-      }); }, function () { var e = new Error('Network problem: internet check karein.'); e.code = 'unavailable'; throw e; });
+      }); }, function () { var e = new Error('Network problem. Please check your internet.'); e.code = 'unavailable'; throw e; });
   }
 
   // ---- auth ----
@@ -447,7 +445,191 @@
       header button[onclick^="openAdminFromHome"] { min-width: 44px; justify-content: center; }
       #btn-mobile-menu { min-width: 44px; display: inline-flex; align-items: center; justify-content: center; }
     }
+
+    /* =====================================================================
+       TapSpot PUBLIC LANDING PAGE — light "warm paper" theme.
+       Everything below is scoped to #view-public-home (or uses ts-/hv- names that
+       only exist inside it), so the customer hub, owner PIN panel and admin are not touched.
+       ===================================================================== */
+    @font-face { font-family: 'Gelasio'; font-style: normal; font-weight: 600; font-display: swap; src: url(gelasio-latin-ext-600-normal.woff2) format('woff2'); unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF; }
+    @font-face { font-family: 'Gelasio'; font-style: normal; font-weight: 600; font-display: swap; src: url(gelasio-latin-600-normal.woff2) format('woff2'); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+    @font-face { font-family: 'Gelasio'; font-style: normal; font-weight: 700; font-display: swap; src: url(gelasio-latin-ext-700-normal.woff2) format('woff2'); unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF; }
+    @font-face { font-family: 'Gelasio'; font-style: normal; font-weight: 700; font-display: swap; src: url(gelasio-latin-700-normal.woff2) format('woff2'); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+    @font-face { font-family: 'Gelasio'; font-style: italic; font-weight: 700; font-display: swap; src: url(gelasio-latin-ext-700-italic.woff2) format('woff2'); unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF; }
+    @font-face { font-family: 'Gelasio'; font-style: italic; font-weight: 700; font-display: swap; src: url(gelasio-latin-700-italic.woff2) format('woff2'); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+    @font-face { font-family: 'DM Sans'; font-style: normal; font-weight: 100 1000; font-display: swap; src: url(dm-sans-latin-ext-wght-normal.woff2) format('woff2'); unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF; }
+    @font-face { font-family: 'DM Sans'; font-style: normal; font-weight: 100 1000; font-display: swap; src: url(dm-sans-latin-wght-normal.woff2) format('woff2'); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+
+    #view-public-home {
+      --ts-bg: #FBF8F3; --ts-ink: #16130F; --ts-mut: #6B655B; --ts-line: #E4DCCB; --ts-soft: #F4EEE2; --ts-alt: #F6F1E7;
+      --ts-gold: #B07D1E; --ts-gold2: #D9A441; --ts-goldink: #8F6416;
+      background: var(--ts-bg); color: var(--ts-ink);
+      font-family: 'DM Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+      -webkit-font-smoothing: antialiased; overflow-x: hidden;
+    }
+    #view-public-home section[id] { scroll-margin-top: 76px; }
+    #view-public-home .font-display, #view-public-home h1, #view-public-home h2 { font-family: 'Gelasio', 'Playfair Display', Georgia, serif; letter-spacing: -.012em; }
+    #view-public-home h3.font-display { font-weight: 700; }
+
+    /* ---- remap the old dark utility colours (used by the live demo, cards, bundles, why, FAQ, cart) ---- */
+    #view-public-home .text-white, #view-public-home .text-slate-950, #view-public-home .hover\:text-white:hover, #view-public-home .hover\:text-slate-950:hover { color: var(--ts-ink); }
+    #view-public-home .text-slate-100, #view-public-home .text-slate-200, #view-public-home .text-slate-300 { color: #3A352D; }
+    #view-public-home .text-slate-400, #view-public-home .text-slate-500 { color: var(--ts-mut) !important; }
+    #view-public-home .text-amber-400, #view-public-home .text-amber-300, #view-public-home .text-amber-400\/90,
+    #view-public-home .hover\:text-amber-400:hover, #view-public-home .hover\:text-amber-300:hover { color: var(--ts-goldink); }
+    #view-public-home .text-sky-400 { color: var(--ts-gold); }
+    #view-public-home .text-emerald-300, #view-public-home .text-emerald-400 { color: var(--ts-goldink); }
+    #view-public-home .text-rose-400 { color: #A3321F; }
+    #view-public-home .bg-slate-950, #view-public-home .bg-slate-950\/70 { background: var(--ts-soft); }
+    #view-public-home .bg-slate-900, #view-public-home .bg-slate-900\/90 { background: #fff; }
+    #view-public-home .bg-slate-800, #view-public-home .hover\:bg-slate-800:hover, #view-public-home .hover\:bg-slate-700:hover { background: #EDE5D4; }
+    #view-public-home .bg-\[\#0d1017\] { background: var(--ts-alt); }
+    #view-public-home .bg-\[\#0e1118\] { background: var(--ts-bg); }
+    #view-public-home .bg-\[\#090b0f\] { background: #fff; }
+    #view-public-home .bg-amber-400, #view-public-home .hover\:bg-amber-400:hover { background: var(--ts-gold2); }
+    #view-public-home .bg-amber-400\/10, #view-public-home .bg-amber-400\/15, #view-public-home .bg-amber-400\/20, #view-public-home .bg-emerald-500\/15 { background: rgba(176,125,30,.12); }
+    #view-public-home .border-slate-700, #view-public-home .border-slate-800, #view-public-home .border-slate-800\/80, #view-public-home .border-slate-800\/70 { border-color: var(--ts-line); }
+    #view-public-home .border-amber-400\/30, #view-public-home .border-amber-400\/40, #view-public-home .border-amber-400\/50, #view-public-home .border-amber-400\/60,
+    #view-public-home .hover\:border-amber-400\/50:hover, #view-public-home .hover\:border-amber-400\/60:hover { border-color: rgba(176,125,30,.55); }
+    #view-public-home .border-amber-400 { border-color: var(--ts-gold); }
+    #view-public-home .bg-black\/75 { background: rgba(22,19,15,.45); }
+    #view-public-home .shadow, #view-public-home .shadow-xl, #view-public-home .shadow-2xl { box-shadow: none; }
+    #view-public-home .gold-glow { box-shadow: none; }
+    #view-public-home .glass-card { background: #fff; border: 1px solid var(--ts-line); box-shadow: none; }
+    #view-public-home .glass-card:hover { border-color: rgba(176,125,30,.5); }
+    #view-public-home input::placeholder, #view-public-home textarea::placeholder { color: #9A9283 !important; }
+    #view-public-home input, #view-public-home textarea { color: var(--ts-ink); }
+    #view-public-home #demo-live-qr { border: 1px solid var(--ts-line); }
+
+    /* primary buttons: old gold gradient -> solid ink */
+    #view-public-home .gold-gradient { background: var(--ts-ink); color: var(--ts-bg); }
+    #view-public-home .gold-gradient:hover { background: #2a251d; }
+    #view-public-home #btn-whatsapp-order { background: var(--ts-gold2); color: var(--ts-ink); }
+    #view-public-home #btn-whatsapp-order:hover { background: #e2b055; }
+    #view-public-home #float-wa { background: var(--ts-ink); color: var(--ts-bg); }
+    #view-public-home #float-wa:hover { background: #2a251d; }
+    #view-public-home #home-hero-badge .animate-pulse { display: none; }
+    #view-public-home .animate-pulse { animation: none; }
+
+    /* press feel (transform only) */
+    #view-public-home button, #view-public-home a[class*="rounded-"], #view-public-home .ts-btn { transition: transform .12s ease, background-color .2s ease, border-color .2s ease, color .2s ease; }
+    #view-public-home button:active, #view-public-home a[class*="rounded-"]:active, #view-public-home .ts-btn:active { transform: scale(.97); }
+
+    /* ---- header ---- */
+    #view-public-home .ts-head { background: rgba(251,248,243,.92); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); border-bottom: 1px solid transparent; transition: border-color .2s; }
+    #view-public-home .ts-head.is-stuck { border-bottom-color: var(--ts-line); }
+    .ts-logo { display: inline-flex; align-items: center; gap: .6rem; flex-shrink: 0; }
+    .ts-logo-mark { width: 30px; height: 30px; border-radius: 8px; background: #16130F; color: #D9A441; font: 700 15px/30px 'Gelasio', Georgia, serif; text-align: center; }
+    .ts-logo-word { font: 700 22px/1 'Gelasio', Georgia, serif; letter-spacing: -.01em; color: #16130F; }
+    .ts-nav a { color: #5a544a; font-size: 14px; font-weight: 500; padding: 6px 0; transition: color .2s; }
+    .ts-nav a:hover { color: #16130F; }
+    .ts-cartbtn { display: inline-flex; align-items: center; gap: .5rem; padding: .5rem .8rem; border-radius: 999px; border: 1px solid var(--ts-line); background: #fff; font-size: 13px; font-weight: 600; color: var(--ts-ink); }
+    .ts-cartbtn:hover { border-color: var(--ts-gold); }
+    .ts-cartbtn svg, .ts-cartbtn i { color: var(--ts-gold); }
+    #view-public-home #cart-badge { background: var(--ts-ink); color: var(--ts-bg); padding: 1px 7px; border-radius: 999px; font-size: 11px; font-weight: 700; }
+    .ts-menubtn { padding: .5rem; border-radius: 12px; border: 1px solid var(--ts-line); background: #fff; color: var(--ts-ink); }
+    .ts-btn { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; border-radius: 999px; font-weight: 600; font-size: 15px; padding: 15px 26px; line-height: 1; cursor: pointer; }
+    .ts-btn-dark { background: var(--ts-ink); color: var(--ts-bg); border: 1px solid var(--ts-ink); }
+    .ts-btn-dark:hover { background: #2a251d; }
+    .ts-btn-line { background: transparent; color: var(--ts-ink); border: 1px solid #16130F; }
+    .ts-btn-line:hover { background: rgba(22,19,15,.05); }
+    .ts-btn-gold { background: var(--ts-gold2); color: var(--ts-ink); border: 1px solid var(--ts-gold2); }
+    .ts-btn-gold:hover { background: #e2b055; }
+    .ts-btn-sm { padding: 12px 20px; font-size: 14px; }
+
+    /* ---- hero ---- */
+    .ts-eyebrow { display: flex; align-items: center; gap: .75rem; color: var(--ts-gold); font-size: 12px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; line-height: 1.5; }
+    .ts-eyebrow::before { content: ""; flex: 0 0 24px; height: 2px; background: var(--ts-gold2); }
+    .ts-h1 { max-width: 9em; font-size: clamp(2.6rem, 10.5vw, 4.3rem); line-height: 1.04; font-weight: 700; margin: 18px 0 0; color: var(--ts-ink); }
+    .ts-h1 em { font-style: italic; color: var(--ts-gold); }
+    .ts-lede { color: #5b554b; font-size: 17px; line-height: 1.65; max-width: 34rem; margin-top: 22px; }
+    .ts-ticks { display: grid; grid-template-columns: 1fr; gap: 12px 40px; margin-top: 30px; font-size: 14px; color: #2d2820; }
+    @media (min-width: 640px) { .ts-ticks { grid-template-columns: auto auto; justify-content: start; } }
+    .ts-ticks li { display: flex; align-items: center; gap: 10px; }
+    .ts-ticks svg { flex: 0 0 15px; width: 15px; height: 15px; color: var(--ts-gold); }
+
+    .hv { container-type: inline-size; width: 100%; max-width: 540px; margin-inline: auto; }
+    .hv-stage { position: relative; width: 100%; aspect-ratio: 100 / 92; --u: min(5.2px, 1.3vw); }
+    @supports (width: 1cqw) { .hv-stage { --u: 1cqw; } }
+    .hv-standee { position: absolute; left: 0; top: calc(var(--u) * 14); width: calc(var(--u) * 54); height: calc(var(--u) * 66); background: #16130F; border-radius: calc(var(--u) * 2.6); transform: rotate(-5deg); padding: calc(var(--u) * 5) calc(var(--u) * 4.6); box-shadow: 0 calc(var(--u) * 3) calc(var(--u) * 4.4) calc(var(--u) * -2) rgba(22,19,15,.5); overflow: hidden; color: #F7EFD9; }
+    .hv-brand { display: block; color: var(--ts-gold2); font-size: max(8px, calc(var(--u) * 2.1)); font-weight: 700; letter-spacing: .24em; text-transform: uppercase; }
+    .hv-line { font-family: 'Gelasio', Georgia, serif; font-weight: 700; font-size: max(15px, calc(var(--u) * 5.3)); line-height: 1.16; margin-top: calc(var(--u) * 2.2); color: #F7EFD9; }
+    .hv-qr { width: calc(var(--u) * 25); height: calc(var(--u) * 25); margin-top: calc(var(--u) * 4); background: #F3E6BE; border-radius: calc(var(--u) * 1.6); padding: calc(var(--u) * 2.2); transform: rotate(0deg); }
+    .hv-qr svg { display: block; width: 100%; height: 100%; }
+    .hv-nfc { position: absolute; right: calc(var(--u) * -9); bottom: calc(var(--u) * 8); width: calc(var(--u) * 30); height: calc(var(--u) * 30); }
+    .hv-nfc i { position: absolute; inset: 0; border: 1px solid var(--ts-gold2); border-radius: 50%; opacity: 0; animation: hvRing 3.6s ease-out infinite; }
+    .hv-nfc i:nth-child(2) { animation-delay: 1.2s; } .hv-nfc i:nth-child(3) { animation-delay: 2.4s; }
+    @keyframes hvRing { 0% { transform: scale(.35); opacity: .75; } 100% { transform: scale(1.35); opacity: 0; } }
+    .hv-photo { display: none; }
+    .hv-photo.has-photo { display: block; position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: 3; }
+    .hv-phone { position: absolute; right: 0; top: 0; width: calc(var(--u) * 49); height: calc(var(--u) * 82); background: #fff; border: calc(var(--u) * 1) solid #16130F; border-radius: calc(var(--u) * 6.4); padding: calc(var(--u) * 3.6) calc(var(--u) * 3); box-shadow: 0 calc(var(--u) * 3.4) calc(var(--u) * 5) calc(var(--u) * -2.4) rgba(22,19,15,.45); z-index: 2; overflow: hidden; }
+    .hv-notch { width: calc(var(--u) * 11); height: calc(var(--u) * 1); background: #DDD5C6; border-radius: calc(var(--u) * 1); margin: 0 auto calc(var(--u) * 3.2); }
+    .hv-head { display: flex; align-items: center; gap: calc(var(--u) * 1.8); }
+    .hv-av { flex: 0 0 calc(var(--u) * 8.4); height: calc(var(--u) * 8.4); border-radius: calc(var(--u) * 2.2); background: #16130F; color: var(--ts-gold2); font-weight: 700; font-size: max(9px, calc(var(--u) * 2.5)); display: flex; align-items: center; justify-content: center; }
+    .hv-head b { display: block; font-size: max(10px, calc(var(--u) * 3)); line-height: 1.2; color: #16130F; }
+    .hv-head small { display: block; font-size: max(8.5px, calc(var(--u) * 2.2)); color: #7a7467; margin-top: calc(var(--u) * .5); }
+    .hv-stars { display: flex; gap: calc(var(--u) * 1.2); margin: calc(var(--u) * 3) 0 calc(var(--u) * 2.4); color: var(--ts-gold2); font-size: max(13px, calc(var(--u) * 4.2)); line-height: 1; }
+    .hv-review { background: #F6F0E3; border: 1px solid #EADFC6; border-radius: calc(var(--u) * 2); padding: calc(var(--u) * 2.4); font-size: max(9.5px, calc(var(--u) * 2.5)); line-height: 1.5; color: #2b261e; min-height: calc(var(--u) * 17.6); }
+    .hv-review { position: relative; }
+    .hv-ghost { display: block; visibility: hidden; }
+    .hv-live { position: absolute; left: calc(var(--u) * 2.4); right: calc(var(--u) * 2.4); top: calc(var(--u) * 2.4); }
+    .hv-caret { display: inline-block; width: .12em; height: 1.1em; background: var(--ts-gold); margin-left: .15em; vertical-align: -.15em; animation: hvBlink 1s steps(1) infinite; }
+    @keyframes hvBlink { 50% { opacity: 0; } }
+    .hv-copy { display: flex; align-items: center; justify-content: center; margin-top: calc(var(--u) * 2.6); height: calc(var(--u) * 8.4); border-radius: calc(var(--u) * 2.4); background: #16130F; color: #FBF8F3; font-weight: 700; font-size: max(9.5px, calc(var(--u) * 2.5)); }
+    .hv-pills { display: grid; grid-template-columns: repeat(3, 1fr); gap: calc(var(--u) * 1.4); margin-top: calc(var(--u) * 2); }
+    .hv-pills span { text-align: center; border: 1px solid var(--ts-line); border-radius: calc(var(--u) * 1.8); padding: calc(var(--u) * 1.6) 0; font-size: max(8.5px, calc(var(--u) * 2)); color: #6B655B; }
+
+    /* ---- stats strip ---- */
+    .ts-stats { background: #fff; border-top: 1px solid var(--ts-line); border-bottom: 1px solid var(--ts-line); }
+    .ts-stats-grid { display: grid; grid-template-columns: repeat(2, 1fr); max-width: 72rem; margin: 0 auto; }
+    @media (min-width: 768px) { .ts-stats-grid { grid-template-columns: repeat(4, 1fr); } }
+    .ts-stat { text-align: center; padding: 28px 12px; border-left: 1px solid var(--ts-line); border-top: 1px solid var(--ts-line); }
+    .ts-stat:nth-child(-n+2) { border-top: 0; } .ts-stat:nth-child(odd) { border-left: 0; }
+    @media (min-width: 768px) { .ts-stat { border-top: 0; padding: 36px 12px; } .ts-stat:nth-child(odd) { border-left: 1px solid var(--ts-line); } .ts-stat:first-child { border-left: 0; } }
+    .ts-stat b { display: block; font: 700 clamp(1.6rem, 6vw, 2rem)/1.15 'Gelasio', Georgia, serif; color: var(--ts-ink); }
+    .ts-stat span { display: block; margin-top: 8px; font-size: 13px; color: var(--ts-mut); }
+
+    /* ---- how it works ---- */
+    .ts-h2 { font-size: clamp(2rem, 7vw, 2.9rem); line-height: 1.1; font-weight: 700; margin-top: 18px; max-width: 34rem; }
+    .ts-steps { display: grid; grid-template-columns: 1fr; margin-top: 44px; border-top: 1px solid var(--ts-ink); }
+    @media (min-width: 768px) { .ts-steps { grid-template-columns: repeat(3, 1fr); } }
+    .ts-step { padding: 22px 0 26px; border-top: 1px solid var(--ts-line); }
+    .ts-step:first-child { border-top: 0; }
+    @media (min-width: 768px) { .ts-step { padding: 28px 28px 30px; border-top: 0; border-left: 1px solid var(--ts-line); } .ts-step:first-child { padding-left: 0; border-left: 0; } }
+    .ts-step .n { font: 700 3.1rem/1 'Gelasio', Georgia, serif; color: var(--ts-gold); }
+    .ts-step h3 { font: 700 1.45rem/1.2 'Gelasio', Georgia, serif; margin-top: 18px; color: var(--ts-ink); }
+    .ts-step p { margin-top: 10px; color: var(--ts-mut); font-size: 15px; line-height: 1.6; }
+
+    /* ---- black price block ---- */
+    .ts-price { background: #16130F; color: #F7EFD9; border-radius: 28px; padding: 40px 26px; display: grid; gap: 30px; align-items: center; }
+    @media (min-width: 768px) { .ts-price { grid-template-columns: 1fr 1fr; padding: 56px 52px; border-radius: 36px; } }
+    .ts-price .lab { color: #CFC6B2; font-size: 15px; }
+    .ts-price .big { font: 600 clamp(3.4rem, 13vw, 4.6rem)/1 'Gelasio', Georgia, serif; color: #F7E9BF; margin: 10px 0 12px; letter-spacing: -.02em; }
+    .ts-price .big .from { font: 500 15px 'DM Sans', sans-serif; letter-spacing: 0; color: #CFC6B2; margin-right: 10px; }
+    .ts-price .sub { color: #CFC6B2; font-size: 14.5px; line-height: 1.55; }
+    .ts-price ul { display: grid; gap: 14px; font-size: 15px; color: #F2EAD6; }
+    .ts-price li { display: flex; gap: 12px; align-items: center; }
+    .ts-price li svg { width: 15px; height: 15px; flex: 0 0 15px; color: var(--ts-gold2); }
+    .ts-price .ts-btn { margin-top: 26px; }
+    #view-public-home .ts-price a.ts-btn-gold { color: #16130F; }
+
+    /* footer + misc */
+    #view-public-home footer a.underline { text-decoration-color: rgba(22,19,15,.3); }
+    #view-public-home #cart-drawer .rounded-xl { border-radius: 14px; }
+
+    /* ---- reveal on scroll (opacity + transform only). Only active when JS adds .ts-anim ---- */
+    #view-public-home.ts-anim .rv { opacity: 0; transform: translateY(18px); transition: opacity .7s ease, transform .7s cubic-bezier(.2,.7,.2,1); transition-delay: var(--d, 0s); }
+    #view-public-home.ts-anim .rv.in { opacity: 1; transform: none; }
+    @media (prefers-reduced-motion: reduce) {
+      #view-public-home.ts-anim .rv { opacity: 1; transform: none; transition: none; }
+      .hv-nfc i { animation: none; opacity: .35; } .hv-nfc i:nth-child(1) { transform: scale(.5); } .hv-nfc i:nth-child(2) { transform: scale(.8); } .hv-nfc i:nth-child(3) { transform: scale(1.1); }
+      .hv-caret { animation: none; }
+      #view-public-home button:active, #view-public-home a:active, #view-public-home .ts-btn:active { transform: none; }
+    }
+    @media (max-width: 440px) { #view-public-home .ts-head .ts-cartbtn { padding: .55rem .7rem; } }
   </style>
+  <!-- Tailwind CSS (static build, self-hosted). Kept LAST in <head> like the old CDN, so utility classes override the custom styles exactly as before -->
+  <link rel="stylesheet" href="tailwind.css">
 </head>
 <body class="bg-slate-950 text-slate-100 min-h-screen antialiased flex flex-col">
   <!-- ========================================== -->
@@ -455,38 +637,29 @@
   <!-- ========================================== -->
   <div id="view-public-home" class="hidden min-h-screen bg-[#090b0f] text-slate-100">
 <!-- Navbar -->
-  <header class="sticky top-0 z-40 bg-[#090b0f]/90 backdrop-blur-md border-b border-slate-800/80">
-    <div class="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between gap-4">
-      <a href="#hero" class="flex items-center gap-2.5 shrink-0">
-        <div class="w-9 h-9 rounded-xl gold-gradient flex items-center justify-center text-slate-950 font-extrabold text-sm shadow">TS</div>
-        <div>
-          <span class="font-bold text-white tracking-tight text-base block leading-none">TapSpot</span>
-          <span class="text-[10px] text-amber-400/90 font-medium tracking-wider uppercase">Smart NFC Studio</span>
-        </div>
+  <header class="ts-head sticky top-0 z-40" id="ts-head">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 sm:h-[72px] flex items-center justify-between gap-4">
+      <a href="#hero" class="ts-logo" aria-label="TapSpot home">
+        <span class="ts-logo-mark" aria-hidden="true">T</span>
+        <span class="ts-logo-word">TapSpot</span>
       </a>
 
-      <nav class="hidden lg:flex items-center gap-6 text-sm font-medium text-slate-300">
-        <a href="#cards" class="hover:text-amber-400 transition">Cards</a>
-        <a href="#demo" class="hover:text-amber-400 transition">Live Demo</a>
-        <a href="#bundles" class="hover:text-amber-400 transition">Bundles</a>
-        <a href="#why" class="hover:text-amber-400 transition">Why TapSpot</a>
-        <a href="#faq" class="hover:text-amber-400 transition">FAQ</a>
+      <nav class="hidden lg:flex items-center gap-8 ts-nav" aria-label="Main">
+        <a href="#cards">Cards</a>
+        <a href="#demo">Live demo</a>
+        <a href="#bundles">Bundles</a>
+        <a href="#why">Why TapSpot</a>
+        <a href="#faq">FAQ</a>
       </nav>
 
       <div class="flex items-center gap-2.5">
-        <button type="button" onclick="openAdminFromHome()" class="px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 hover:border-amber-400/60 text-xs font-semibold text-slate-200 hover:text-amber-300 flex items-center gap-1.5 transition">
-          <i data-lucide="lock" class="w-3.5 h-3.5 text-amber-400"></i>
-          <span>Login</span>
-        </button>
-        <button type="button" id="btn-open-cart" class="relative px-3.5 py-2 rounded-xl bg-slate-900 border border-slate-700 hover:border-amber-400/60 text-xs font-semibold text-white flex items-center gap-2 transition">
-          <i data-lucide="shopping-bag" class="w-4 h-4 text-amber-400"></i>
+        <button type="button" id="btn-open-cart" class="ts-cartbtn relative" aria-label="Open cart">
+          <i data-lucide="shopping-bag" class="w-4 h-4"></i>
           <span>Cart</span>
-          <span id="cart-badge" class="px-1.5 py-0.5 rounded-full bg-amber-400 text-slate-950 text-[10px] font-extrabold">0</span>
+          <span id="cart-badge">0</span>
         </button>
-        <a href="#cards" class="hidden sm:inline-flex items-center gap-1.5 px-4 py-2 rounded-xl gold-gradient text-slate-950 font-bold text-xs shadow hover:opacity-95 transition">
-          Get Your Card
-        </a>
-        <button type="button" id="btn-mobile-menu" class="lg:hidden p-2 rounded-xl bg-slate-900 border border-slate-800 text-slate-200" aria-label="Toggle Menu">
+        <a href="#cards" class="ts-btn ts-btn-dark ts-btn-sm hidden sm:inline-flex">Get your card</a>
+        <button type="button" id="btn-mobile-menu" class="lg:hidden ts-menubtn" aria-label="Toggle Menu">
           <i data-lucide="menu" class="w-5 h-5"></i>
         </button>
       </div>
@@ -494,75 +667,103 @@
 
     <!-- Mobile Menu -->
     <div id="mobile-menu" class="hidden lg:hidden border-t border-slate-800 bg-[#0d1017] px-4 py-3 space-y-2 text-sm">
-      <a href="#cards" class="mobile-nav-link block py-1.5 text-slate-300 hover:text-amber-400">Cards & Pricing</a>
-      <a href="#demo" class="mobile-nav-link block py-1.5 text-slate-300 hover:text-amber-400">Live 1-Tap Demo</a>
-      <a href="#bundles" class="mobile-nav-link block py-1.5 text-slate-300 hover:text-amber-400">Multi-Card Bundles</a>
-      <a href="#why" class="mobile-nav-link block py-1.5 text-slate-300 hover:text-amber-400">Why TapSpot</a>
-      <a href="#faq" class="mobile-nav-link block py-1.5 text-slate-300 hover:text-amber-400">FAQ</a>
-      <button type="button" onclick="openAdminFromHome()" class="w-full text-left py-1.5 text-amber-400 font-bold">Admin Login</button>
+      <a href="#cards" class="mobile-nav-link block py-2 text-slate-300 hover:text-amber-400">Cards &amp; Pricing</a>
+      <a href="#demo" class="mobile-nav-link block py-2 text-slate-300 hover:text-amber-400">Live 1-Tap Demo</a>
+      <a href="#bundles" class="mobile-nav-link block py-2 text-slate-300 hover:text-amber-400">Multi-Card Bundles</a>
+      <a href="#why" class="mobile-nav-link block py-2 text-slate-300 hover:text-amber-400">Why TapSpot</a>
+      <a href="#faq" class="mobile-nav-link block py-2 text-slate-300 hover:text-amber-400">FAQ</a>
     </div>
   </header>
 
   <!-- Hero Section -->
-  <section id="hero" class="relative pt-10 pb-16 sm:pt-16 sm:pb-24 px-4 overflow-hidden">
-    <div class="absolute inset-0 pointer-events-none opacity-25" style="background: radial-gradient(circle at 70% 20%, rgba(212,175,55,0.22), transparent 55%);"></div>
-    <div class="max-w-6xl mx-auto grid lg:grid-cols-12 gap-10 items-center relative">
-      <div class="lg:col-span-7 space-y-6">
-        <div id="home-hero-badge" class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-amber-400/10 border border-amber-400/30 text-amber-300 text-xs font-semibold">
-          <span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
-          NTAG213 NFC + Dynamic QR • Built in Jaipur
+  <section id="hero" class="relative px-4 sm:px-6 pt-10 pb-14 sm:pt-16 sm:pb-20 overflow-hidden">
+    <div class="max-w-6xl mx-auto grid lg:grid-cols-12 gap-12 lg:gap-8 items-center">
+      <div class="lg:col-span-7">
+        <div id="home-hero-badge" class="ts-eyebrow rv">NTAG213 NFC + Dynamic QR · Built in Jaipur</div>
+
+        <h1 id="home-hero-title" class="ts-h1 rv" style="--d:.06s">More Google reviews, <em>one tap</em> at a time.</h1>
+
+        <p id="home-hero-sub" class="ts-lede rv" style="--d:.12s">Keep TapSpot on your counter. Your customer taps their phone or scans the QR, and your Google review page, UPI, WiFi and Instagram open instantly. No app needed.</p>
+
+        <div class="flex flex-wrap items-center gap-3 mt-8 rv" style="--d:.18s">
+          <a href="#cards" class="ts-btn ts-btn-dark">Choose your cards</a>
+          <a href="#demo" class="ts-btn ts-btn-line">Try the live demo</a>
         </div>
 
-        <h1 id="home-hero-title" class="font-display text-4xl sm:text-5xl lg:text-6xl font-extrabold text-white leading-[1.1] tracking-tight">
-          More Google reviews, <span class="text-amber-400">one tap</span> at a time.
-        </h1>
+        <ul class="ts-ticks rv" style="--d:.24s">
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Pay once, ₹0 monthly</li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Works on iPhone &amp; Android</li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>60-second setup</li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Same-day delivery in Jaipur</li>
+        </ul>
+      </div>
 
-        <p id="home-hero-sub" class="text-slate-300 text-base sm:text-lg max-w-xl leading-relaxed">
-          Keep TapSpot on your counter or table. Your customer taps their phone (or scans the QR) and your Google review page, UPI QR, WiFi &amp; socials open instantly — <strong class="text-white">zero monthly fees, lifetime free.</strong>
-        </p>
-
-        <div class="flex flex-wrap items-center gap-3 pt-1">
-          <a href="#cards" class="px-6 py-3.5 rounded-xl gold-gradient text-slate-950 font-extrabold text-sm gold-glow hover:opacity-95 transition flex items-center gap-2">
-            <span>Choose Your Cards</span>
-            <i data-lucide="arrow-right" class="w-4 h-4"></i>
-          </a>
-          <a href="#demo" class="px-5 py-3.5 rounded-xl bg-slate-900 border border-slate-700 hover:border-amber-400/50 text-white font-semibold text-sm transition flex items-center gap-2">
-            <i data-lucide="play-circle" class="w-4 h-4 text-amber-400"></i>
-            <span>Try Interactive Demo</span>
-          </a>
-        </div>
-
-        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-4 border-t border-slate-800/80">
-          <div>
-            <p class="text-xs font-bold text-white">No App Needed</p>
-            <p class="text-[11px] text-slate-400">iPhone &amp; Android</p>
-          </div>
-          <div>
-            <p class="text-xs font-bold text-white">Pay Once</p>
-            <p class="text-[11px] text-slate-400">₹0 Monthly Fee</p>
-          </div>
-          <div>
-            <p class="text-xs font-bold text-white">Edit Anytime</p>
-            <p class="text-[11px] text-slate-400">PIN-Protected Hub</p>
-          </div>
-          <div>
-            <p class="text-xs font-bold text-white">60-Sec Setup</p>
-            <p class="text-[11px] text-slate-400">Same-Day in Jaipur</p>
+      <div class="lg:col-span-5 rv" style="--d:.12s">
+        <div class="hv" role="img" aria-label="A black and gold TapSpot standee next to a phone showing a review being written">
+          <div class="hv-stage">
+            <div class="hv-standee">
+              <img id="home-hero-img" class="hv-photo hero-wait" alt="TapSpot standee" src="data:image/gif;base64,R0lGODlhAQABAAAAACw=">
+              <span class="hv-brand">TapSpot</span>
+              <p class="hv-line">Love us?<br>Tap &amp; review.</p>
+              <div class="hv-qr"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 25 25" shape-rendering="crispEdges"><path stroke="#16130F" d="M0 0.5h7m1 0h3m1 0h1m1 0h1m3 0h7M0 1.5h1m5 0h1m1 0h5m3 0h1m1 0h1m5 0h1M0 2.5h1m1 0h3m1 0h1m1 0h3m2 0h1m1 0h2m1 0h1m1 0h3m1 0h1M0 3.5h1m1 0h3m1 0h1m3 0h2m2 0h3m1 0h1m1 0h3m1 0h1M0 4.5h1m1 0h3m1 0h1m1 0h2m1 0h1m1 0h2m1 0h1m1 0h1m1 0h3m1 0h1M0 5.5h1m5 0h1m2 0h1m1 0h4m1 0h1m1 0h1m5 0h1M0 6.5h7m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h7M10 7.5h1m3 0h3M0 8.5h1m2 0h6m1 0h1m2 0h2m1 0h2m2 0h1m1 0h3M0 9.5h1m1 0h4m3 0h1m4 0h3m2 0h5M0 10.5h2m1 0h1m2 0h2m1 0h1m2 0h1m1 0h2m1 0h2m1 0h2m2 0h1M0 11.5h1m4 0h1m2 0h2m1 0h1m2 0h1m3 0h2m1 0h4M5 12.5h3m1 0h1m3 0h3m2 0h1m5 0h1M0 13.5h1m1 0h2m1 0h1m1 0h1m2 0h1m1 0h1m2 0h3m2 0h1m2 0h1M0 14.5h2m1 0h1m1 0h5m4 0h2m2 0h1m1 0h5M0 15.5h1m3 0h1m3 0h1m1 0h1m1 0h4m2 0h2m1 0h2m1 0h1M0 16.5h1m1 0h3m1 0h2m3 0h2m3 0h5m1 0h2M8 17.5h2m1 0h1m4 0h1m3 0h1m1 0h2M0 18.5h7m1 0h1m1 0h1m1 0h3m1 0h1m1 0h1m1 0h1m3 0h1M0 19.5h1m5 0h1m1 0h2m1 0h1m1 0h1m1 0h2m3 0h1M0 20.5h1m1 0h3m1 0h1m1 0h4m1 0h1m1 0h6m3 0h1M0 21.5h1m1 0h3m1 0h1m1 0h1m1 0h1m1 0h2m2 0h3m4 0h2M0 22.5h1m1 0h3m1 0h1m2 0h1m1 0h1m1 0h1m1 0h1m4 0h5M0 23.5h1m5 0h1m2 0h1m1 0h3m1 0h1m1 0h4m1 0h3M0 24.5h7m1 0h2m1 0h3m2 0h1m4 0h1m2 0h1"/></svg>
+</div>
+              <div class="hv-nfc" aria-hidden="true"><i></i><i></i><i></i></div>
+            </div>
+            <div class="hv-phone">
+              <div class="hv-notch"></div>
+              <div class="hv-head">
+                <span class="hv-av">RS</span>
+                <div><b>The Rajwada Studio</b><small>★ 4.9 · Verified hub</small></div>
+              </div>
+              <div class="hv-stars" aria-hidden="true"><span>★</span><span>★</span><span>★</span><span>★</span><span>★</span></div>
+              <p class="hv-review"><span class="hv-ghost" id="hv-full" aria-hidden="true">Lovely staff and a spotless place. The haircut was exactly what I wanted and the service was quick. Highly recommend</span><span class="hv-live"><span id="hv-typed">Lovely staff and a spotless place. The haircut was exactly what I wanted and the service was quick. Highly recommend</span><span class="hv-caret" aria-hidden="true"></span></span></p>
+              <span class="hv-copy">Copy &amp; post on Google</span>
+              <div class="hv-pills" aria-hidden="true"><span>UPI</span><span>WiFi</span><span>Instagram</span></div>
+            </div>
           </div>
         </div>
       </div>
+    </div>
+  </section>
 
-      <div class="lg:col-span-5">
-        <div class="glass-card rounded-3xl p-3 sm:p-4 gold-glow relative">
-          <img src="data:image/webp;base64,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" id="home-hero-img" alt="TapSpot Black and Gold Smart NFC Review Standee" class="w-full h-auto rounded-2xl object-cover">
-          <div class="mt-3 flex items-center justify-between px-2 pb-1">
-            <div>
-              <p class="text-xs font-bold text-white">Black &amp; Gold Signature Standee</p>
-              <p class="text-[11px] text-slate-400">3.5" × 3.5" Acrylic + Wooden Easel</p>
-            </div>
-            <span id="home-hero-price-pill" class="px-3 py-1 rounded-full bg-amber-400/15 border border-amber-400/40 text-amber-300 text-xs font-bold">From ₹1,199</span>
-          </div>
-        </div>
+  <!-- Numbers strip -->
+  <section class="ts-stats" aria-label="TapSpot at a glance">
+    <div class="ts-stats-grid">
+      <div class="ts-stat rv"><b>₹0</b><span>monthly fee, ever</span></div>
+      <div class="ts-stat rv" style="--d:.06s"><b><span data-count="60" style="display:inline;margin:0;font:inherit;color:inherit">60</span> sec</b><span>to set up a card</span></div>
+      <div class="ts-stat rv" style="--d:.12s"><b>NFC + QR</b><span>on every card</span></div>
+      <div class="ts-stat rv" style="--d:.18s"><b>Same day</b><span>delivery in Jaipur</span></div>
+    </div>
+  </section>
+
+  <!-- How it works -->
+  <section id="how" class="px-4 sm:px-6 py-16 sm:py-24">
+    <div class="max-w-6xl mx-auto">
+      <div class="ts-eyebrow rv">How it works</div>
+      <h2 class="ts-h2 rv" style="--d:.06s">From counter to Google review in under a minute.</h2>
+      <div class="ts-steps">
+        <div class="ts-step rv"><div class="n">1</div><h3>Customer taps</h3><p>They hold their phone to the card, or scan the QR. No app, no typing.</p></div>
+        <div class="ts-step rv" style="--d:.08s"><div class="n">2</div><h3>Review is ready</h3><p>They pick the stars and a natural review is written for them. They can change every word.</p></div>
+        <div class="ts-step rv" style="--d:.16s"><div class="n">3</div><h3>Posted on Google</h3><p>One tap opens your Google review page. They paste it and post.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Price block -->
+  <section class="px-4 sm:px-6 pb-16 sm:pb-24">
+    <div class="ts-price max-w-6xl mx-auto rv">
+      <div>
+        <p class="lab">Black &amp; Gold signature standee</p>
+        <p class="big"><span class="from">From</span><span id="home-hero-price-pill" data-plain="1">₹1,199</span></p>
+        <p class="sub">one-time · 3.5" × 3.5" acrylic with wooden easel</p>
+      </div>
+      <div>
+        <ul>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Unlimited taps and scans</li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>PIN-protected hub you can edit anytime</li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Page hosting included, no renewals</li>
+        </ul>
+        <a id="price-wa" href="https://wa.me/917665219980?text=Hello%20TapSpot!%20I%20would%20like%20to%20order%20a%20TapSpot%20card." target="_blank" rel="noopener" class="ts-btn ts-btn-gold">Order on WhatsApp</a>
       </div>
     </div>
   </section>
@@ -778,7 +979,7 @@
 
         <div class="glass-card rounded-2xl p-6 space-y-2.5">
           <div class="w-10 h-10 rounded-xl bg-amber-400/15 flex items-center justify-center text-amber-400">
-            <i data-lucide="sparkles" class="w-5 h-5"></i>
+            <i data-lucide="message-square-quote" class="w-5 h-5"></i>
           </div>
           <h3 class="font-bold text-white text-base">Zero-Repeat Smart Reviews</h3>
           <p class="text-xs text-slate-400 leading-relaxed">Customers don't know what to write — TapSpot gives fresh, natural review ideas every time so they copy &amp; post in 10 seconds.</p>
@@ -854,7 +1055,7 @@
   </footer>
 
   <!-- Floating WhatsApp Button -->
-  <a id="float-wa" href="https://wa.me/917665219980?text=Namaste%20TapSpot!%20Mujhe%20apni%20shop%20ke%20liye%20NFC%20card%20ki%20jankari%20chahiye." target="_blank" rel="noopener" class="fixed bottom-5 right-5 z-40 w-12 h-12 rounded-full bg-emerald-500 hover:bg-emerald-400 text-white shadow-xl flex items-center justify-center transition" aria-label="Chat on WhatsApp">
+  <a id="float-wa" href="https://wa.me/917665219980?text=Hello%20TapSpot!%20I%20would%20like%20to%20know%20more%20about%20the%20NFC%20card%20for%20my%20shop." target="_blank" rel="noopener" class="fixed bottom-5 right-5 z-40 w-12 h-12 rounded-full bg-emerald-500 hover:bg-emerald-400 text-white shadow-xl flex items-center justify-center transition" aria-label="Chat on WhatsApp">
     <i data-lucide="message-circle" class="w-6 h-6"></i>
   </a>
 
@@ -988,9 +1189,11 @@
 
       <p id="hub-tagline" class="hidden text-xs text-slate-400 mt-0.5"></p>
       <div id="hub-rating" class="hidden inline-flex items-center gap-1.5 mt-2 px-3 py-1 rounded-full border border-amber-500/30 text-[11px] font-semibold text-amber-300"></div>
+      <div id="hub-festival" class="hidden mt-3 px-3 py-2 rounded-xl border text-xs font-extrabold text-center text-white tracking-wide"></div>
       <div id="hub-banner" class="hidden mt-3 px-3 py-2.5 rounded-xl border border-rose-400/50 bg-gradient-to-r from-rose-500/15 to-amber-500/15 text-xs font-bold text-rose-100 text-center"></div>
       <div id="hub-offer" class="hidden mt-3 px-3 py-2 rounded-xl border border-dashed border-amber-400/60 bg-amber-500/5 text-xs font-semibold text-amber-100"></div>
       <div id="hub-repeat" class="hidden mt-3 px-3 py-2 rounded-xl border border-dashed border-emerald-400/60 bg-emerald-500/5 text-xs font-semibold text-emerald-100"></div>
+      <div id="hub-photos" class="hidden mt-3 -mx-1 px-1 flex gap-2 overflow-x-auto snap-x snap-mandatory" style="scrollbar-width:none"></div>
       <div id="hub-proof" class="hidden mt-2 text-[11px] font-semibold text-slate-300"></div>
 
       <p id="hub-subtitle" class="text-[11px] text-slate-400 mt-2 mb-5">Choose an action below to connect instantly</p>
@@ -1151,7 +1354,7 @@
 
       <div class="mt-5 pt-3 border-t border-slate-800 flex flex-col items-center gap-1">
         <span class="text-[9px] text-slate-500 tracking-wider uppercase font-semibold">Powered by TapSpot NFC</span>
-        <a href="https://wa.me/917665219980?text=Hello%20Yash%2C%20maine%20aapka%20TapSpot%20NFC%20Card%20dekha%20hai.%20Mujhe%20apne%20business%20ke%20liye%20order%20karna%20hai!"
+        <a href="https://wa.me/917665219980?text=Hello%20Yash%2C%20I%20saw%20your%20TapSpot%20NFC%20card.%20I%20would%20like%20to%20order%20one%20for%20my%20business!"
            target="_blank"
            class="hub-powered-phone text-[11px] font-mono font-bold text-indigo-400 hover:text-indigo-300 tracking-wider transition" rel="noopener noreferrer">
           7665219980
@@ -1289,10 +1492,10 @@
       </div>
       <div id="act-tap-chart" class="hidden mb-4"></div>
       <div id="act-feedback-box" class="hidden mb-4 p-3 bg-slate-950/60 border border-amber-500/30 rounded-xl">
-        <div class="text-[11px] font-bold text-amber-200 uppercase mb-1.5">Customer feedback <span class="normal-case font-medium text-slate-500">(private, 30 din baad apne aap hat jata hai)</span></div>
+        <div class="text-[11px] font-bold text-amber-200 uppercase mb-1.5">Customer feedback <span class="normal-case font-medium text-slate-500">(private, removed automatically after 30 days)</span></div>
         <div id="act-feedback-list" class="space-y-1.5 text-[11px] text-slate-300 max-h-48 overflow-y-auto"></div>
       </div>
-      <button type="button" id="act-staff-guide" onclick="openStaffGuide((activeCardDoc && activeCardDoc.title && activeCardDoc.title !== activeCardDoc.id) ? activeCardDoc.title : '')" class="hidden mb-4 w-full py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-slate-200">Staff ke liye guide (print karein)</button>
+      <button type="button" id="act-staff-guide" onclick="openStaffGuide((activeCardDoc && activeCardDoc.title && activeCardDoc.title !== activeCardDoc.id) ? activeCardDoc.title : '')" class="hidden mb-4 w-full py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-slate-200">Staff guide (print for your team)</button>
 
       <form id="form-activation" onsubmit="handleActivationSubmit(event)" class="space-y-3.5">
         <!-- Business Name -->
@@ -1545,8 +1748,6 @@
           <option value="zero">0 taps wale</option>
           <option value="stale">15+ din se tap nahi</option>
           <option value="unpaid">Payment pending</option>
-          <option value="expired">Paid-till khatam (expired)</option>
-          <option value="soon">Paid-till 30 din me khatam</option>
         </select>
         <select id="list-sort" onchange="onListControl()" class="bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-xs font-semibold text-white focus:outline-none focus:border-indigo-500">
           <option value="id">Sort: Card ID</option>
@@ -1933,6 +2134,21 @@
             </div>
             <div class="p-3 bg-slate-900/60 border border-slate-800 rounded-xl flex items-center justify-between gap-3">
               <div>
+                <div class="text-xs font-bold text-white">Festival theme (all cards)</div>
+                <div class="text-[10px] text-slate-400">Shows a festive greeting and colour on every customer page until the date you set. Choose Off to stop.</div>
+              </div>
+              <div class="flex flex-col gap-1.5 items-end">
+                <select id="se-festival" class="bg-slate-950 border border-slate-700 rounded-lg px-2 py-1.5 text-xs text-white">
+                  <option value="">Off</option>
+                  <option value="diwali">Diwali</option><option value="holi">Holi</option><option value="christmas">Christmas</option>
+                  <option value="newyear">New Year</option><option value="republic">Republic Day</option><option value="independence">Independence Day</option>
+                  <option value="eid">Eid</option><option value="rakhi">Raksha Bandhan</option>
+                </select>
+                <input type="date" id="se-festival-until" title="Until (optional)" class="bg-slate-950 border border-slate-700 rounded-lg px-2 py-1 text-xs text-white">
+              </div>
+            </div>
+            <div class="p-3 bg-slate-900/60 border border-slate-800 rounded-xl flex items-center justify-between gap-3">
+              <div>
                 <div class="text-xs font-bold text-white">Star picker in AI style (default for all cards)</div>
                 <div class="text-[10px] text-slate-400">Need a different setting for one card? Change "Star picker mode" in its Edit window</div>
               </div>
@@ -2153,17 +2369,6 @@
           </select>
         </div>
 
-        <div id="edit-group-privategate" class="p-3 bg-emerald-950/30 border border-emerald-500/30 rounded-xl flex items-center justify-between">
-          <div>
-            <div class="text-xs font-bold text-white flex items-center gap-1.5">
-              <i data-lucide="shield-check" class="w-3.5 h-3.5 text-emerald-400"></i>
-              <span>1–3★ Private Feedback (Paid)</span>
-            </div>
-            <div class="text-[10px] text-slate-400">ON: 1–3 star par auto review yahin submit hoke aap &amp; merchant ke paas jayega</div>
-          </div>
-          <input type="checkbox" id="edit-input-privategate" class="w-4 h-4 accent-emerald-500 rounded cursor-pointer">
-        </div>
-
         <div id="edit-group-premium" class="p-3 bg-amber-950/30 border border-amber-500/30 rounded-xl flex items-center justify-between">
           <div>
             <div class="text-xs font-bold text-white flex items-center gap-1.5">
@@ -2255,14 +2460,9 @@
               <option value="pending">Pending</option>
             </select>
           </div>
-          <div>
-            <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Paid till (optional, plan / Smart Pro ki aakhri tareekh)</label>
-            <input type="date" id="edit-input-paidtill"
-              class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-indigo-500 font-sans">
-          </div>
         </div>
         <div id="edit-feedback-box" class="hidden p-3 bg-slate-950/40 border border-amber-500/30 rounded-xl">
-          <div class="text-[11px] font-bold text-amber-200 uppercase mb-1.5">Customer feedback <span class="normal-case font-medium text-slate-500">(private, 30 din baad apne aap hat jata hai)</span></div>
+          <div class="text-[11px] font-bold text-amber-200 uppercase mb-1.5">Customer feedback <span class="normal-case font-medium text-slate-500">(private, removed automatically after 30 days)</span></div>
           <div id="edit-feedback-list" class="space-y-1.5 text-[11px] text-slate-300 font-sans max-h-48 overflow-y-auto"></div>
         </div>
         <div id="edit-history-box" class="hidden p-3 bg-slate-950/40 border border-slate-700 rounded-xl">
@@ -2378,7 +2578,7 @@
     // ---- Linked cards: "main card" ki details dusre cards pe dikhana (har card ki apni ID/QR/PIN/taps alag) ----
     const LINK_FIELDS = ['title', 'category', 'url', 'insta', 'whatsapp', 'logo', 'cover', 'tagline', 'rating', 'reviewCount',
       'offer', 'maps', 'phone', 'upi', 'menuUrl', 'brandColor', 'wifiName', 'wifiPass', 'hubTheme', 'premiumPage', 'aiEnabled',
-      'showTapProof', 'editable', 'starMode', 'reviewStyle', 'privateGate', 'bannerText', 'bannerUntil', 'repeatOffer'];
+      'showTapProof', 'editable', 'starMode', 'reviewStyle', 'bannerText', 'bannerUntil', 'repeatOffer', 'photo1', 'photo2', 'photo3', 'photo4'];
     function resolveLinkedDoc(doc) {
       try {
         if (!doc.exists) return Promise.resolve(doc);
@@ -2865,8 +3065,6 @@
         case 'zero': return !(tag.taps > 0);
         case 'stale': { const l = lastTapInfo(tag); return isActivated(tag) && (l.never || l.stale); }
         case 'unpaid': return (clientsMap[tag.id] || {}).payStatus === 'pending';
-        case 'expired': { const p = paidTillInfo(tag); return !!p && p.state === 'expired'; }
-        case 'soon': { const p = paidTillInfo(tag); return !!p && p.state === 'soon'; }
         default: return true;
       }
     }
@@ -2898,17 +3096,6 @@
     }
 
     // ---- client details (admin-only collection) ----
-    // Paid till: 'expired' (khatam), 'soon' (30 din ke andar), 'ok', ya '' (set nahi)
-    function paidTillInfo(tag) {
-      const s = (clientsMap[tag.id] || {}).paidTill;
-      if (!s || !/^\d{4}-\d{2}-\d{2}$/.test(s)) return null;
-      const end = Date.parse(s + 'T00:00:00Z');           // IST din ke hisaab se: aaj ki IST tareekh se compare
-      const today = Date.parse(istDateKey(0) + 'T00:00:00Z');
-      const days = Math.round((end - today) / DAY_MS);
-      const label = new Date(end).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
-      return { days, label, state: days < 0 ? 'expired' : (days <= 30 ? 'soon' : 'ok') };
-    }
-
     function adminInfoHtml(tag) {
       let _lk = '';
       if (tag.mainId) _lk = `<div class="text-[10px] font-sans font-bold text-indigo-300 truncate">&rarr; ${esc(tag.mainId)}</div>`;
@@ -2920,18 +3107,11 @@
       if (c.amount !== undefined && c.amount !== null && c.amount !== '') parts.push('Rs ' + esc(Number(c.amount).toLocaleString('en-IN')));
       if (c.payStatus === 'paid') parts.push('<span class="text-emerald-400">Paid</span>');
       if (c.payStatus === 'pending') parts.push('<span class="text-amber-400">Pending</span>');
-      const _pt = paidTillInfo(tag);
-      let _ptHtml = '';
-      if (_pt) {
-        const col = _pt.state === 'expired' ? 'text-rose-400' : (_pt.state === 'soon' ? 'text-amber-400' : 'text-slate-400');
-        const txt = _pt.state === 'expired' ? ('Khatam ' + _pt.label + ' (' + (-_pt.days) + ' din pehle)') : ('Till ' + _pt.label + (_pt.state === 'soon' ? ' (' + _pt.days + ' din)' : ''));
-        _ptHtml = '<div class="text-[10px] font-sans font-bold ' + col + ' truncate">' + esc(txt) + '</div>';
-      }
-      return _lk + (parts.length ? `<div class="text-[10px] font-sans text-slate-400 truncate">${parts.join(' • ')}</div>` : '') + _ptHtml;
+      return _lk + (parts.length ? `<div class="text-[10px] font-sans text-slate-400 truncate">${parts.join(' • ')}</div>` : '');
     }
 
     // ---- Change history (sirf field ke naam + kisne + kab) ----
-    const HIST_LABELS = { url: 'Google link', title: 'Name', category: 'Category', insta: 'Instagram', whatsapp: 'WhatsApp', phone: 'Call no.', logo: 'Logo', cover: 'Cover', tagline: 'Tagline', offer: 'Offer', rating: 'Rating', reviewCount: 'Review count', maps: 'Maps', menuUrl: 'Menu link', upi: 'UPI', wifiName: 'WiFi name', wifiPass: 'WiFi password', brandColor: 'Brand color', bannerText: 'Festival banner', bannerUntil: 'Banner date', repeatOffer: 'Welcome-back offer', hubTheme: 'Theme', premiumPage: 'Premium page', aiEnabled: 'Smart Review', reviewStyle: 'Review style', starMode: 'Star mode', showTapProof: 'Tap proof', showQrDownload: 'QR download', editable: 'Permissions', mainId: 'Linked main' };
+    const HIST_LABELS = { url: 'Google link', title: 'Name', category: 'Category', insta: 'Instagram', whatsapp: 'WhatsApp', phone: 'Call no.', logo: 'Logo', cover: 'Cover', tagline: 'Tagline', offer: 'Offer', rating: 'Rating', reviewCount: 'Review count', maps: 'Maps', menuUrl: 'Menu link', upi: 'UPI', wifiName: 'WiFi name', wifiPass: 'WiFi password', brandColor: 'Brand color', bannerText: 'Festival banner', bannerUntil: 'Banner date', repeatOffer: 'Welcome-back offer', photo1: 'Photo 1', photo2: 'Photo 2', photo3: 'Photo 3', photo4: 'Photo 4', hubTheme: 'Theme', premiumPage: 'Premium page', aiEnabled: 'Smart Review', reviewStyle: 'Review style', starMode: 'Star mode', showTapProof: 'Tap proof', showQrDownload: 'QR download', editable: 'Permissions', mainId: 'Linked main' };
     function renderHistory(card) {
       const box = document.getElementById('edit-history-box'), list = document.getElementById('edit-history-list');
       if (!box || !list) return;
@@ -2960,7 +3140,6 @@
       document.getElementById('edit-input-client').value = c.clientName || '';
       document.getElementById('edit-input-amount').value = (c.amount === undefined || c.amount === null) ? '' : c.amount;
       document.getElementById('edit-input-pay').value = c.payStatus || '';
-      const _pt = document.getElementById('edit-input-paidtill'); if (_pt) _pt.value = c.paidTill || '';
     }
 
     function readClientFields() {
@@ -2974,14 +3153,11 @@
         amount = Math.round(n);
       }
       if (!['', 'paid', 'pending'].includes(pay)) return { data: null, error: "Payment status galat hai." };
-      const _ptEl = document.getElementById('edit-input-paidtill');
-      const paidTill = _ptEl ? String(_ptEl.value || '').trim() : '';
-      if (paidTill && !/^\d{4}-\d{2}-\d{2}$/.test(paidTill)) return { data: null, error: "Paid till ki tareekh galat hai." };
-      return { data: { clientName: name, amount, payStatus: pay, paidTill }, error: '' };
+      return { data: { clientName: name, amount, payStatus: pay }, error: '' };
     }
 
     function saveClientData(id, data) {
-      const empty = !data.clientName && data.amount === '' && !data.payStatus && !data.paidTill;
+      const empty = !data.clientName && data.amount === '' && !data.payStatus;
       if (empty && !clientsMap[id]) return Promise.resolve();
       return db.collection(CLIENTS_COLLECTION).doc(id).set(data, { merge: true });
     }
@@ -3248,13 +3424,13 @@
 
     function downloadCsv() {
       if (!tags.length) { showToast("Export ke liye koi card nahi hai."); return; }
-      const head = ['Card ID', 'Type', 'Business', 'Category', 'Link', 'Instagram', 'WhatsApp', 'PIN', 'Taps', 'Last tap', 'Activated', 'Premium page', 'Client', 'Amount', 'Payment', 'Paid till'];
+      const head = ['Card ID', 'Type', 'Business', 'Category', 'Link', 'Instagram', 'WhatsApp', 'PIN', 'Taps', 'Last tap', 'Activated', 'Premium page', 'Client', 'Amount', 'Payment'];
       const rows = tags.map(t => {
         const c = clientsMap[t.id] || {};
         const p = getPin(t);
         return [t.id, t.type || t.id.slice(0, 3), (t.title && t.title !== t.id) ? t.title : '', t.category || '', t.url || '', t.insta || '', t.whatsapp || '',
           p === '—' ? '' : p, t.taps || 0, tsIso(t.lastTapAt), tsIso(t.activatedAt), t.premiumPage === false ? 'OFF' : 'ON',
-          c.clientName || '', c.amount === undefined ? '' : c.amount, c.payStatus || '', c.paidTill || ''];
+          c.clientName || '', c.amount === undefined ? '' : c.amount, c.payStatus || ''];
       });
       const csv = '﻿' + [head].concat(rows).map(r => r.map(csvCell).join(',')).join('\r\n');
       downloadFile(`tapspot-cards-${todayStamp()}.csv`, csv, 'text/csv;charset=utf-8');
@@ -3494,15 +3670,6 @@
         premiumPage: nextStatus
       }).then(() => {
         showToast(nextStatus ? `${cardId}: Premium Page ON` : `${cardId}: Premium Page OFF`);
-      }).catch(err => alert("Toggle failed: " + err.message));
-    }
-
-    function togglePrivateGate(cardId, currentStatus) {
-      const nextStatus = !currentStatus;
-      db.collection(COLLECTION_NAME).doc(cardId).update({
-        privateGate: nextStatus
-      }).then(() => {
-        showToast(nextStatus ? `${cardId}: 1–3★ Private Feedback ON` : `${cardId}: 1–3★ Private Feedback OFF`);
       }).catch(err => alert("Toggle failed: " + err.message));
     }
 
@@ -4125,8 +4292,8 @@
       document.getElementById('saf-title').innerText = itemLabel;
 
       const cleanWp = formatWhatsAppNumber(card.whatsapp);
-      const parkMsg = `Namaste! Aapki gaadi/bike (${itemLabel}) ki wajah se rasta block ho raha hai. Please thodi side kar lein. — TapSpot SafeTag Alert`;
-      const foundMsg = `Namaste! Mujhe aapka samaan (${itemLabel}) mila hai. Please wapas lene ke liye message karein. — TapSpot SafeTag`;
+      const parkMsg = `Hello! Your vehicle (${itemLabel}) is blocking the way. Please move it aside. — TapSpot SafeTag Alert`;
+      const foundMsg = `Hello! I found your item (${itemLabel}). Please message me to get it back. — TapSpot SafeTag`;
 
       document.getElementById('btn-saf-parking').href = `https://wa.me/${cleanWp}?text=${encodeURIComponent(parkMsg)}`;
       document.getElementById('btn-saf-found').href = `https://wa.me/${cleanWp}?text=${encodeURIComponent(foundMsg)}`;
@@ -4304,7 +4471,7 @@
 
     function fbWhen(t) { try { return new Date(t).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }); } catch (e) { return ''; } }
     function fbHtml(list) {
-      if (!list || !list.length) return '<div class="text-slate-500">Abhi koi private feedback nahi aaya (pichhle 30 din me).</div>';
+      if (!list || !list.length) return '<div class="text-slate-500">No private feedback in the last 30 days.</div>';
       return list.map(f => '<div class="p-2 bg-slate-900 border border-slate-800 rounded-lg"><div class="text-[10px] text-slate-500">' + esc(fbWhen(f.t)) + ' • ' + esc(String(f.s)) + ' star' + (f.c ? ' • <span class="text-emerald-300 font-mono">' + esc(f.c) + '</span>' : '') + '</div><div class="text-slate-200 mt-0.5 whitespace-pre-wrap break-words">' + esc(f.m) + '</div></div>').join('');
     }
     async function loadOwnerFeedback(id, pin) {
@@ -4339,25 +4506,25 @@
       lst.innerHTML = fbHtml(list); box.classList.remove('hidden');
     }
     function openStaffGuide(shop) {
-      const w = window.open('', '_blank'); if (!w) { showToast('Popup blocked: browser me popup allow karein.'); return; }
+      const w = window.open('', '_blank'); if (!w) { showToast('Popup blocked. Please allow popups in your browser.'); return; }
       const name = esc(shop || '');
-      w.document.write('<!doctype html><html lang="hi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Staff Guide</title><style>' +
-        'body{font-family:-apple-system,Segoe UI,Roboto,Noto Sans Devanagari,sans-serif;margin:0;padding:24px;color:#111;max-width:760px;margin:auto;line-height:1.55}' +
+      w.document.write('<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Staff Guide</title><style>' +
+        'body{font-family:-apple-system,Segoe UI,Roboto,sans-serif;margin:0;padding:24px;color:#111;max-width:760px;margin:auto;line-height:1.55}' +
         'h1{font-size:26px;margin:0 0 4px}.sub{color:#555;margin-bottom:18px}ol{padding-left:22px}li{margin-bottom:12px;font-size:18px}' +
         '.say{background:#f3f4f6;border-left:5px solid #d4af37;padding:10px 14px;border-radius:6px;font-weight:600;margin-top:6px}' +
         '.box{border:2px solid #111;border-radius:10px;padding:12px 16px;margin-top:16px}.no{border-color:#b91c1c}.no h2{color:#b91c1c}h2{font-size:19px;margin:0 0 6px}' +
         'ul{margin:0;padding-left:20px}.foot{margin-top:18px;color:#666;font-size:13px}button{font-size:16px;padding:10px 18px;margin-bottom:14px}@media print{button{display:none}body{padding:0}}' +
-        '</style></head><body><button onclick="window.print()">Print karein</button>' +
-        '<h1>Staff Guide: Google Review kaise dilwayein</h1><div class="sub">' + (name ? 'Dukaan: <b>' + name + '</b> &nbsp;|&nbsp; ' : '') + 'TapSpot review card</div>' +
+        '</style></head><body><button onclick="window.print()">Print this page</button>' +
+        '<h1>Staff Guide: How to get Google reviews</h1><div class="sub">' + (name ? 'Shop: <b>' + name + '</b> &nbsp;|&nbsp; ' : '') + 'TapSpot review card</div>' +
         '<ol>' +
-        '<li><b>Bill banate waqt customer se bolein:</b><div class="say">&ldquo;Sir/Madam, apna phone is card par tap kar dijiye aur 1 minute me Google par review de dijiye. Hamare liye bahut madad hogi.&rdquo;</div></li>' +
-        '<li><b>Card dikhayein:</b> Phone ka upar wala hissa card se lagwayein. Agar NFC na chale to card par bana <b>QR code</b> scan karwayein.</li>' +
-        '<li><b>Customer ko screen par ye karna hai:</b> 5 star pehle se chuna hoga aur review likha hua dikhega. Review par tap karein, wo copy ho jayega aur Google khul jayega. Wahan <b>Post</b> dabana hai.</li>' +
-        '<li><b>Customer ko review padhne ya badalne dein.</b> Chahe to apne shabdon me likhe.</li>' +
-        '<li><b>Agar customer khush nahi hai:</b> bahas na karein. Use bolein: <div class="say">&ldquo;Aap isi page par &lsquo;Tell the shop directly&rsquo; me likh dijiye, hum sudhar karenge.&rdquo;</div> Uski baat dhyan se sunein aur manager/owner ko batayein.</li>' +
+        '<li><b>At billing, tell the customer:</b><div class="say">&ldquo;Sir/Madam, please tap your phone on this card and leave us a quick Google review. It helps us a lot.&rdquo;</div></li>' +
+        '<li><b>Show the card:</b> The customer holds the top of the phone to the card. If NFC does not work, ask them to scan the <b>QR code</b> on the card.</li>' +
+        '<li><b>What the customer does:</b> A review is already written on the screen. They tap it, it is copied, and Google opens. They only need to press <b>Post</b>.</li>' +
+        '<li><b>Let the customer read or change the review.</b> They are free to write it in their own words.</li>' +
+        '<li><b>If the customer is not happy:</b> do not argue. Tell them: <div class="say">&ldquo;You can write to us directly on this page under &lsquo;Tell the shop directly&rsquo;. We will fix it.&rdquo;</div> Listen carefully and inform the manager or owner.</li>' +
         '</ol>' +
-        '<div class="box"><h2>Zaroor karein</h2><ul><li>Card counter par aisi jagah rakhein jahan customer ki nazar pade.</li><li>Card/stand saaf rakhein, uske upar kuch na rakhein.</li><li>Sabhi khush customers se muskurakar review ke liye kahein.</li><li>Naya number ya link badalna ho to owner ko batayein.</li></ul></div>' +
-        '<div class="box no"><h2>Ye bilkul na karein</h2><ul><li>Review ke badle paise, discount ya gift ka laalach na dein (Google ke rules ke khilaf hai).</li><li>Customer ko jabardasti ya baar baar na bolein.</li><li>Customer ke badle khud review na likhein.</li><li>Naraaz customer ko Google par review dene se rokein nahi.</li></ul></div>' +
+        '<div class="box"><h2>Please do</h2><ul><li>Keep the card on the counter where customers can see it.</li><li>Keep the card or stand clean and do not place things on it.</li><li>Politely ask every happy customer for a review.</li><li>Tell the owner if the number or link needs to change.</li></ul></div>' +
+        '<div class="box no"><h2>Please never</h2><ul><li>Offer money, discounts or gifts in return for a review. Google does not allow this.</li><li>Push or repeatedly ask a customer.</li><li>Write a review on behalf of a customer.</li><li>Stop an unhappy customer from posting on Google.</li></ul></div>' +
         '<div class="foot">TapSpot | tapspot.in</div></body></html>');
       w.document.close();
     }
@@ -4402,88 +4569,20 @@
       } else fb.classList.add('hidden');
     }
 
-    function renderPrivateReviewSubmit(reviewText, card, star) {
-      const container = document.getElementById('ai-reviews-container');
-      if (!container) return;
-      if (window._fbSent) {
-        const more = document.getElementById('ai-more-box'); if (more) more.classList.add('hidden');
-        container.innerHTML = `
-          <div class="p-4 bg-slate-950/90 border border-emerald-500/40 rounded-xl text-center space-y-1.5">
-            <div class="text-emerald-400 text-lg">✓</div>
-            <p class="text-xs font-bold text-emerald-300">Thank you! Your feedback has been submitted.</p>
-            <p class="text-[10.5px] text-slate-400">Your review has been shared directly with the owner.</p>
-          </div>`;
-        return;
-      }
-      container.innerHTML = `
-        <div class="p-3 bg-slate-950/80 border border-slate-800 rounded-xl space-y-2.5 text-left">
-          <div class="flex items-center justify-between">
-            <span class="text-[10.5px] font-bold text-amber-400">${'★'.repeat(star)}${'☆'.repeat(5 - star)} Your Review</span>
-            <span class="text-[10px] text-slate-400">Edit if you like</span>
-          </div>
-          <textarea id="pg-text" maxlength="500" rows="3" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-[11.5px] text-white leading-snug focus:outline-none focus:border-amber-400"></textarea>
-          <input type="tel" id="pg-contact" inputmode="tel" maxlength="20" placeholder="Phone number (optional)"
-            class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-amber-400">
-          <button type="button" id="pg-send" onclick="submitPrivateGateReview()"
-            class="w-full py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-extrabold transition active:scale-98 shadow">
-            Submit Review
-          </button>
-          <p id="pg-err" class="hidden text-[10.5px] text-rose-400"></p>
-        </div>`;
-      const ta = document.getElementById('pg-text');
-      if (ta) ta.value = reviewText;
-    }
-
-    async function submitPrivateGateReview() {
-      const card = activeCardDoc, star = window._aiStar;
-      const err = document.getElementById('pg-err'), btn = document.getElementById('pg-send');
-      const text = (document.getElementById('pg-text').value || '').trim();
-      const contact = (document.getElementById('pg-contact').value || '').trim();
-      if (err) err.classList.add('hidden');
-      if (!card || !(star >= 1 && star <= 3)) return;
-      if (text.length < 3) { err.textContent = 'Please write a few words.'; err.classList.remove('hidden'); return; }
-      if (contact && !/^[0-9+\-\s]{6,20}$/.test(contact)) { err.textContent = 'Phone number looks wrong. Leave it empty if you prefer.'; err.classList.remove('hidden'); return; }
-      btn.disabled = true; btn.textContent = 'Submitting…';
-      try {
-        await CFAPI.feedback(card.id, star, text, contact);
-        window._fbSent = true;
-        renderPrivateReviewSubmit('', card, star);
-        showToast('Feedback submitted!');
-      } catch (e) {
-        err.textContent = (e && e.apiCode === 'too_fast') ? 'Please wait a few seconds and try again.' : 'Could not submit. Please check your internet and try again.';
-        err.classList.remove('hidden');
-        btn.disabled = false; btn.textContent = 'Submit Review';
-      }
-    }
-
     function requestAiReview(isChange) {
       const card = activeCardDoc, star = window._aiStar;
       if (!card || !star) return;
       const myId = ++_aiReqId;
       paintAiControls();
-      const isPrivateGate = card.privateGate === true && star <= 3;
       const hint = document.getElementById('ai-star-hint');
-      const more = document.getElementById('ai-more-box');
-      if (more) more.classList.toggle('hidden', isPrivateGate && !!window._fbSent);
-      const googleBtn = document.getElementById('hub-btn-google');
-      if (googleBtn) googleBtn.classList.toggle('hidden', isPrivateGate);
+      const more = document.getElementById('ai-more-box'); if (more) more.classList.remove('hidden');
       const wrap = document.getElementById('ai-reviews-container');
       if (wrap) wrap.innerHTML = '<div class="p-3 bg-slate-950/80 border border-slate-800 rounded-xl text-[11.5px] text-slate-400 animate-pulse">Writing your review…</div>';
-      if (isPrivateGate) {
-        const fbBox = document.getElementById('fb-box'); if (fbBox) fbBox.classList.add('hidden');
-        const ownerFb = document.getElementById('ai-owner-fb'); if (ownerFb) ownerFb.classList.add('hidden');
-      } else {
-        showOwnerLink(card, star);
-      }
+      showOwnerLink(card, star);
       const done = (text, usedAi) => {
         if (myId !== _aiReqId) return;               // purana jawab ignore
-        if (isPrivateGate) {
-          renderPrivateReviewSubmit(text, card, star);
-          if (hint) hint.textContent = 'Review generated. Tap Submit Review to send.';
-        } else {
-          renderAiChips([text], card.url, myId);
-          if (hint) hint.textContent = usedAi ? 'Written by AI from your choices. Edit it on Google if you like.' : 'Suggested review. Edit it on Google if you like.';
-        }
+        renderAiChips([text], card.url, myId);
+        if (hint) hint.textContent = usedAi ? 'Written by AI from your choices. Edit it on Google if you like.' : 'Suggested review. Edit it on Google if you like.';
       };
       if (window._aiStyle === 'combo') {
         setTimeout(() => done(fallbackReview(card, star), false), 450);
@@ -4664,6 +4763,7 @@
       if (premiumOn) {
         applyHubTheme(card);
         applyHubExtras(card);
+        getSiteCfg().then(applyFestival);
         showWelcomeSplash(card);
       } else {
         document.getElementById('hub-sticky-bar').classList.add('hidden');
@@ -4687,6 +4787,7 @@
       { id: 'photos', label: 'Logo & cover photo',      keys: ['logo', 'cover'] },
       { id: 'text',   label: 'Tagline, offer, rating',  keys: ['tagline', 'offer', 'rating', 'reviewCount'] },
       { id: 'banner', label: 'Festival banner & welcome-back offer', keys: ['bannerText', 'bannerUntil', 'repeatOffer'] },
+      { id: 'strip',  label: 'Photo strip (up to 4 photos)', keys: ['photo1', 'photo2', 'photo3', 'photo4'] },
       { id: 'links',  label: 'Maps, UPI, menu link',    keys: ['maps', 'upi', 'menuUrl'] },
       { id: 'wifi',   label: 'WiFi',                    keys: ['wifiName', 'wifiPass'] },
       { id: 'color',  label: 'Brand color',             keys: ['brandColor'] }
@@ -4739,21 +4840,25 @@
     }
 
     const EXTRA_FIELDS = [
-      { key: 'logo',       label: 'Logo (photo upload)',        ph: 'ya image link: https://...', type: 'image', maxSide: 256, mime: 'image/png' },
-      { key: 'cover',      label: 'Cover Photo (photo upload)', ph: 'ya image link: https://...', type: 'image', maxSide: 900, mime: 'image/jpeg' },
+      { key: 'logo',       label: 'Logo (photo upload)',        ph: 'or an image link: https://...', type: 'image', maxSide: 256, mime: 'image/png' },
+      { key: 'cover',      label: 'Cover Photo (photo upload)', ph: 'or an image link: https://...', type: 'image', maxSide: 900, mime: 'image/jpeg' },
       { key: 'tagline',    label: 'Tagline',                ph: 'e.g. Since 2015 • Jaipur',                type: 'text', max: 60 },
-      { key: 'rating',     label: 'Google Rating (1 to 5)', ph: 'e.g. 4.8 (apni Google rating)',           type: 'rating' },
+      { key: 'rating',     label: 'Google Rating (1 to 5)', ph: 'e.g. 4.8 (your Google rating)',           type: 'rating' },
       { key: 'reviewCount',label: 'Total Google Reviews',   ph: 'e.g. 320',                                type: 'int' },
-      { key: 'offer',      label: 'Offer Banner',           ph: 'e.g. Aaj sab par 10% off',                type: 'text', max: 80 },
+      { key: 'offer',      label: 'Offer Banner',           ph: 'e.g. 10% off on everything today',                type: 'text', max: 80 },
       { key: 'bannerText',  label: 'Festival / Special Banner', ph: 'e.g. Happy Diwali! Flat 15% off till Sunday', type: 'text', max: 80 },
       { key: 'bannerUntil', label: 'Banner till (date, optional - after this it hides itself)', ph: '', type: 'date' },
       { key: 'repeatOffer', label: 'Welcome-back offer (only returning customers see it)', ph: 'e.g. Show this screen: free coffee on your next visit', type: 'text', max: 80 },
+      { key: 'photo1', label: 'Photo strip: photo 1 (image link)', ph: 'https://... (direct image link)', type: 'url' },
+      { key: 'photo2', label: 'Photo strip: photo 2', ph: 'https://...', type: 'url' },
+      { key: 'photo3', label: 'Photo strip: photo 3', ph: 'https://...', type: 'url' },
+      { key: 'photo4', label: 'Photo strip: photo 4', ph: 'https://...', type: 'url' },
       { key: 'maps',       label: 'Google Maps Link',       ph: 'https://maps.app.goo.gl/...',             type: 'url' },
       { key: 'phone',      label: 'Call Number',            ph: '10-digit number',                         type: 'phone' },
       { key: 'upi',        label: 'UPI ID',                 ph: 'e.g. shopname@okhdfcbank',                type: 'upi' },
       { key: 'menuUrl',    label: 'Menu / Website Link',    ph: 'https://...',                             type: 'url' },
       { key: 'wifiName',   label: 'WiFi Name (for guests)', ph: 'e.g. Ahuja_Guest',                    type: 'text', max: 32 },
-      { key: 'wifiPass',   label: 'WiFi Password (guest WiFi hi dein)', ph: 'khali = open WiFi',            type: 'text', max: 63 },
+      { key: 'wifiPass',   label: 'WiFi Password (guest WiFi only)', ph: 'empty = open WiFi',            type: 'text', max: 63 },
       { key: 'brandColor', label: 'Brand Color (hex)',      ph: '#d4af37',                                 type: 'color' }
     ];
     const EXTRA_BLANK = Object.fromEntries(EXTRA_FIELDS.map(f => [f.key, ""]));
@@ -4933,7 +5038,7 @@
           if (d.length !== 10) return { data, error: "Call number must be 10 digits." };
           v = d;
         } else if (f.type === 'date') {
-          if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) return { data, error: "Banner ki date galat hai." };
+          if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) return { data, error: "Banner date is not valid." };
         } else if (f.type === 'upi') {
           if (!/^[A-Za-z0-9._-]{2,}@[A-Za-z0-9]{2,}$/.test(v)) return { data, error: "Enter the UPI ID in the right format (name@bank)." };
         } else if (f.type === 'color') {
@@ -5016,6 +5121,21 @@
         const live = has(card.bannerText) && (!until || istDateKey(0) <= until);
         if (live) { bnEl.textContent = '✨ ' + String(card.bannerText); bnEl.classList.remove('hidden'); } else bnEl.classList.add('hidden');
       }
+      // Photo strip: owner ke 4 image links tak (https), swipe hoti hai
+      const phEl = $('hub-photos');
+      if (phEl) {
+        const urls = ['photo1', 'photo2', 'photo3', 'photo4'].map(k => String(card[k] || '').trim()).filter(u => /^https:\/\/[^\s<>"']+$/i.test(u));
+        phEl.textContent = '';
+        urls.forEach((u, i) => {
+          const im = document.createElement('img');
+          im.src = u; im.alt = (card.title && card.title !== card.id ? card.title : 'Shop') + ' photo ' + (i + 1);
+          im.loading = 'lazy'; im.referrerPolicy = 'no-referrer';
+          im.className = 'snap-center shrink-0 h-28 w-40 rounded-xl object-cover border border-slate-700';
+          im.onerror = () => { im.remove(); if (!phEl.children.length) phEl.classList.add('hidden'); };
+          phEl.appendChild(im);
+        });
+        phEl.classList.toggle('hidden', !urls.length);
+      }
       // Welcome-back offer: sirf wo visitor jo is card ko pehle (6+ ghante pehle) dekh chuka hai (apne phone ki memory me)
       const rpEl = $('hub-repeat');
       if (rpEl) {
@@ -5080,6 +5200,39 @@
       salon:   { accent: '#e879b9', on: '#2a0a1d', bg: '#1b0f17', tile: '#2a1823', line: '#472639', page: '#0d060a' }
     };
 
+    const FESTIVALS = {
+      diwali:       { name: 'Diwali',           greet: 'Happy Diwali!',            emoji: '🪔 ✨ 🎆', accent: '#ffb020', on: '#1a1000' },
+      holi:         { name: 'Holi',             greet: 'Happy Holi!',              emoji: '🎨 🌈 💦', accent: '#ff4fa3', on: '#2a0518' },
+      christmas:    { name: 'Christmas',        greet: 'Merry Christmas!',         emoji: '🎄 🎅 ⭐', accent: '#e53935', on: '#ffffff' },
+      newyear:      { name: 'New Year',         greet: 'Happy New Year!',          emoji: '🎉 🥂 ✨', accent: '#a78bfa', on: '#12082b' },
+      republic:     { name: 'Republic Day',     greet: 'Happy Republic Day!',      emoji: '🇮🇳 🧡 💚', accent: '#ff9933', on: '#1a0d00' },
+      independence: { name: 'Independence Day', greet: 'Happy Independence Day!',  emoji: '🇮🇳 🧡 💚', accent: '#ff9933', on: '#1a0d00' },
+      eid:          { name: 'Eid',              greet: 'Eid Mubarak!',             emoji: '🌙 ⭐ 🕌', accent: '#2ecc71', on: '#04140d' },
+      rakhi:        { name: 'Raksha Bandhan',   greet: 'Happy Raksha Bandhan!',    emoji: '🪢 💖 🎁', accent: '#ec407a', on: '#2a0a17' }
+    };
+    function festivalActive(cfg) {
+      const f = FESTIVALS[cfg && cfg.festivalTheme]; if (!f) return null;
+      const until = String((cfg && cfg.festivalUntil) || '').trim();
+      if (until && istDateKey(0) > until) return null;
+      return f;
+    }
+    function applyFestival(cfg) {
+      const f = festivalActive(cfg), v = document.getElementById('view-smart-hub'), el = document.getElementById('hub-festival');
+      if (!v || !el) return;
+      if (!f) { el.classList.add('hidden'); return; }
+      v.style.setProperty('--hub-accent', f.accent); v.style.setProperty('--hub-on', f.on);
+      el.textContent = f.emoji + '  ' + f.greet + '  ' + f.emoji;
+      el.style.background = 'linear-gradient(90deg,' + f.accent + '33,' + f.accent + '12)'; el.style.borderColor = f.accent + '88';
+      el.classList.remove('hidden');
+    }
+    let _siteCfgP = null;
+    function getSiteCfg() {
+      if (!_siteCfgP) _siteCfgP = Promise.race([
+        db.collection(COLLECTION_NAME).doc('SITE_CONFIG').get().then(d => d.exists ? d.data() : {}).catch(() => ({})),
+        new Promise(r => setTimeout(() => r({}), 2500))
+      ]);
+      return _siteCfgP;
+    }
     function applyHubTheme(card) {
       const t = HUB_THEMES[card.hubTheme] || HUB_THEMES.gold;
       const v = document.getElementById('view-smart-hub');
@@ -5219,7 +5372,7 @@
       let week = 0;
       for (let i = 0; i < 7; i++) week += Number(days[istDateKey(i)]) || 0;
       if (card.showTapProof !== false && week >= 10) {
-        el.textContent = `Is hafte ${week.toLocaleString('en-IN')} baar tap hua`;
+        el.textContent = `Tapped ${week.toLocaleString('en-IN')} times this week`;
         el.classList.remove('hidden');
       } else {
         el.classList.add('hidden');
@@ -5403,17 +5556,6 @@
            </button>`
         : '';
 
-      const isGate = tag.privateGate === true;
-      const gateButtonHtml = isGate
-        ? `<button onclick="togglePrivateGate('${tag.id}', true)" title="Click to turn OFF 1-3★ Private Feedback" class="mt-1 px-2.5 py-1 rounded-lg text-[10px] font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/40 hover:bg-emerald-500/25 transition flex items-center gap-1.5">
-            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
-            <span>1-3★ PRIVATE (ON)</span>
-           </button>`
-        : `<button onclick="togglePrivateGate('${tag.id}', false)" title="Click to turn ON 1-3★ Private Feedback (Paid)" class="mt-1 px-2.5 py-1 rounded-lg text-[10px] font-bold bg-slate-800 text-slate-400 border border-slate-700 hover:border-slate-500 hover:text-white transition flex items-center gap-1.5">
-            <span class="w-1.5 h-1.5 rounded-full bg-slate-500"></span>
-            <span>1-3★ PRIVATE (OFF)</span>
-           </button>`;
-
       const tr = document.createElement('tr');
       tr.className = "hover:bg-slate-800/40 transition";
       tr.innerHTML = `
@@ -5426,7 +5568,7 @@
           <div class="text-[10px] text-slate-400 truncate">${esc(tag.category || 'Auto-detect')}</div>
           ${adminInfoHtml(tag)}
         </td>
-        <td class="py-3 px-4">${aiButtonHtml}${premiumButtonHtml}${gateButtonHtml}</td>
+        <td class="py-3 px-4">${aiButtonHtml}${premiumButtonHtml}</td>
         <td class="py-3 px-4 font-mono text-emerald-400 font-bold bg-slate-950/40 rounded">${esc(getPin(tag))}</td>
         ${tapCellHtml(tag)}
         <td class="py-3 px-4 text-right space-x-1.5 whitespace-nowrap">
@@ -6001,8 +6143,6 @@
       }
 
       document.getElementById('edit-group-ai').style.display = (isMenu || isSaf) ? 'none' : 'flex';
-      document.getElementById('edit-group-privategate').style.display = (isMenu || isSaf) ? 'none' : 'flex';
-      document.getElementById('edit-input-privategate').checked = card.privateGate === true;
       document.getElementById('edit-group-premium').style.display = (isMenu || isSaf) ? 'none' : 'flex';
       document.getElementById('edit-input-premium').checked = card.premiumPage !== false;
       document.getElementById('edit-group-theme').style.display = (isMenu || isSaf) ? 'none' : 'block';
@@ -6095,7 +6235,6 @@
         aiEnabled: document.getElementById('edit-input-ai').checked,
         starMode: (document.getElementById('edit-input-starmode') || {}).value || '',
         reviewStyle: (document.getElementById('edit-input-reviewstyle') || {}).value || '',
-        privateGate: document.getElementById('edit-input-privategate').checked,
         premiumPage: document.getElementById('edit-input-premium').checked,
         hubTheme: document.getElementById('edit-input-theme').value,
         showTapProof: document.getElementById('edit-input-proof').checked,
@@ -6765,6 +6904,7 @@
       if (imgEl) {
         if (!imgEl.dataset.def) imgEl.dataset.def = imgEl.getAttribute('src') || '';
         imgEl.src = okImgSrc(cfg.heroImg) ? cfg.heroImg : imgEl.dataset.def;
+        imgEl.classList.toggle('has-photo', !!okImgSrc(cfg.heroImg));
       }
       const offTitle = document.getElementById('home-offer-title');
       if (offTitle && cfg.offerTitle) offTitle.textContent = cfg.offerTitle;
@@ -6776,7 +6916,7 @@
       if (cfg.priceMenu > 0) PRODUCTS[2].price = Number(cfg.priceMenu);
       if (cfg.priceSafetag > 0) PRODUCTS[3].price = Number(cfg.priceSafetag);
       const pill = document.getElementById('home-hero-price-pill');
-      if (pill) pill.textContent = `From ₹${Math.min(PRODUCTS[0].price, PRODUCTS[1].price).toLocaleString('en-IN')}`;
+      if (pill) { const _pv = '₹' + Math.min(PRODUCTS[0].price, PRODUCTS[1].price).toLocaleString('en-IN'); pill.textContent = pill.dataset.plain ? _pv : 'From ' + _pv; }
 
       if (cfg.b1 > 0) BUNDLES[0].price = Number(cfg.b1);
       if (cfg.b2 > 0) BUNDLES[1].price = Number(cfg.b2);
@@ -6943,6 +7083,8 @@
       const wa = String(SITE_WA_NUMBER || '');
       const fw = document.getElementById('float-wa');
       if (fw && wa) fw.href = fw.getAttribute('href').replace(/wa\.me\/\d+/, 'wa.me/' + wa);
+      const pw = document.getElementById('price-wa');
+      if (pw && wa) pw.href = pw.getAttribute('href').replace(/wa\.me\/\d+/, 'wa.me/' + wa);
       const ft = document.getElementById('footer-wa');
       if (ft && wa) {
         ft.href = 'https://wa.me/' + wa;
@@ -6954,6 +7096,7 @@
       const c = cfg || {};
       const setV = (id, v) => { const el = document.getElementById(id); if (el) el.value = v; };
       populateGalleryEditor(c);
+      setV('se-festival', FESTIVALS[c.festivalTheme] ? c.festivalTheme : ''); setV('se-festival-until', c.festivalUntil || '');
       setV('se-star-default', c.starModeDefault === 'empty' ? 'empty' : 'pre5');
       setV('se-review-style', (c.reviewStyleDefault === 'ai' || c.reviewStyleDefault === 'combo') ? c.reviewStyleDefault : 'classic');
       setV('se-hero-badge', c.heroBadge || 'NTAG213 NFC + Dynamic QR • Built in Jaipur');
@@ -7096,6 +7239,8 @@
         galTitle: val('se-gal-title'),
         galSub: val('se-gal-sub'),
         galVideo: val('se-gal-video'),
+        festivalTheme: FESTIVALS[val('se-festival')] ? val('se-festival') : '',
+        festivalUntil: /^\d{4}-\d{2}-\d{2}$/.test(val('se-festival-until')) ? val('se-festival-until') : '',
         starModeDefault: val('se-star-default') === 'empty' ? 'empty' : 'pre5',
         reviewStyleDefault: (val('se-review-style') === 'ai' || val('se-review-style') === 'combo') ? val('se-review-style') : 'classic',
         updatedAt: firebase.firestore.FieldValue.serverTimestamp()
@@ -7277,5 +7422,59 @@
       <div id="report-list" class="overflow-y-auto space-y-1.5 pr-1"></div>
     </div>
   </div>
+
+  <script>
+  /* TapSpot landing: scroll reveal, typing review, number count-up. Transform/opacity only; fully off for prefers-reduced-motion. */
+  (function () {
+    var root = document.getElementById('view-public-home');
+    if (!root) return;
+    var head = document.getElementById('ts-head');
+    function onScroll() { if (head) head.classList.toggle('is-stuck', window.scrollY > 8); }
+    window.addEventListener('scroll', onScroll, { passive: true }); onScroll();
+
+    var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduce || !('IntersectionObserver' in window)) return;   // static page: everything simply visible
+
+    [['#demo .max-w-6xl > *'], ['#cards .max-w-6xl > *'], ['#bundles .max-w-6xl > *'], ['#why .max-w-6xl > *'], ['#faq .max-w-3xl > *']].forEach(function (a) {
+      root.querySelectorAll(a[0]).forEach(function (el, i) { el.classList.add('rv'); el.style.setProperty('--d', (Math.min(i, 5) * 0.06) + 's'); });
+    });
+    root.classList.add('ts-anim');
+    var io = new IntersectionObserver(function (es) {
+      es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } });
+    }, { threshold: 0, rootMargin: '0px 0px -8% 0px' });
+    root.querySelectorAll('.rv').forEach(function (el) { io.observe(el); });
+    window.addEventListener('scroll', function () {   // safety: at the very bottom of the page, show anything still waiting
+      if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4) root.querySelectorAll('.rv:not(.in)').forEach(function (el) { el.classList.add('in'); });
+    }, { passive: true });
+
+    // numbers count up once
+    var cio = new IntersectionObserver(function (es) {
+      es.forEach(function (e) {
+        if (!e.isIntersecting) return; cio.unobserve(e.target);
+        var el = e.target, to = Number(el.getAttribute('data-count')) || 0, t0 = null;
+        function tick(t) { if (t0 === null) t0 = t; var p = Math.min(1, (t - t0) / 1100); el.textContent = String(Math.round(to * (1 - Math.pow(1 - p, 3)))); if (p < 1) requestAnimationFrame(tick); }
+        el.textContent = '0'; requestAnimationFrame(tick);
+      });
+    }, { threshold: 0.6 });
+    root.querySelectorAll('[data-count]').forEach(function (el) { cio.observe(el); });
+
+    // hero phone: review is typed out, then loops
+    var typed = document.getElementById('hv-typed'), vis = document.querySelector('.hv');
+    if (typed && vis) {
+      var full = typed.textContent, i = 0, timer = null, on = false;
+      function run() {
+        clearTimeout(timer); if (!on) return;
+        if (i < full.length) { i++; typed.textContent = full.slice(0, i); timer = setTimeout(run, 38); }
+        else { timer = setTimeout(function () { i = 0; typed.textContent = ''; timer = setTimeout(run, 500); }, 3000); }
+      }
+      var started = false;
+      new IntersectionObserver(function (es) {
+        on = es[0].isIntersecting && !document.hidden;
+        if (on) { clearTimeout(timer); if (!started) { started = true; i = 0; typed.textContent = ''; } run(); } else { clearTimeout(timer); }
+      }, { threshold: 0.2 }).observe(vis);
+      document.addEventListener('visibilitychange', function () { if (document.hidden) { on = false; clearTimeout(timer); } else if (started) { on = true; run(); } });
+    }
+  })();
+  </script>
 </body>
 </html>
