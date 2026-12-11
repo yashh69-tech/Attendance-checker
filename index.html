@@ -85,6 +85,8 @@
       e.message = c === 'locked' ? 'Too many wrong PIN attempts. Please try again in ' + Math.ceil(s / 60) + ' minute(s).' : 'Please wait ' + s + ' seconds and try again.';
     }
     if (c === 'wrong_password') e.message = 'Wrong password.';
+    var RS_MSG = { wrong_credentials: 'Wrong ID or password.', disabled: 'This reseller account is disabled. Please contact TapSpot.', forbidden: 'You do not have access to this card.', handed_over: 'This card has already been handed over to the shop.', must_set_pin: 'Please set your own PIN first.', same_pin: 'The new PIN must be different from the old PIN.', weak_pin: 'This PIN is too easy to guess. Please avoid numbers like 123456 or 111111.', weak_password: 'Password must be at least 10 characters.', conflict: 'This card was changed at the same time. Please try again.', rate_limited: 'Too many requests. Please wait a while and try again.', bad_range: 'Card range is not valid (same prefix and same digits, max 500 cards).', bad_ids: 'Card IDs are not valid.', not_handed_over: 'This card is not handed over.', bad_pin_format: 'PIN must be exactly 6 digits.', server_error: 'Something went wrong. Please try again.' };
+    if (RS_MSG[c]) e.message = RS_MSG[c];
     if (c === 'need_code') e.message = 'Enter the 6-digit code from your authenticator app.';
     if (c === 'wrong_code') e.message = 'The code is wrong or expired. Enter a new code.';
     if (c === 'bad_value' || c === 'field_not_allowed') e.message = 'This value is not valid: ' + (body.field || '');
@@ -97,6 +99,33 @@
     return fetch(API + path, { method: opt.method || 'GET', headers: h, body: opt.body ? JSON.stringify(opt.body) : undefined })
       .then(function (r) { return r.json().catch(function () { return {}; }).then(function (b) {
         if (!r.ok) { if (opt.auth && r.status === 401) { try { localStorage.removeItem(TOKEN_KEY); } catch (e) {} notifyAuth(); } throw apiErr(r.status, b); }
+        return b;
+      }); }, function () { var e = new Error('Network problem. Please check your internet.'); e.code = 'unavailable'; throw e; });
+  }
+
+  // ---- reseller: alag token, alag storage key (admin token se kabhi nahi milta) ----
+  var RTOK_KEY = 'tapspot_reseller_tok_v1';
+  function rTok() {
+    try {
+      var t = localStorage.getItem(RTOK_KEY); if (!t) return null;
+      var p = JSON.parse(atob(t.split('.')[0].replace(/-/g, '+').replace(/_/g, '/')));
+      if (!(p.exp > Date.now()) || p.role !== 'reseller') { localStorage.removeItem(RTOK_KEY); return null; }
+      return t;
+    } catch (e) { return null; }
+  }
+  function rapi(path, opt) {
+    opt = opt || {};
+    var h = { 'Content-Type': 'application/json' };
+    if (opt.auth) { var t = rTok(); if (!t) { var e0 = new Error('unauthorized'); e0.code = 'permission-denied'; e0.status = 401; return Promise.reject(e0); } h.Authorization = 'Bearer ' + t; }
+    return fetch(API + path, { method: opt.method || 'GET', headers: h, body: opt.body ? JSON.stringify(opt.body) : undefined })
+      .then(function (r) { return r.json().catch(function () { return {}; }).then(function (b) {
+        if (!r.ok) {
+          if (opt.auth && r.status === 401) { try { localStorage.removeItem(RTOK_KEY); } catch (e) {} }
+          var er = apiErr(r.status, b);
+          if (b && b.error === 'locked') er.message = 'Too many wrong attempts. Please try again in ' + Math.ceil((b.retryAfter || 60) / 60) + ' minute(s).';
+          if (b && b.error === 'unauthorized') er.code = 'permission-denied';
+          throw er;
+        }
         return b;
       }); }, function () { var e = new Error('Network problem. Please check your internet.'); e.code = 'unavailable'; throw e; });
   }
@@ -218,7 +247,28 @@
     feedback: function (id, stars, text, contact) { return api('/api/feedback', { method: 'POST', body: { id: id, stars: stars, text: text, contact: contact || '' } }); },
     merchantFeedback: function (id, pin) { return api('/api/merchant/feedback', { method: 'POST', body: { id: id, pin: pin } }); },
     adminFeedback: function () { return api('/api/admin/feedback', { auth: true }); },
-    merchantSave: function (id, pin, fields) { return api('/api/merchant/save', { method: 'POST', body: { id: id, pin: pin, fields: fields } }); }
+    merchantSave: function (id, pin, fields) { return api('/api/merchant/save', { method: 'POST', body: { id: id, pin: pin, fields: fields } }); },
+    changePin: function (id, pin, newPin) { return api('/api/merchant/change-pin', { method: 'POST', body: { id: id, pin: pin, newPin: newPin } }); },
+    rs: {
+      has: function () { return !!rTok(); },
+      login: function (id, password) { return rapi('/api/reseller/login', { method: 'POST', body: { id: id, password: password } }).then(function (r) { try { localStorage.setItem(RTOK_KEY, r.token); } catch (e) {} return r; }); },
+      logout: function () { try { localStorage.removeItem(RTOK_KEY); } catch (e) {} },
+      cards: function () { return rapi('/api/reseller/cards', { auth: true }); },
+      card: function (id) { return rapi('/api/reseller/card/' + encodeURIComponent(id), { auth: true }); },
+      save: function (id, fields) { return rapi('/api/reseller/card/' + encodeURIComponent(id) + '/save', { method: 'POST', auth: true, body: { fields: fields } }); },
+      handover: function (id) { return rapi('/api/reseller/card/' + encodeURIComponent(id) + '/handover', { method: 'POST', auth: true, body: {} }); }
+    },
+    adm: {
+      list: function () { return api('/api/admin/resellers', { auth: true }); },
+      save: function (id, name, password) { return api('/api/admin/reseller/' + encodeURIComponent(id), { method: 'PUT', auth: true, body: { name: name, password: password } }); },
+      password: function (id, password) { return api('/api/admin/reseller/' + encodeURIComponent(id) + '/password', { method: 'POST', auth: true, body: { password: password } }); },
+      disable: function (id, disabled) { return api('/api/admin/reseller/' + encodeURIComponent(id) + '/disable', { method: 'POST', auth: true, body: { disabled: !!disabled } }); },
+      del: function (id) { return api('/api/admin/reseller/' + encodeURIComponent(id), { method: 'DELETE', auth: true }); },
+      assign: function (id, body) { return api('/api/admin/reseller/' + encodeURIComponent(id) + '/assign', { method: 'POST', auth: true, body: body }); },
+      unassign: function (id, body) { return api('/api/admin/reseller/' + encodeURIComponent(id) + '/unassign', { method: 'POST', auth: true, body: body }); },
+      reopen: function (cardId) { return api('/api/admin/card/' + encodeURIComponent(cardId) + '/reopen', { method: 'POST', auth: true, body: {} }); },
+      ackUpi: function (cardId) { return api('/api/admin/card/' + encodeURIComponent(cardId) + '/ack-upi', { method: 'POST', auth: true, body: {} }); }
+    }
   };
 })();
 
@@ -1469,6 +1519,99 @@
   <!-- ========================================== -->
   <!-- 3. ACTIVATION & SETUP SCREEN -->
   <!-- ========================================== -->
+  <!-- ===== SET / CHANGE OWNER PIN ===== -->
+  <div id="modal-set-pin" class="fixed inset-0 bg-black/85 backdrop-blur-md z-[60] hidden flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-800 rounded-3xl max-w-sm w-full p-6 text-white shadow-2xl relative">
+      <button id="setpin-close" type="button" onclick="closeSetPinModal()" class="absolute top-4 right-4 text-slate-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+      <div class="w-12 h-12 mx-auto rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400 mb-3"><i data-lucide="key-round" class="w-6 h-6"></i></div>
+      <h3 id="setpin-title" class="text-base font-bold text-center">Set your own PIN</h3>
+      <p id="setpin-note" class="text-xs text-slate-400 mt-1 mb-4 text-center"></p>
+      <form onsubmit="submitSetPin(event)" class="space-y-3">
+        <div id="setpin-old-box">
+          <label class="block text-[11px] font-bold text-slate-400 uppercase mb-1">Current PIN</label>
+          <input type="password" inputmode="numeric" autocomplete="off" id="setpin-old" maxlength="6" placeholder="Current 6-digit PIN" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white placeholder-slate-600 focus:outline-none focus:border-indigo-500 text-center font-mono tracking-widest">
+        </div>
+        <div>
+          <label class="block text-[11px] font-bold text-slate-400 uppercase mb-1">New PIN</label>
+          <input type="password" inputmode="numeric" autocomplete="off" id="setpin-new" maxlength="6" placeholder="New 6-digit PIN" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white placeholder-slate-600 focus:outline-none focus:border-indigo-500 text-center font-mono tracking-widest">
+        </div>
+        <div>
+          <label class="block text-[11px] font-bold text-slate-400 uppercase mb-1">Confirm new PIN</label>
+          <input type="password" inputmode="numeric" autocomplete="off" id="setpin-confirm" maxlength="6" placeholder="Type the new PIN again" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white placeholder-slate-600 focus:outline-none focus:border-indigo-500 text-center font-mono tracking-widest">
+        </div>
+        <p id="setpin-err" class="hidden text-[11px] text-rose-400"></p>
+        <button type="submit" id="setpin-btn" class="w-full py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-bold transition">Save my PIN</button>
+        <p class="text-[10px] text-slate-500 text-center">Keep this PIN private. Only you should know it.</p>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===== ONE-TIME PIN SHOWN AFTER HANDOVER ===== -->
+  <div id="modal-handover-pin" class="fixed inset-0 bg-black/85 backdrop-blur-md z-[60] hidden flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-amber-500/40 rounded-3xl max-w-sm w-full p-6 text-white shadow-2xl text-center">
+      <h3 class="text-base font-bold">Card handed over</h3>
+      <p id="ho-card" class="text-xs text-slate-400 mt-1 font-mono"></p>
+      <p class="text-xs text-amber-300 mt-3">This is the shop's PIN. It is shown <b>only once</b>. Give it to the shop owner now. After this you cannot see it again.</p>
+      <div id="ho-pin" class="mt-4 text-4xl font-mono font-black tracking-[0.3em] text-emerald-300 select-all"></div>
+      <button type="button" onclick="copyHandoverPin()" id="ho-copy" class="mt-4 w-full py-2.5 bg-slate-800 hover:bg-slate-700 text-white rounded-xl text-xs font-bold">Copy PIN</button>
+      <p class="text-[11px] text-slate-400 mt-3">The shop will be asked to set its own new PIN the first time it opens the settings.</p>
+      <button type="button" onclick="closeHandoverPin()" class="mt-3 w-full py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-xs font-bold">I have given the PIN to the shop</button>
+    </div>
+  </div>
+
+  <!-- ===== RESELLER PORTAL (/?reseller=1) ===== -->
+  <div id="view-reseller" class="hidden min-h-screen bg-slate-950 text-slate-100">
+    <div id="rs-login" class="min-h-screen flex items-center justify-center p-4">
+      <form onsubmit="rsLogin(event)" class="max-w-sm w-full bg-slate-900 border border-slate-800 rounded-3xl p-6 shadow-2xl space-y-3">
+        <div class="text-center">
+          <div class="w-12 h-12 mx-auto rounded-xl bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center text-indigo-400 mb-3"><i data-lucide="users" class="w-6 h-6"></i></div>
+          <h1 class="text-lg font-black">TapSpot Reseller</h1>
+          <p class="text-xs text-slate-400 mt-1">Sign in to set up your cards.</p>
+        </div>
+        <input type="text" id="rs-login-id" autocomplete="username" autocapitalize="characters" placeholder="Reseller ID (e.g. R001)" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white placeholder-slate-600 focus:outline-none focus:border-indigo-500">
+        <input type="password" id="rs-login-pw" autocomplete="current-password" placeholder="Password" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white placeholder-slate-600 focus:outline-none focus:border-indigo-500">
+        <p id="rs-login-err" class="hidden text-[11px] text-rose-400"></p>
+        <button type="submit" id="rs-login-btn" class="w-full py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-xs font-bold">Sign in</button>
+      </form>
+    </div>
+
+    <div id="rs-panel" class="hidden max-w-3xl mx-auto p-4 sm:p-6 space-y-4">
+      <div class="flex items-center justify-between gap-3">
+        <div>
+          <h1 class="text-lg font-black">Reseller Panel</h1>
+          <p id="rs-who" class="text-xs text-slate-400"></p>
+        </div>
+        <button onclick="rsLogout()" class="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 rounded-xl text-xs font-bold text-slate-300">Sign out</button>
+      </div>
+
+      <div id="rs-list-box" class="space-y-3">
+        <p class="text-xs text-slate-400">These are the cards assigned to you. Set up the shop's details, then press <b>Hand over to shop</b>. After handover you cannot see or change the card.</p>
+        <div id="rs-cards" class="space-y-2"></div>
+      </div>
+
+      <div id="rs-edit" class="hidden bg-slate-900 border border-slate-800 rounded-3xl p-5 space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm font-bold">Set up <span id="rs-edit-id" class="font-mono text-indigo-300"></span></h2>
+          <button type="button" onclick="rsBack()" class="text-xs text-slate-400 hover:text-white">Back to list</button>
+        </div>
+        <form onsubmit="rsSave(event)" class="space-y-3">
+          <div><label class="block text-[11px] font-bold text-slate-400 uppercase mb-1">Shop / Business Name</label><input type="text" id="rs-name" maxlength="80" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white placeholder-slate-600 focus:outline-none focus:border-indigo-500"></div>
+          <div><label class="block text-[11px] font-bold text-slate-400 uppercase mb-1">Business Category</label><select id="rs-category" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white placeholder-slate-600 focus:outline-none focus:border-indigo-500"></select></div>
+          <div><label id="rs-url-label" class="block text-[11px] font-bold text-slate-400 uppercase mb-1">Google Review Link</label><input type="text" id="rs-url" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white placeholder-slate-600 focus:outline-none focus:border-indigo-500 font-mono"></div>
+          <div><label class="block text-[11px] font-bold text-slate-400 uppercase mb-1">Instagram Link</label><input type="text" id="rs-insta" maxlength="200" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white placeholder-slate-600 focus:outline-none focus:border-indigo-500 font-mono"></div>
+          <div><label class="block text-[11px] font-bold text-slate-400 uppercase mb-1">WhatsApp Number</label><input type="text" id="rs-wp" inputmode="tel" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white placeholder-slate-600 focus:outline-none focus:border-indigo-500 font-mono"></div>
+          <div id="rs-extra-fields" class="space-y-3"></div>
+          <p id="rs-save-msg" class="hidden text-xs"></p>
+          <button type="submit" id="rs-save-btn" class="w-full py-3 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-sm font-bold">Save details</button>
+        </form>
+        <div class="pt-3 border-t border-slate-800">
+          <p class="text-[11px] text-slate-400 mb-2">When everything is correct, hand the card over. A new secret PIN is created for the shop and shown to you once.</p>
+          <button type="button" onclick="rsHandover()" id="rs-handover-btn" class="w-full py-3 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-sm font-bold">Hand over to shop</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <div id="view-activation" class="hidden min-h-screen flex items-center justify-center p-4 bg-slate-950">
     <div class="max-w-md w-full bg-slate-900 border border-slate-800 rounded-3xl p-6 sm:p-8 shadow-2xl relative">
       <div class="flex items-center justify-between pb-4 border-b border-slate-800">
@@ -1594,6 +1737,8 @@
           </div>
         </div>
 
+        <button type="button" id="btn-change-pin" onclick="openChangePin()" class="hidden w-full py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-xl text-xs font-bold items-center justify-center gap-2">Change my PIN</button>
+
         <button type="submit" id="btn-activate-submit"
           class="w-full mt-2 py-3 bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 text-white rounded-xl text-xs sm:text-sm font-bold shadow-lg shadow-indigo-600/20 transition flex items-center justify-center gap-2">
           <i data-lucide="check-circle" class="w-4 h-4"></i>
@@ -1661,6 +1806,9 @@
           <button onclick="switchTab('qr-studio')" id="nav-btn-qr-studio" class="px-3.5 py-1.5 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition">
             Custom QR Studio
           </button>
+          <button onclick="switchTab('resellers')" id="nav-btn-resellers" class="px-3.5 py-1.5 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition">
+            Resellers
+          </button>
           <button onclick="switchTab('site-editor')" id="nav-btn-site-editor" class="px-3.5 py-1.5 rounded-lg text-xs font-bold text-amber-300 hover:text-white transition">
             Site Editor
           </button>
@@ -1685,6 +1833,7 @@
         <button onclick="switchTab('saf-tags')" class="px-3 py-1 rounded-lg text-[11px] font-bold bg-slate-950 text-orange-300 whitespace-nowrap">SAF SafeTag</button>
         <button onclick="switchTab('batch')" class="px-3 py-1 rounded-lg text-[11px] font-bold bg-slate-950 text-emerald-300 whitespace-nowrap">Bulk & Print</button>
         <button onclick="switchTab('qr-studio')" class="px-3 py-1 rounded-lg text-[11px] font-bold bg-slate-950 text-pink-300 whitespace-nowrap">QR Studio</button>
+        <button onclick="switchTab('resellers')" class="px-3 py-1 rounded-lg text-[11px] font-bold bg-slate-950 text-sky-300 whitespace-nowrap">Resellers</button>
         <button onclick="switchTab('site-editor')" class="px-3 py-1 rounded-lg text-[11px] font-bold bg-slate-950 text-amber-400 whitespace-nowrap">Site Editor</button>
       </div>
     </header>
@@ -2105,6 +2254,27 @@
         </div>
       </section>
 
+      <!-- TAB: RESELLERS -->
+      <section id="tab-resellers" class="hidden space-y-6">
+        <div class="no-print bg-slate-900 border border-slate-800 rounded-3xl p-6 shadow-xl space-y-4">
+          <div>
+            <h2 class="text-base font-bold text-white">Resellers</h2>
+            <p class="text-xs text-slate-400 mt-1">Resellers log in at <span class="font-mono text-slate-300">?reseller=1</span>. They can set up only the cards you assign to them and never see the PIN. After "Hand over", the shop gets a new PIN and the reseller loses access.</p>
+          </div>
+          <form onsubmit="rsAdmCreate(event)" class="grid grid-cols-1 sm:grid-cols-4 gap-2 items-end">
+            <div><label class="block text-[11px] font-bold text-slate-400 uppercase mb-1">Reseller ID</label><input type="text" id="rsa-id" maxlength="16" placeholder="R001" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white placeholder-slate-600 focus:outline-none focus:border-indigo-500 font-mono uppercase"></div>
+            <div><label class="block text-[11px] font-bold text-slate-400 uppercase mb-1">Name</label><input type="text" id="rsa-name" maxlength="60" placeholder="Reseller name" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white placeholder-slate-600 focus:outline-none focus:border-indigo-500"></div>
+            <div><label class="block text-[11px] font-bold text-slate-400 uppercase mb-1">Password (min 10)</label><input type="text" id="rsa-pw" maxlength="100" autocomplete="off" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white placeholder-slate-600 focus:outline-none focus:border-indigo-500 font-mono"></div>
+            <div class="flex gap-2"><button type="button" onclick="rsAdmGen('rsa-pw')" class="px-3 py-2.5 bg-slate-800 hover:bg-slate-700 rounded-xl text-xs font-bold text-slate-200">Generate</button><button type="submit" class="flex-1 px-3 py-2.5 bg-indigo-600 hover:bg-indigo-500 rounded-xl text-xs font-bold text-white">Create</button></div>
+          </form>
+          <p id="rsa-msg" class="hidden text-xs"></p>
+          <div class="overflow-x-auto"><table class="w-full text-xs text-left">
+            <thead><tr class="text-slate-500 uppercase text-[10px]"><th class="py-2 pr-3">ID</th><th class="py-2 pr-3">Name</th><th class="py-2 pr-3">Cards</th><th class="py-2 pr-3">Handed over</th><th class="py-2 pr-3">Status</th><th class="py-2 text-right">Actions</th></tr></thead>
+            <tbody id="rsa-body" class="divide-y divide-slate-800"></tbody>
+          </table></div>
+        </div>
+      </section>
+
       <!-- TAB 6: PUBLIC WEBSITE EDITOR -->
       <section id="tab-site-editor" class="hidden space-y-6">
         <div class="no-print bg-slate-900 border border-slate-800 rounded-3xl p-6 shadow-xl space-y-5">
@@ -2471,6 +2641,14 @@
           <div class="text-[11px] font-bold text-amber-200 uppercase mb-1.5">Customer feedback <span class="normal-case font-medium text-slate-500">(private, removed automatically after 30 days)</span></div>
           <div id="edit-feedback-list" class="space-y-1.5 text-[11px] text-slate-300 font-sans max-h-48 overflow-y-auto"></div>
         </div>
+        <div id="edit-reseller-box" class="hidden p-3 bg-slate-950/40 border border-sky-500/30 rounded-xl space-y-2">
+          <div class="text-[11px] font-bold text-sky-300 uppercase">Reseller</div>
+          <div id="edit-reseller-text" class="text-[11px] text-slate-300 font-sans"></div>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" id="edit-reopen-btn" onclick="adminReopen()" class="hidden px-3 py-1.5 bg-sky-600 hover:bg-sky-500 rounded-lg text-[11px] font-bold text-white">Re-open for reseller</button>
+            <button type="button" id="edit-ackupi-btn" onclick="adminAckUpi(currentEditingId)" class="hidden px-3 py-1.5 bg-rose-600 hover:bg-rose-500 rounded-lg text-[11px] font-bold text-white">UPI changed: mark as checked</button>
+          </div>
+        </div>
         <div id="edit-history-box" class="hidden p-3 bg-slate-950/40 border border-slate-700 rounded-xl">
           <div class="text-[11px] font-bold text-slate-400 uppercase mb-1.5">Recent changes <span class="normal-case font-medium text-slate-500">(kisne kab kya badla, values nahi dikhte)</span></div>
           <div id="edit-history-list" class="space-y-1 text-[11px] text-slate-300 font-sans"></div>
@@ -2706,8 +2884,9 @@
       const urlParams = new URLSearchParams(window.location.search);
       const cardParam = urlParams.get('card') || urlParams.get('menu');
       const adminParam = urlParams.get('admin');
+      const resellerParam = urlParams.get('reseller');
 
-      if (cardParam || adminParam) {
+      if (cardParam || adminParam || resellerParam) {
         const _nr = document.createElement('meta');
         _nr.name = 'robots'; _nr.content = 'noindex, nofollow';
         document.head.appendChild(_nr);
@@ -2719,6 +2898,8 @@
         handleCardRouting(cardParam.trim().toUpperCase());
       } else if (adminParam) {
         checkAdminAuth();
+      } else if (resellerParam) {
+        showResellerView();
       } else {
         showPublicHome();
       }
@@ -3106,6 +3287,8 @@
       let _lk = '';
       if (tag.mainId) _lk = `<div class="text-[10px] font-sans font-bold text-indigo-300 truncate">&rarr; ${esc(tag.mainId)}</div>`;
       else { const _n = tags.reduce((a, t) => a + (t.mainId === tag.id ? 1 : 0), 0); if (_n) _lk = `<div class="text-[10px] font-sans font-bold text-amber-300 truncate">MAIN &bull; ${_n} linked</div>`; }
+      const _rb = resellerBadgeHtml(tag);
+      _lk += _rb;
       const c = clientsMap[tag.id];
       if (!c) return _lk;
       const parts = [];
@@ -3117,15 +3300,18 @@
     }
 
     // ---- Change history (sirf field ke naam + kisne + kab) ----
-    const HIST_LABELS = { url: 'Google link', title: 'Name', category: 'Category', insta: 'Instagram', whatsapp: 'WhatsApp', phone: 'Call no.', logo: 'Logo', cover: 'Cover', tagline: 'Tagline', offer: 'Offer', rating: 'Rating', reviewCount: 'Review count', maps: 'Maps', menuUrl: 'Menu link', upi: 'UPI', wifiName: 'WiFi name', wifiPass: 'WiFi password', brandColor: 'Brand color', bannerText: 'Festival banner', bannerUntil: 'Banner date', repeatOffer: 'Welcome-back offer', photo1: 'Photo 1', photo2: 'Photo 2', photo3: 'Photo 3', photo4: 'Photo 4', hubTheme: 'Theme', premiumPage: 'Premium page', aiEnabled: 'Smart Review', reviewStyle: 'Review style', starMode: 'Star mode', showTapProof: 'Tap proof', showQrDownload: 'QR download', editable: 'Permissions', mainId: 'Linked main' };
+    const HIST_LABELS = { url: 'Google link', title: 'Name', category: 'Category', insta: 'Instagram', whatsapp: 'WhatsApp', phone: 'Call no.', logo: 'Logo', cover: 'Cover', tagline: 'Tagline', offer: 'Offer', rating: 'Rating', reviewCount: 'Review count', maps: 'Maps', menuUrl: 'Menu link', upi: 'UPI', wifiName: 'WiFi name', wifiPass: 'WiFi password', brandColor: 'Brand color', bannerText: 'Festival banner', bannerUntil: 'Banner date', repeatOffer: 'Welcome-back offer', photo1: 'Photo 1', photo2: 'Photo 2', photo3: 'Photo 3', photo4: 'Photo 4', hubTheme: 'Theme', premiumPage: 'Premium page', aiEnabled: 'Smart Review', reviewStyle: 'Review style', starMode: 'Star mode', showTapProof: 'Tap proof', showQrDownload: 'QR download', editable: 'Permissions', mainId: 'Linked main', pin: 'PIN', handover: 'Handed over to shop', reopen: 'Re-opened for reseller' };
     function renderHistory(card) {
       const box = document.getElementById('edit-history-box'), list = document.getElementById('edit-history-list');
       if (!box || !list) return;
+      renderResellerBox(card);
       const hs = (card && Array.isArray(card.history)) ? card.history.slice(-12).reverse() : [];
       box.classList.toggle('hidden', !hs.length);
       list.innerHTML = hs.map(e => {
         const when = new Date(Number(e.t) || 0).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Kolkata' });
-        const who = e.by === 'customer' ? '<span class="text-amber-300 font-bold">Customer</span>' : '<span class="text-indigo-300 font-bold">Admin</span>';
+        const who = e.by === 'customer' ? '<span class="text-amber-300 font-bold">Customer</span>'
+          : (typeof e.by === 'string' && e.by.indexOf('reseller:') === 0) ? '<span class="text-sky-300 font-bold">Reseller ' + esc(e.by.slice(9)) + '</span>'
+          : '<span class="text-indigo-300 font-bold">Admin</span>';
         return '<div>' + esc(when) + ' • ' + who + ' • ' + esc((e.k || []).map(k => HIST_LABELS[k] || k).join(', ')) + '</div>';
       }).join('');
     }
@@ -3713,19 +3899,33 @@
 
       if (!activeCardDoc) return;
 
-      let pinOk = false;
+      let pinOk = false, mustChange = false;
       if (isAdminSession()) {
         pinOk = true;
       } else if (/^\d{6}$/.test(enteredPin)) {
         try {
-          pinOk = await verifyPinViaRules(activeCardDoc.editId || activeCardDoc.id, enteredPin);
+          const _r = await CFAPI.merchantCheck(activeCardDoc.editId || activeCardDoc.id, enteredPin);
+          pinOk = true; mustChange = !!(_r && _r.mustChange);
         } catch (err) {
           console.error(err);
           pinOk = false;
         }
       }
 
+      if (pinOk && mustChange) {
+        // Reseller ne card handover kiya hai: shop ko apna PIN banana zaroori, tab tak koi edit nahi
+        closeMerchantPinModal();
+        openSetPinModal({ forced: true, oldPin: enteredPin, after: (np) => openOwnerEdit(np) });
+        return;
+      }
       if (pinOk) {
+        openOwnerEdit(enteredPin);
+      } else {
+        document.getElementById('merchant-pin-err').classList.remove('hidden');
+      }
+    }
+
+    function openOwnerEdit(enteredPin) {
         closeMerchantPinModal();
         document.getElementById('view-smart-hub').classList.add('hidden');
         document.getElementById('view-safetag').classList.add('hidden');
@@ -3755,9 +3955,322 @@
         renderTapChart('act-tap-chart', activeCardDoc);
         { const _sg = document.getElementById('act-staff-guide'); if (_sg) _sg.classList.remove('hidden'); }
         loadOwnerFeedback(activeCardDoc.editId || activeCardDoc.id, enteredPin);
-      } else {
-        document.getElementById('merchant-pin-err').classList.remove('hidden');
+      { const _cb = document.getElementById('btn-change-pin'); if (_cb) { _cb.classList.toggle('hidden', isAdminSession()); _cb.classList.toggle('flex', !isAdminSession()); } }
+    }
+
+    // ==========================================
+    // OWNER PIN: forced "Set your own PIN" + "Change PIN"
+    // ==========================================
+    let setPinCtx = null;
+    function openSetPinModal(ctx) {
+      setPinCtx = ctx;
+      const forced = !!ctx.forced;
+      document.getElementById('setpin-title').textContent = forced ? 'Set your own PIN' : 'Change PIN';
+      document.getElementById('setpin-note').textContent = forced
+        ? 'For your security, please choose a new 6-digit PIN that only you know. You cannot edit your card until you do this.'
+        : 'Enter your current PIN and choose a new 6-digit PIN.';
+      document.getElementById('setpin-old-box').classList.toggle('hidden', forced);
+      document.getElementById('setpin-close').classList.toggle('hidden', forced);
+      ['setpin-old', 'setpin-new', 'setpin-confirm'].forEach(id => { document.getElementById(id).value = ''; });
+      document.getElementById('setpin-err').classList.add('hidden');
+      document.getElementById('modal-set-pin').classList.remove('hidden');
+      lucide.createIcons();
+      setTimeout(() => { const el = document.getElementById(forced ? 'setpin-new' : 'setpin-old'); if (el) el.focus(); }, 50);
+    }
+    function closeSetPinModal() {
+      if (setPinCtx && setPinCtx.forced) return;
+      document.getElementById('modal-set-pin').classList.add('hidden');
+    }
+    function openChangePin() {
+      openSetPinModal({ forced: false, after: (np) => {
+        const el = document.getElementById('act-input-pin'); if (el) el.value = np;
+        showToast('PIN changed. Your new PIN is active.');
+      } });
+    }
+    async function submitSetPin(e) {
+      e.preventDefault();
+      const ctx = setPinCtx; if (!ctx || !activeCardDoc) return;
+      const err = document.getElementById('setpin-err');
+      const fail = (m) => { err.textContent = m; err.classList.remove('hidden'); };
+      const oldPin = ctx.forced ? ctx.oldPin : document.getElementById('setpin-old').value.trim();
+      const np = document.getElementById('setpin-new').value.trim();
+      const cf = document.getElementById('setpin-confirm').value.trim();
+      err.classList.add('hidden');
+      if (!/^\d{6}$/.test(oldPin)) return fail('Enter your current 6-digit PIN.');
+      if (!/^\d{6}$/.test(np)) return fail('New PIN must be exactly 6 digits.');
+      if (np !== cf) return fail('The two new PINs do not match.');
+      if (np === oldPin) return fail('The new PIN must be different from the old PIN.');
+      const btn = document.getElementById('setpin-btn'); btn.disabled = true; btn.textContent = 'Saving...';
+      try {
+        await CFAPI.changePin(activeCardDoc.editId || activeCardDoc.id, oldPin, np);
+        setPinCtx = null;
+        document.getElementById('modal-set-pin').classList.add('hidden');
+        if (ctx.after) ctx.after(np);
+      } catch (ex) {
+        if (ex && ex.apiCode === 'wrong_pin') fail('Current PIN is wrong.');
+        else fail((ex && ex.message) || 'Could not change the PIN. Please try again.');
+      } finally { btn.disabled = false; btn.textContent = 'Save my PIN'; }
+    }
+
+    // ==========================================
+    // RESELLER PORTAL
+    // ==========================================
+    let rsCur = null, rsAllowed = [], rsCardsList = [];
+    function rsShow(which) {
+      document.getElementById('rs-login').classList.toggle('hidden', which !== 'login');
+      document.getElementById('rs-panel').classList.toggle('hidden', which !== 'panel');
+      lucide.createIcons();
+    }
+    function showResellerView() {
+      document.title = 'TapSpot Reseller';
+      document.getElementById('view-reseller').classList.remove('hidden');
+      buildExtraFields('rs');
+      const src = document.getElementById('act-input-category'), dst = document.getElementById('rs-category');
+      if (src && dst) dst.innerHTML = src.innerHTML;
+      if (CFAPI.rs.has()) loadRsPanel(); else rsShow('login');
+    }
+    async function rsLogin(e) {
+      e.preventDefault();
+      const err = document.getElementById('rs-login-err'), btn = document.getElementById('rs-login-btn');
+      err.classList.add('hidden'); btn.disabled = true; btn.textContent = 'Signing in...';
+      try {
+        await CFAPI.rs.login(document.getElementById('rs-login-id').value.trim(), document.getElementById('rs-login-pw').value);
+        document.getElementById('rs-login-pw').value = '';
+        await loadRsPanel();
+      } catch (ex) {
+        err.textContent = (ex && ex.message) || 'Could not sign in.'; err.classList.remove('hidden');
+        document.getElementById('rs-login-pw').value = '';
+      } finally { btn.disabled = false; btn.textContent = 'Sign in'; }
+    }
+    function rsLogout() { CFAPI.rs.logout(); location.reload(); }
+    function rsSessionOver(ex) {
+      if (ex && (ex.status === 401 || ex.code === 'permission-denied')) {
+        CFAPI.rs.logout(); rsShow('login');
+        const err = document.getElementById('rs-login-err'); err.textContent = 'Your session ended. Please sign in again.'; err.classList.remove('hidden');
+        return true;
       }
+      return false;
+    }
+    async function loadRsPanel() {
+      try {
+        const r = await CFAPI.rs.cards();
+        rsCardsList = r.cards || [];
+        document.getElementById('rs-who').textContent = (r.reseller.name || '') + ' (' + r.reseller.id + ')';
+        rsShow('panel'); rsBack(); rsRenderCards();
+      } catch (ex) {
+        if (!rsSessionOver(ex)) { rsShow('login'); const err = document.getElementById('rs-login-err'); err.textContent = (ex && ex.message) || 'Something went wrong.'; err.classList.remove('hidden'); }
+      }
+    }
+    function rsRenderCards() {
+      const box = document.getElementById('rs-cards');
+      if (!rsCardsList.length) { box.innerHTML = '<p class="text-xs text-slate-500 bg-slate-900 border border-slate-800 rounded-2xl p-4">No cards are assigned to you right now.</p>'; return; }
+      box.innerHTML = rsCardsList.map(c => '<button type="button" data-id="' + esc(c.id) + '" class="rs-card-btn w-full text-left bg-slate-900 hover:bg-slate-800 border border-slate-800 rounded-2xl px-4 py-3 flex items-center justify-between gap-3">'
+        + '<span class="min-w-0"><span class="block font-mono text-xs font-bold text-indigo-300">' + esc(c.id) + '</span><span class="block text-sm text-white truncate">' + (c.title && c.title !== c.id ? esc(c.title) : '<span class="text-slate-500">Not set up yet</span>') + '</span></span>'
+        + '<span class="text-[11px] font-bold ' + (c.activated ? 'text-emerald-400' : 'text-amber-300') + '">' + (c.activated ? 'Set up' : 'Pending') + '</span></button>').join('');
+      box.querySelectorAll('.rs-card-btn').forEach(b => { b.onclick = () => rsOpen(b.dataset.id); });
+    }
+    function rsBack() {
+      rsCur = null;
+      document.getElementById('rs-edit').classList.add('hidden');
+      document.getElementById('rs-list-box').classList.remove('hidden');
+    }
+    function rsMsg(text, ok) {
+      const m = document.getElementById('rs-save-msg');
+      m.textContent = text; m.className = 'text-xs ' + (ok ? 'text-emerald-400' : 'text-rose-400');
+    }
+    async function rsOpen(id) {
+      try {
+        const c = await CFAPI.rs.card(id);
+        rsCur = id; rsAllowed = c.allowed || [];
+        document.getElementById('rs-edit-id').textContent = id;
+        document.getElementById('rs-name').value = (c.title && c.title !== id) ? c.title : '';
+        document.getElementById('rs-category').value = c.category || 'Auto-detect from Business Name';
+        document.getElementById('rs-url').value = c.url || '';
+        document.getElementById('rs-url-label').textContent = id.startsWith('SAF') ? 'Emergency Number (10 digits)' : 'Google Review Link';
+        document.getElementById('rs-insta').value = c.insta || '';
+        document.getElementById('rs-wp').value = c.whatsapp || '';
+        fillExtras('rs', c);
+        document.getElementById('rs-save-msg').className = 'hidden';
+        document.getElementById('rs-list-box').classList.add('hidden');
+        document.getElementById('rs-edit').classList.remove('hidden');
+        window.scrollTo(0, 0);
+      } catch (ex) {
+        if (!rsSessionOver(ex)) { alert((ex && ex.message) || 'Could not open this card.'); loadRsPanel(); }
+      }
+    }
+    async function rsSave(e) {
+      e.preventDefault();
+      if (!rsCur) return;
+      const id = rsCur;
+      const wp = document.getElementById('rs-wp').value.trim();
+      let wpClean = '';
+      if (wp) { wpClean = normalizePhone10(wp); if (!wpClean) return rsMsg('WhatsApp number must be 10 digits.', false); }
+      let url = document.getElementById('rs-url').value.trim();
+      if (id.startsWith('SAF') && url) { url = normalizePhone10(url); if (!url) return rsMsg('Emergency number must be 10 digits.', false); }
+      const special = id.startsWith('MNU') || id.startsWith('SAF');
+      const ax = special ? { data: {}, error: '' } : readExtras('rs');
+      if (ax.error) return rsMsg(ax.error, false);
+      const f = Object.assign({
+        title: (document.getElementById('rs-name').value.trim() || id).slice(0, 80),
+        category: document.getElementById('rs-category').value,
+        url: url,
+        insta: document.getElementById('rs-insta').value.trim().slice(0, 200),
+        whatsapp: wpClean
+      }, ax.data);
+      Object.keys(f).forEach(k => { if (!rsAllowed.includes(k)) delete f[k]; });   // server bhi whitelist check karta hai
+      const btn = document.getElementById('rs-save-btn'); btn.disabled = true; btn.textContent = 'Saving...';
+      try {
+        await CFAPI.rs.save(id, f);
+        rsMsg('Saved. You can keep editing or hand over the card.', true);
+        const c = rsCardsList.find(x => x.id === id); if (c) { c.title = f.title || c.title; c.activated = true; }
+      } catch (ex) {
+        if (!rsSessionOver(ex)) { rsMsg((ex && ex.message) || 'Could not save.', false); if (ex && ex.apiCode === 'handed_over') setTimeout(loadRsPanel, 1500); }
+      } finally { btn.disabled = false; btn.textContent = 'Save details'; }
+    }
+    async function rsHandover() {
+      if (!rsCur) return;
+      const id = rsCur;
+      if (!confirm('Hand over ' + id + ' to the shop?\n\nA new secret PIN will be created and shown only once. After this you can no longer see or change this card.')) return;
+      const btn = document.getElementById('rs-handover-btn'); btn.disabled = true;
+      try {
+        const r = await CFAPI.rs.handover(id);
+        document.getElementById('ho-card').textContent = id;
+        document.getElementById('ho-pin').textContent = r.pin;
+        document.getElementById('ho-copy').textContent = 'Copy PIN';
+        document.getElementById('modal-handover-pin').classList.remove('hidden');
+      } catch (ex) {
+        if (!rsSessionOver(ex)) { alert((ex && ex.message) || 'Could not hand over.'); loadRsPanel(); }
+      } finally { btn.disabled = false; }
+    }
+    function copyHandoverPin() {
+      const pin = document.getElementById('ho-pin').textContent;
+      const done = () => { document.getElementById('ho-copy').textContent = 'Copied'; };
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(pin).then(done, () => { const r = document.createRange(); r.selectNodeContents(document.getElementById('ho-pin')); const s = getSelection(); s.removeAllRanges(); s.addRange(r); document.getElementById('ho-copy').textContent = 'Press and hold the PIN to copy'; });
+      else { const r = document.createRange(); r.selectNodeContents(document.getElementById('ho-pin')); const s = getSelection(); s.removeAllRanges(); s.addRange(r); try { document.execCommand('copy'); done(); } catch (e) {} }
+    }
+    function closeHandoverPin() {
+      document.getElementById('ho-pin').textContent = '';          // PIN screen se hata do
+      document.getElementById('modal-handover-pin').classList.add('hidden');
+      loadRsPanel();
+    }
+
+    // ==========================================
+    // ADMIN: RESELLERS TAB, BADGES, RE-OPEN
+    // ==========================================
+    let rsAdmList = [];
+    function rsAdmMsg(html, ok) { const m = document.getElementById('rsa-msg'); m.innerHTML = html; m.className = 'text-xs ' + (ok ? 'text-emerald-400' : 'text-rose-400'); }
+    function rsAdmGen(inputId) {
+      const A = 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKMNPQRSTUVWXYZ23456789';
+      const b = crypto.getRandomValues(new Uint32Array(14));
+      document.getElementById(inputId).value = Array.from(b, x => A[x % A.length]).join('');
+    }
+    async function loadResellers() {
+      try { rsAdmList = (await CFAPI.adm.list()).resellers || []; renderResellers(); }
+      catch (ex) { rsAdmMsg(esc((ex && ex.message) || 'Could not load resellers.'), false); }
+    }
+    function renderResellers() {
+      const body = document.getElementById('rsa-body');
+      if (!rsAdmList.length) { body.innerHTML = '<tr><td colspan="6" class="py-4 text-slate-500">No resellers yet.</td></tr>'; return; }
+      body.innerHTML = rsAdmList.map(r => {
+        const id = esc(r.id);
+        const btn = (act, label, cls) => '<button type="button" data-act="' + act + '" data-id="' + id + '" class="rsa-act px-2 py-1 rounded-lg text-[10px] font-bold ' + cls + '">' + label + '</button>';
+        return '<tr><td class="py-2 pr-3 font-mono font-bold text-sky-300">' + id + '</td><td class="py-2 pr-3 text-white">' + esc(r.name) + '</td><td class="py-2 pr-3">' + r.cards + '</td><td class="py-2 pr-3">' + r.handed + '</td>'
+          + '<td class="py-2 pr-3 ' + (r.disabled ? 'text-rose-400' : 'text-emerald-400') + '">' + (r.disabled ? 'Disabled' : 'Active') + '</td>'
+          + '<td class="py-2 text-right space-x-1 whitespace-nowrap">' + btn('assign', 'Assign cards', 'bg-indigo-600 text-white') + btn('unassign', 'Remove cards', 'bg-slate-800 text-slate-200') + btn('pw', 'Reset password', 'bg-slate-800 text-slate-200') + btn('toggle', r.disabled ? 'Enable' : 'Disable', 'bg-amber-600/80 text-white') + btn('del', 'Delete', 'bg-rose-700 text-white') + '</td></tr>';
+      }).join('');
+      body.querySelectorAll('.rsa-act').forEach(b => { b.onclick = () => rsAdmAct(b.dataset.act, b.dataset.id); });
+    }
+    async function rsAdmCreate(e) {
+      e.preventDefault();
+      const id = document.getElementById('rsa-id').value.trim().toUpperCase(), name = document.getElementById('rsa-name').value.trim(), pw = document.getElementById('rsa-pw').value;
+      if (!/^[A-Z0-9_-]{2,16}$/.test(id)) return rsAdmMsg('Reseller ID must be 2 to 16 letters or numbers, like R001.', false);
+      if (!name) return rsAdmMsg('Please enter the reseller name.', false);
+      if (pw.length < 10) return rsAdmMsg('Password must be at least 10 characters. Press Generate for a strong one.', false);
+      if (rsAdmList.some(r => r.id === id)) return rsAdmMsg('This ID already exists. Choose another ID.', false);
+      try {
+        await CFAPI.adm.save(id, name, pw);
+        rsAdmMsg('Created <b>' + esc(id) + '</b>. Password (copy it now, it cannot be seen again): <span class="font-mono text-white select-all">' + esc(pw) + '</span>', true);
+        ['rsa-id', 'rsa-name', 'rsa-pw'].forEach(x => { document.getElementById(x).value = ''; });
+        loadResellers();
+      } catch (ex) { rsAdmMsg(esc((ex && ex.message) || 'Could not create.'), false); }
+    }
+    function rsParseAssign(txt) {
+      const t = String(txt || '').trim().toUpperCase();
+      const m = /^([A-Z_-]*[A-Z]\d+)\s*(?:TO|-|–|—)\s*([A-Z_-]*[A-Z]\d+)$/.exec(t.replace(/\s+/g, ' ')) || /^([A-Z]+\d+)\s*(?:TO|-|–|—)\s*([A-Z]+\d+)$/.exec(t);
+      if (m) return { from: m[1], to: m[2] };
+      return { ids: t };
+    }
+    async function rsAdmAct(act, id) {
+      try {
+        if (act === 'assign' || act === 'unassign') {
+          const txt = prompt((act === 'assign' ? 'Assign cards to ' : 'Remove cards from ') + id + '.\n\nType a range like TAP101-TAP150, or card IDs separated by commas:');
+          if (!txt) return;
+          const body = rsParseAssign(txt);
+          if (act === 'unassign') { await CFAPI.adm.unassign(id, body); rsAdmMsg('Removed those cards from <b>' + esc(id) + '</b> (cards already handed over are not touched).', true); }
+          if (act === 'assign') {
+            let r = await CFAPI.adm.assign(id, body);
+            const other = (r.skipped || []).filter(x => /^assigned_to_/.test(x.why));
+            let extra = '';
+            if (other.length && confirm(other.length + ' card(s) already belong to another reseller (' + other.slice(0, 5).map(x => x.id).join(', ') + '). Move them to ' + id + ' too?')) {
+              r = await CFAPI.adm.assign(id, Object.assign({ force: true }, body));
+            }
+            const why = (w) => w === 'not_found' ? 'not found' : w === 'handed_over' ? 'already handed over' : w.replace('assigned_to_', 'belongs to ');
+            const sk = (r.skipped || []).map(x => x.id + ' (' + why(x.why) + ')');
+            rsAdmMsg('Assigned ' + r.assigned + ' card(s) to <b>' + esc(id) + '</b>.' + (sk.length ? ' Skipped: ' + esc(sk.slice(0, 12).join(', ')) + (sk.length > 12 ? ' and ' + (sk.length - 12) + ' more' : '') : ''), true);
+          }
+        } else if (act === 'pw') {
+          if (!confirm('Create a new password for ' + id + '? The old password and any logged-in session stop working.')) return;
+          rsAdmGen('rsa-pw'); const pw = document.getElementById('rsa-pw').value;
+          await CFAPI.adm.password(id, pw);
+          document.getElementById('rsa-pw').value = '';
+          rsAdmMsg('New password for <b>' + esc(id) + '</b> (copy it now): <span class="font-mono text-white select-all">' + esc(pw) + '</span>', true);
+        } else if (act === 'toggle') {
+          const r = rsAdmList.find(x => x.id === id);
+          await CFAPI.adm.disable(id, !(r && r.disabled));
+          rsAdmMsg(esc(id) + (r && r.disabled ? ' is active again.' : ' is disabled. Its login stops working immediately.'), true);
+        } else if (act === 'del') {
+          if (!confirm('Delete reseller ' + id + '? Cards not yet handed over become unassigned. Handed-over cards are not touched.')) return;
+          await CFAPI.adm.del(id);
+          rsAdmMsg(esc(id) + ' deleted.', true);
+        }
+        loadResellers();
+      } catch (ex) { rsAdmMsg(esc((ex && ex.message) || 'Something went wrong.'), false); }
+    }
+    function resellerBadgeHtml(tag) {
+      let h = '';
+      if (tag && tag.reseller) h += '<div class="text-[10px] font-sans font-bold text-sky-300 truncate">Reseller ' + esc(tag.reseller) + (tag.handedOverAt ? ' &bull; handed over' : '') + '</div>';
+      if (tag && tag.upiChanged) h += '<button type="button" onclick="adminAckUpi(\'' + esc(tag.id) + '\')" title="Click after you checked the new UPI ID" class="mt-0.5 px-1.5 py-0.5 rounded bg-rose-500/20 border border-rose-500/40 text-[10px] font-sans font-bold text-rose-300">UPI changed' + (tag.upiChanged.by ? ' by ' + esc(tag.upiChanged.by) : '') + ' (tap to clear)</button>';
+      return h;
+    }
+    function refreshAdminLists() { try { renderTagsTable(); renderHubTable(); renderOneTable(); renderMenuTable(); renderSafTable(); } catch (e) {} lucide.createIcons(); }
+    async function adminAckUpi(id) {
+      try {
+        await CFAPI.adm.ackUpi(id);
+        const t = tags.find(x => x.id === id); if (t) delete t.upiChanged;
+        refreshAdminLists(); const c = tags.find(x => x.id === currentEditingId); if (c) renderResellerBox(c);
+        showToast('UPI change marked as checked.');
+      } catch (ex) { alert((ex && ex.message) || 'Could not update.'); }
+    }
+    function renderResellerBox(card) {
+      const box = document.getElementById('edit-reseller-box'); if (!box) return;
+      const has = !!(card && (card.reseller || card.upiChanged));
+      box.classList.toggle('hidden', !has);
+      if (!has) return;
+      const handed = !!card.handedOverAt;
+      document.getElementById('edit-reseller-text').textContent = card.reseller
+        ? 'Reseller ' + card.reseller + ' | ' + (handed ? 'Handed over to the shop (reseller has no access).' : 'Still with the reseller. The reseller cannot see the PIN.')
+        : 'No reseller.';
+      document.getElementById('edit-reopen-btn').classList.toggle('hidden', !(handed && card.reseller));
+      document.getElementById('edit-ackupi-btn').classList.toggle('hidden', !card.upiChanged);
+    }
+    async function adminReopen() {
+      const id = currentEditingId; if (!id) return;
+      if (!confirm('Give ' + id + ' back to the reseller for editing? The shop PIN stays the same.')) return;
+      try {
+        await CFAPI.adm.reopen(id);
+        const t = tags.find(x => x.id === id); if (t) { delete t.handedOverAt; renderResellerBox(t); }
+        refreshAdminLists(); showToast('Re-opened for reseller.');
+      } catch (ex) { alert((ex && ex.message) || 'Could not re-open.'); }
     }
 
     // ==========================================
@@ -5552,7 +6065,7 @@
     // ADMIN UI MANAGEMENT (STRICTLY ISOLATED TABS)
     // ==========================================
     function switchTab(tab) {
-      ['tags', 'hub-tags', 'one-tags', 'menu-tags', 'saf-tags', 'batch', 'qr-studio', 'site-editor'].forEach(t => {
+      ['tags', 'hub-tags', 'one-tags', 'menu-tags', 'saf-tags', 'batch', 'qr-studio', 'resellers', 'site-editor'].forEach(t => {
         document.getElementById(`tab-${t}`).classList.add('hidden');
         const navBtn = document.getElementById(`nav-btn-${t}`);
         if (navBtn) navBtn.className = 'px-3.5 py-1.5 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition';
@@ -5569,6 +6082,7 @@
       if (_isList) { renderTagsTable(); renderHubTable(); renderOneTable(); renderMenuTable(); renderSafTable(); }
       if (tab === 'batch') renderStandees();
       if (tab === 'qr-studio') renderQrStudio();
+      if (tab === 'resellers') loadResellers();
       lucide.createIcons();
     }
 
