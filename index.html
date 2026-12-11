@@ -85,7 +85,7 @@
       e.message = c === 'locked' ? 'Too many wrong PIN attempts. Please try again in ' + Math.ceil(s / 60) + ' minute(s).' : 'Please wait ' + s + ' seconds and try again.';
     }
     if (c === 'wrong_password') e.message = 'Wrong password.';
-    var RS_MSG = { wrong_credentials: 'Wrong ID or password.', disabled: 'This reseller account is disabled. Please contact TapSpot.', forbidden: 'You do not have access to this card.', handed_over: 'This card has already been handed over to the shop.', must_set_pin: 'Please set your own PIN first.', same_pin: 'The new PIN must be different from the old PIN.', weak_pin: 'This PIN is too easy to guess. Please avoid numbers like 123456 or 111111.', weak_password: 'Password must be at least 10 characters.', conflict: 'This card was changed at the same time. Please try again.', rate_limited: 'Too many requests. Please wait a while and try again.', bad_range: 'Card range is not valid (same prefix and same digits, max 500 cards).', bad_ids: 'Card IDs are not valid.', not_handed_over: 'This card is not handed over.', bad_pin_format: 'PIN must be exactly 6 digits.', server_error: 'Something went wrong. Please try again.' };
+    var RS_MSG = { wrong_credentials: 'Wrong ID or password.', disabled: 'This reseller account is disabled. Please contact TapSpot.', forbidden: 'You do not have access to this card.', handed_over: 'This card has already been handed over to the shop.', must_set_pin: 'Please set your own PIN first.', same_pin: 'The new PIN must be different from the old PIN.', weak_pin: 'This PIN is too easy to guess. Please avoid numbers like 123456 or 111111.', weak_password: 'Password must be at least 10 characters.', conflict: 'This card was changed at the same time. Please try again.', rate_limited: 'Too many requests. Please wait a while and try again.', bad_range: 'Card range is not valid (same prefix and same digits, max 500 cards).', bad_ids: 'Card IDs are not valid.', not_handed_over: 'This card is not handed over.', bad_pin_format: 'PIN must be exactly 6 digits.', bad_email: 'Please enter a valid email address.', server_error: 'Something went wrong. Please try again.' };
     if (RS_MSG[c]) e.message = RS_MSG[c];
     if (c === 'need_code') e.message = 'Enter the 6-digit code from your authenticator app.';
     if (c === 'wrong_code') e.message = 'The code is wrong or expired. Enter a new code.';
@@ -248,6 +248,7 @@
     merchantFeedback: function (id, pin) { return api('/api/merchant/feedback', { method: 'POST', body: { id: id, pin: pin } }); },
     adminFeedback: function () { return api('/api/admin/feedback', { auth: true }); },
     merchantSave: function (id, pin, fields) { return api('/api/merchant/save', { method: 'POST', body: { id: id, pin: pin, fields: fields } }); },
+    setEmail: function (id, pin, email) { return api('/api/merchant/set-email', { method: 'POST', body: { id: id, pin: pin, email: email } }); },
     changePin: function (id, pin, newPin) { return api('/api/merchant/change-pin', { method: 'POST', body: { id: id, pin: pin, newPin: newPin } }); },
     rs: {
       has: function () { return !!rTok(); },
@@ -259,6 +260,8 @@
       handover: function (id) { return rapi('/api/reseller/card/' + encodeURIComponent(id) + '/handover', { method: 'POST', auth: true, body: {} }); }
     },
     adm: {
+      setEmail: function (cardId, email) { return api('/api/admin/card/' + encodeURIComponent(cardId) + '/alert-email', { method: 'POST', auth: true, body: { email: email } }); },
+      testAlert: function () { return api('/api/admin/test-alert', { method: 'POST', auth: true, body: {} }); },
       list: function () { return api('/api/admin/resellers', { auth: true }); },
       save: function (id, name, password) { return api('/api/admin/reseller/' + encodeURIComponent(id), { method: 'PUT', auth: true, body: { name: name, password: password } }); },
       password: function (id, password) { return api('/api/admin/reseller/' + encodeURIComponent(id) + '/password', { method: 'POST', auth: true, body: { password: password } }); },
@@ -1737,6 +1740,13 @@
           </div>
         </div>
 
+        <div id="act-group-email" class="hidden">
+          <label class="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-1">Your email for security alerts <span class="normal-case font-medium text-slate-500">(optional)</span></label>
+          <input type="email" id="act-input-email" maxlength="120" autocomplete="email" placeholder="you@example.com"
+            class="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2 text-xs text-white placeholder-slate-600 focus:outline-none focus:border-indigo-500">
+          <p class="text-[10px] text-slate-500 mt-1">We email you if your UPI ID or PIN is changed by someone else. Never shown to customers.</p>
+        </div>
+
         <button type="button" id="btn-change-pin" onclick="openChangePin()" class="hidden w-full py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-xl text-xs font-bold items-center justify-center gap-2">Change my PIN</button>
 
         <button type="submit" id="btn-activate-submit"
@@ -2267,6 +2277,7 @@
             <div><label class="block text-[11px] font-bold text-slate-400 uppercase mb-1">Password (min 10)</label><input type="text" id="rsa-pw" maxlength="100" autocomplete="off" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white placeholder-slate-600 focus:outline-none focus:border-indigo-500 font-mono"></div>
             <div class="flex gap-2"><button type="button" onclick="rsAdmGen('rsa-pw')" class="px-3 py-2.5 bg-slate-800 hover:bg-slate-700 rounded-xl text-xs font-bold text-slate-200">Generate</button><button type="submit" class="flex-1 px-3 py-2.5 bg-indigo-600 hover:bg-indigo-500 rounded-xl text-xs font-bold text-white">Create</button></div>
           </form>
+          <div class="flex flex-wrap items-center gap-2"><button type="button" onclick="rsAdmTestAlert()" class="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 rounded-lg text-[11px] font-bold text-slate-200">Send test alert</button><span class="text-[11px] text-slate-500">You get a Telegram / email alert when a reseller changes a UPI ID, hands over a card, or gets locked out.</span></div>
           <p id="rsa-msg" class="hidden text-xs"></p>
           <div class="overflow-x-auto"><table class="w-full text-xs text-left">
             <thead><tr class="text-slate-500 uppercase text-[10px]"><th class="py-2 pr-3">ID</th><th class="py-2 pr-3">Name</th><th class="py-2 pr-3">Cards</th><th class="py-2 pr-3">Handed over</th><th class="py-2 pr-3">Status</th><th class="py-2 text-right">Actions</th></tr></thead>
@@ -2652,6 +2663,10 @@
         <div id="edit-history-box" class="hidden p-3 bg-slate-950/40 border border-slate-700 rounded-xl">
           <div class="text-[11px] font-bold text-slate-400 uppercase mb-1.5">Recent changes <span class="normal-case font-medium text-slate-500">(kisne kab kya badla, values nahi dikhte)</span></div>
           <div id="edit-history-list" class="space-y-1 text-[11px] text-slate-300 font-sans"></div>
+        </div>
+        <div>
+          <label class="block text-[11px] font-bold text-slate-400 uppercase">Shop owner email <span class="normal-case font-medium text-slate-500">(for UPI / PIN change alerts, optional)</span></label>
+          <input type="email" id="edit-input-alertemail" maxlength="120" placeholder="owner@example.com" class="w-full mt-1 bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-indigo-500">
         </div>
         <div>
           <label class="block text-[11px] font-bold text-slate-400 uppercase">Security PIN</label>
@@ -3300,7 +3315,7 @@
     }
 
     // ---- Change history (sirf field ke naam + kisne + kab) ----
-    const HIST_LABELS = { url: 'Google link', title: 'Name', category: 'Category', insta: 'Instagram', whatsapp: 'WhatsApp', phone: 'Call no.', logo: 'Logo', cover: 'Cover', tagline: 'Tagline', offer: 'Offer', rating: 'Rating', reviewCount: 'Review count', maps: 'Maps', menuUrl: 'Menu link', upi: 'UPI', wifiName: 'WiFi name', wifiPass: 'WiFi password', brandColor: 'Brand color', bannerText: 'Festival banner', bannerUntil: 'Banner date', repeatOffer: 'Welcome-back offer', photo1: 'Photo 1', photo2: 'Photo 2', photo3: 'Photo 3', photo4: 'Photo 4', hubTheme: 'Theme', premiumPage: 'Premium page', aiEnabled: 'Smart Review', reviewStyle: 'Review style', starMode: 'Star mode', showTapProof: 'Tap proof', showQrDownload: 'QR download', editable: 'Permissions', mainId: 'Linked main', pin: 'PIN', handover: 'Handed over to shop', reopen: 'Re-opened for reseller' };
+    const HIST_LABELS = { url: 'Google link', title: 'Name', category: 'Category', insta: 'Instagram', whatsapp: 'WhatsApp', phone: 'Call no.', logo: 'Logo', cover: 'Cover', tagline: 'Tagline', offer: 'Offer', rating: 'Rating', reviewCount: 'Review count', maps: 'Maps', menuUrl: 'Menu link', upi: 'UPI', wifiName: 'WiFi name', wifiPass: 'WiFi password', brandColor: 'Brand color', bannerText: 'Festival banner', bannerUntil: 'Banner date', repeatOffer: 'Welcome-back offer', photo1: 'Photo 1', photo2: 'Photo 2', photo3: 'Photo 3', photo4: 'Photo 4', hubTheme: 'Theme', premiumPage: 'Premium page', aiEnabled: 'Smart Review', reviewStyle: 'Review style', starMode: 'Star mode', showTapProof: 'Tap proof', showQrDownload: 'QR download', editable: 'Permissions', mainId: 'Linked main', pin: 'PIN', handover: 'Handed over to shop', reopen: 'Re-opened for reseller', email: 'Alert email' };
     function renderHistory(card) {
       const box = document.getElementById('edit-history-box'), list = document.getElementById('edit-history-list');
       if (!box || !list) return;
@@ -3905,7 +3920,7 @@
       } else if (/^\d{6}$/.test(enteredPin)) {
         try {
           const _r = await CFAPI.merchantCheck(activeCardDoc.editId || activeCardDoc.id, enteredPin);
-          pinOk = true; mustChange = !!(_r && _r.mustChange);
+          pinOk = true; mustChange = !!(_r && _r.mustChange); window.__ownerEmail = (_r && _r.alertEmail) || '';
         } catch (err) {
           console.error(err);
           pinOk = false;
@@ -3955,6 +3970,8 @@
         renderTapChart('act-tap-chart', activeCardDoc);
         { const _sg = document.getElementById('act-staff-guide'); if (_sg) _sg.classList.remove('hidden'); }
         loadOwnerFeedback(activeCardDoc.editId || activeCardDoc.id, enteredPin);
+      { const _eg = document.getElementById('act-group-email'), _ei = document.getElementById('act-input-email');
+        if (_eg && _ei) { _ei.value = window.__ownerEmail || ''; _eg.classList.toggle('hidden', isAdminSession() || (activeCardDoc.id || '').startsWith('SAF')); } }
       { const _cb = document.getElementById('btn-change-pin'); if (_cb) { _cb.classList.toggle('hidden', isAdminSession()); _cb.classList.toggle('flex', !isAdminSession()); } }
     }
 
@@ -4159,6 +4176,14 @@
     // ==========================================
     let rsAdmList = [];
     function rsAdmMsg(html, ok) { const m = document.getElementById('rsa-msg'); m.innerHTML = html; m.className = 'text-xs ' + (ok ? 'text-emerald-400' : 'text-rose-400'); }
+    async function rsAdmTestAlert() {
+      try {
+        const r = await CFAPI.adm.testAlert();
+        if (!r.configured) rsAdmMsg('Alerts are not set up yet. Add the Telegram / Resend secrets in Cloudflare first.', false);
+        else if (r.sent >= 1) rsAdmMsg('Test alert sent (' + r.sent + ' of ' + r.channels + ' channel(s)). Check your Telegram / email.', r.sent === r.channels);
+        else rsAdmMsg('Alert could not be sent. Please check the token / chat ID / API key.', false);
+      } catch (ex) { rsAdmMsg(esc((ex && ex.message) || 'Could not send.'), false); }
+    }
     function rsAdmGen(inputId) {
       const A = 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKMNPQRSTUVWXYZ23456789';
       const b = crypto.getRandomValues(new Uint32Array(14));
@@ -6012,6 +6037,9 @@
       const enteredUrl = document.getElementById('act-input-url').value.trim();
       const enteredInsta = document.getElementById('act-input-insta').value.trim();
       const enteredWp = document.getElementById('act-input-wp').value.trim();
+      const _emEl = document.getElementById('act-input-email');
+      const _emailNew = (_emEl && !isAdminSession()) ? _emEl.value.trim() : (window.__ownerEmail || '');
+      if (_emailNew && !/^[^\s@<>]{1,64}@[^\s@<>]{1,100}\.[A-Za-z]{2,}$/.test(_emailNew)) { alert("Please enter a valid email address, or leave it empty."); return; }
 
       if (!isAdminSession() && !/^\d{6}$/.test(enteredPin)) {
         alert("Wrong PIN! Enter the 6-digit PIN printed with your card.");
@@ -6049,7 +6077,7 @@
         whatsapp: _wpClean,
         ..._ax.data,
         activatedAt: firebase.firestore.FieldValue.serverTimestamp()
-      })).then(() => {
+      })).then(() => (!isAdminSession() && _emailNew !== (window.__ownerEmail || '')) ? CFAPI.setEmail(activeCardDoc.editId || activeCardDoc.id, enteredPin, _emailNew) : null).then(() => {
         alert("Successfully Updated!");
         location.reload();
       }).catch(err => {
@@ -6730,6 +6758,7 @@
       document.getElementById('edit-input-url').value = card.url || "";
       document.getElementById('edit-input-insta').value = card.insta || "";
       document.getElementById('edit-input-wp').value = card.whatsapp || "";
+      { const _ae = document.getElementById('edit-input-alertemail'); if (_ae) _ae.value = card.alertEmail || ''; }
       { const _p = getPin(card); document.getElementById('edit-input-pin').value = _p === '—' ? '' : _p; }
       {
         document.getElementById('edit-input-main').value = card.mainId || '';
@@ -6858,6 +6887,7 @@
         return _b.commit();
       })
       .then(() => saveClientData(_selfId, _client.data))
+      .then(() => { const _ae = document.getElementById('edit-input-alertemail'); const _ev = _ae ? _ae.value.trim() : ''; return (_ae && _ev !== (_curCard.alertEmail || '')) ? CFAPI.adm.setEmail(_selfId, _ev) : null; })
       .then(() => {
         closeEditModal();
         showToast("Card updated!");
