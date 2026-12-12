@@ -261,6 +261,10 @@
     },
     adm: {
       setEmail: function (cardId, email) { return api('/api/admin/card/' + encodeURIComponent(cardId) + '/alert-email', { method: 'POST', auth: true, body: { email: email } }); },
+      linkName: function (url) { return api('/api/admin/link-name', { method: 'POST', auth: true, body: { url: url } }); },
+      resetStats: function (id, body) { return api('/api/admin/card/' + encodeURIComponent(id) + '/reset-stats', { method: 'POST', auth: true, body: body || {} }); },
+      showPin: function (id, show) { return api('/api/admin/reseller/' + encodeURIComponent(id) + '/show-pin', { method: 'POST', auth: true, body: { show: !!show } }); },
+      upiDecide: function (cardId, act) { return api('/api/admin/card/' + encodeURIComponent(cardId) + '/upi-' + act, { method: 'POST', auth: true, body: {} }); },
       testAlert: function () { return api('/api/admin/test-alert', { method: 'POST', auth: true, body: {} }); },
       list: function () { return api('/api/admin/resellers', { auth: true }); },
       save: function (id, name, password) { return api('/api/admin/reseller/' + encodeURIComponent(id), { method: 'PUT', auth: true, body: { name: name, password: password } }); },
@@ -1554,11 +1558,12 @@
     <div class="bg-slate-900 border border-amber-500/40 rounded-3xl max-w-sm w-full p-6 text-white shadow-2xl text-center">
       <h3 class="text-base font-bold">Card handed over</h3>
       <p id="ho-card" class="text-xs text-slate-400 mt-1 font-mono"></p>
-      <p class="text-xs text-amber-300 mt-3">This is the shop's PIN. It is shown <b>only once</b>. Give it to the shop owner now. After this you cannot see it again.</p>
+      <p id="ho-warn" class="text-xs text-amber-300 mt-3">This is the shop's PIN. It is shown <b>only once</b>. Give it to the shop owner now. After this you cannot see it again.</p>
       <div id="ho-pin" class="mt-4 text-4xl font-mono font-black tracking-[0.3em] text-emerald-300 select-all"></div>
       <button type="button" onclick="copyHandoverPin()" id="ho-copy" class="mt-4 w-full py-2.5 bg-slate-800 hover:bg-slate-700 text-white rounded-xl text-xs font-bold">Copy PIN</button>
-      <p class="text-[11px] text-slate-400 mt-3">The shop will be asked to set its own new PIN the first time it opens the settings.</p>
-      <button type="button" onclick="closeHandoverPin()" class="mt-3 w-full py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-xs font-bold">I have given the PIN to the shop</button>
+      <p id="ho-last" class="text-[11px] text-slate-400 mt-3">The shop will be asked to set its own new PIN the first time it opens the settings.</p>
+      <p id="ho-hidden-note" class="hidden text-sm text-emerald-300 mt-4">TapSpot has been notified and will send the shop its PIN directly. You do not need to do anything else.</p>
+      <button type="button" id="ho-done" onclick="closeHandoverPin()" class="mt-3 w-full py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-xs font-bold">I have given the PIN to the shop</button>
     </div>
   </div>
 
@@ -2280,7 +2285,7 @@
           <div class="flex flex-wrap items-center gap-2"><button type="button" onclick="rsAdmTestAlert()" class="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 rounded-lg text-[11px] font-bold text-slate-200">Send test alert</button><span class="text-[11px] text-slate-500">You get a Telegram / email alert when a reseller changes a UPI ID, hands over a card, or gets locked out.</span></div>
           <p id="rsa-msg" class="hidden text-xs"></p>
           <div class="overflow-x-auto"><table class="w-full text-xs text-left">
-            <thead><tr class="text-slate-500 uppercase text-[10px]"><th class="py-2 pr-3">ID</th><th class="py-2 pr-3">Name</th><th class="py-2 pr-3">Cards</th><th class="py-2 pr-3">Handed over</th><th class="py-2 pr-3">Status</th><th class="py-2 text-right">Actions</th></tr></thead>
+            <thead><tr class="text-slate-500 uppercase text-[10px]"><th class="py-2 pr-3">ID</th><th class="py-2 pr-3">Name</th><th class="py-2 pr-3">Cards</th><th class="py-2 pr-3">Handed over</th><th class="py-2 pr-3">Status</th><th class="py-2 pr-3">Sees PIN</th><th class="py-2 text-right">Actions</th></tr></thead>
             <tbody id="rsa-body" class="divide-y divide-slate-800"></tbody>
           </table></div>
         </div>
@@ -2509,7 +2514,7 @@
           <span id="edit-modal-id" class="px-2 py-0.5 bg-indigo-500/20 text-indigo-300 rounded font-mono text-xs font-bold">TAP001</span>
           <div class="flex items-center gap-1.5">
             <span id="edit-modal-taps" class="px-2 py-0.5 bg-emerald-500/15 text-emerald-300 rounded text-[11px] font-bold">0 Taps</span>
-            <button type="button" onclick="resetCardTaps()" class="px-2 py-0.5 bg-rose-500/15 hover:bg-rose-500/30 text-rose-300 border border-rose-500/30 rounded text-[10px] font-bold transition" title="Reset test taps to 0">Reset 0</button>
+            <button type="button" onclick="resetCardTaps()" class="px-2 py-0.5 bg-rose-500/15 hover:bg-rose-500/30 text-rose-300 border border-rose-500/30 rounded text-[10px] font-bold transition" title="Choose what to clear from this card">Reset...</button>
           </div>
         </div>
         <h4 class="text-base font-bold mt-2">Edit Destinations & Plan</h4>
@@ -2657,6 +2662,8 @@
           <div id="edit-reseller-text" class="text-[11px] text-slate-300 font-sans"></div>
           <div class="flex flex-wrap gap-2">
             <button type="button" id="edit-reopen-btn" onclick="adminReopen()" class="hidden px-3 py-1.5 bg-sky-600 hover:bg-sky-500 rounded-lg text-[11px] font-bold text-white">Re-open for reseller</button>
+            <button type="button" id="edit-upiyes-btn" onclick="adminUpiDecide(currentEditingId,'approve')" class="hidden px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 rounded-lg text-[11px] font-bold text-white">Approve new UPI now</button>
+            <button type="button" id="edit-upino-btn" onclick="adminUpiDecide(currentEditingId,'reject')" class="hidden px-3 py-1.5 bg-rose-700 hover:bg-rose-600 rounded-lg text-[11px] font-bold text-white">Reject new UPI</button>
             <button type="button" id="edit-ackupi-btn" onclick="adminAckUpi(currentEditingId)" class="hidden px-3 py-1.5 bg-rose-600 hover:bg-rose-500 rounded-lg text-[11px] font-bold text-white">UPI changed: mark as checked</button>
           </div>
         </div>
@@ -3920,7 +3927,7 @@
       } else if (/^\d{6}$/.test(enteredPin)) {
         try {
           const _r = await CFAPI.merchantCheck(activeCardDoc.editId || activeCardDoc.id, enteredPin);
-          pinOk = true; mustChange = !!(_r && _r.mustChange); window.__ownerEmail = (_r && _r.alertEmail) || '';
+          pinOk = true; mustChange = !!(_r && _r.mustChange); window.__ownerEmail = (_r && _r.alertEmail) || ''; window.__upiPending = (_r && _r.upiPending) || null;
         } catch (err) {
           console.error(err);
           pinOk = false;
@@ -3970,6 +3977,11 @@
         renderTapChart('act-tap-chart', activeCardDoc);
         { const _sg = document.getElementById('act-staff-guide'); if (_sg) _sg.classList.remove('hidden'); }
         loadOwnerFeedback(activeCardDoc.editId || activeCardDoc.id, enteredPin);
+      { const _pu = window.__upiPending, _ux = document.getElementById('act-x-upi');
+        if (_ux) { let _un = document.getElementById('act-upi-pending-note');
+          if (!_un) { _un = document.createElement('p'); _un.id = 'act-upi-pending-note'; _un.className = 'text-[10px] text-amber-400 mt-1'; _ux.parentNode.appendChild(_un); }
+          if (_pu && Number(_pu.until) > Date.now()) { _ux.value = _pu.value; _un.textContent = 'Your new UPI ID goes live at ' + new Date(Number(_pu.until)).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) + '. Until then the old one stays active.'; _un.classList.remove('hidden'); }
+          else _un.classList.add('hidden'); } }
       { const _eg = document.getElementById('act-group-email'), _ei = document.getElementById('act-input-email');
         if (_eg && _ei) { _ei.value = window.__ownerEmail || ''; _eg.classList.toggle('hidden', isAdminSession() || (activeCardDoc.id || '').startsWith('SAF')); } }
       { const _cb = document.getElementById('btn-change-pin'); if (_cb) { _cb.classList.toggle('hidden', isAdminSession()); _cb.classList.toggle('flex', !isAdminSession()); } }
@@ -4151,8 +4163,12 @@
       const btn = document.getElementById('rs-handover-btn'); btn.disabled = true;
       try {
         const r = await CFAPI.rs.handover(id);
+        const _vis = !!r.pin;
+        ['ho-warn', 'ho-pin', 'ho-copy', 'ho-last'].forEach(x => document.getElementById(x).classList.toggle('hidden', !_vis));
+        document.getElementById('ho-hidden-note').classList.toggle('hidden', _vis);
+        document.getElementById('ho-done').textContent = _vis ? 'I have given the PIN to the shop' : 'Done';
         document.getElementById('ho-card').textContent = id;
-        document.getElementById('ho-pin').textContent = r.pin;
+        document.getElementById('ho-pin').textContent = r.pin || '';
         document.getElementById('ho-copy').textContent = 'Copy PIN';
         document.getElementById('modal-handover-pin').classList.remove('hidden');
       } catch (ex) {
@@ -4179,9 +4195,9 @@
     async function rsAdmTestAlert() {
       try {
         const r = await CFAPI.adm.testAlert();
-        if (!r.configured) rsAdmMsg('Alerts are not set up yet. Add the Telegram / Resend secrets in Cloudflare first.', false);
+        if (!r.configured) rsAdmMsg('Alerts are not set up yet. ' + esc((r.errors || []).join(' | ')) + ' Add the Telegram secrets in Cloudflare first.', false);
         else if (r.sent >= 1) rsAdmMsg('Test alert sent (' + r.sent + ' of ' + r.channels + ' channel(s)). Check your Telegram / email.', r.sent === r.channels);
-        else rsAdmMsg('Alert could not be sent. Please check the token / chat ID / API key.', false);
+        else rsAdmMsg('Alert could not be sent. Reason: ' + esc((r.errors || []).join(' | ') || 'unknown') + '. Please check the token / chat ID / API key.', false);
       } catch (ex) { rsAdmMsg(esc((ex && ex.message) || 'Could not send.'), false); }
     }
     function rsAdmGen(inputId) {
@@ -4195,12 +4211,13 @@
     }
     function renderResellers() {
       const body = document.getElementById('rsa-body');
-      if (!rsAdmList.length) { body.innerHTML = '<tr><td colspan="6" class="py-4 text-slate-500">No resellers yet.</td></tr>'; return; }
+      if (!rsAdmList.length) { body.innerHTML = '<tr><td colspan="7" class="py-4 text-slate-500">No resellers yet.</td></tr>'; return; }
       body.innerHTML = rsAdmList.map(r => {
         const id = esc(r.id);
         const btn = (act, label, cls) => '<button type="button" data-act="' + act + '" data-id="' + id + '" class="rsa-act px-2 py-1 rounded-lg text-[10px] font-bold ' + cls + '">' + label + '</button>';
         return '<tr><td class="py-2 pr-3 font-mono font-bold text-sky-300">' + id + '</td><td class="py-2 pr-3 text-white">' + esc(r.name) + '</td><td class="py-2 pr-3">' + r.cards + '</td><td class="py-2 pr-3">' + r.handed + '</td>'
           + '<td class="py-2 pr-3 ' + (r.disabled ? 'text-rose-400' : 'text-emerald-400') + '">' + (r.disabled ? 'Disabled' : 'Active') + '</td>'
+          + '<td class="py-2 pr-3">' + btn('showpin', r.showPin ? 'Yes (tap to hide)' : 'No (tap to show)', r.showPin ? 'bg-amber-600/80 text-white' : 'bg-slate-800 text-slate-200') + '</td>'
           + '<td class="py-2 text-right space-x-1 whitespace-nowrap">' + btn('assign', 'Assign cards', 'bg-indigo-600 text-white') + btn('unassign', 'Remove cards', 'bg-slate-800 text-slate-200') + btn('pw', 'Reset password', 'bg-slate-800 text-slate-200') + btn('toggle', r.disabled ? 'Enable' : 'Disable', 'bg-amber-600/80 text-white') + btn('del', 'Delete', 'bg-rose-700 text-white') + '</td></tr>';
       }).join('');
       body.querySelectorAll('.rsa-act').forEach(b => { b.onclick = () => rsAdmAct(b.dataset.act, b.dataset.id); });
@@ -4249,6 +4266,11 @@
           await CFAPI.adm.password(id, pw);
           document.getElementById('rsa-pw').value = '';
           rsAdmMsg('New password for <b>' + esc(id) + '</b> (copy it now): <span class="font-mono text-white select-all">' + esc(pw) + '</span>', true);
+        } else if (act === 'showpin') {
+          const r = rsAdmList.find(x => x.id === id);
+          if (!(r && r.showPin) && !confirm('Let ' + id + ' see the shop PIN at handover? A reseller who knows the PIN could take over the card before the shop does. Only do this for resellers you fully trust.')) return;
+          await CFAPI.adm.showPin(id, !(r && r.showPin));
+          rsAdmMsg(esc(id) + ((r && r.showPin) ? ' will no longer see the shop PIN. You will get it on Telegram at each handover and send it to the shop.' : ' will now see the shop PIN at handover.'), true);
         } else if (act === 'toggle') {
           const r = rsAdmList.find(x => x.id === id);
           await CFAPI.adm.disable(id, !(r && r.disabled));
@@ -4264,6 +4286,7 @@
     function resellerBadgeHtml(tag) {
       let h = '';
       if (tag && tag.reseller) h += '<div class="text-[10px] font-sans font-bold text-sky-300 truncate">Reseller ' + esc(tag.reseller) + (tag.handedOverAt ? ' &bull; handed over' : '') + '</div>';
+      if (tag && tag.upiPrev && Number(tag.upiPrev.until) > Date.now()) h += '<div class="mt-0.5 text-[10px] font-sans font-bold text-amber-300">New UPI pending until ' + new Date(Number(tag.upiPrev.until)).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) + ' (old one is live) <button type="button" onclick="adminUpiDecide(\'' + esc(tag.id) + '\',\'reject\')" class="ml-1 px-1.5 py-0.5 rounded bg-rose-600 text-white">Reject</button> <button type="button" onclick="adminUpiDecide(\'' + esc(tag.id) + '\',\'approve\')" class="ml-1 px-1.5 py-0.5 rounded bg-emerald-600 text-white">Approve now</button></div>';
       if (tag && tag.upiChanged) h += '<button type="button" onclick="adminAckUpi(\'' + esc(tag.id) + '\')" title="Click after you checked the new UPI ID" class="mt-0.5 px-1.5 py-0.5 rounded bg-rose-500/20 border border-rose-500/40 text-[10px] font-sans font-bold text-rose-300">UPI changed' + (tag.upiChanged.by ? ' by ' + esc(tag.upiChanged.by) : '') + ' (tap to clear)</button>';
       return h;
     }
@@ -4276,9 +4299,20 @@
         showToast('UPI change marked as checked.');
       } catch (ex) { alert((ex && ex.message) || 'Could not update.'); }
     }
+    async function adminUpiDecide(id, act) {
+      if (!confirm(act === 'reject' ? 'Reject the new UPI ID on ' + id + '? The old UPI ID stays.' : 'Approve the new UPI ID on ' + id + ' now?')) return;
+      try {
+        await CFAPI.adm.upiDecide(id, act);
+        const t = tags.find(x => x.id === id);
+        if (t) { if (act === 'reject' && t.upiPrev) t.upi = t.upiPrev.v; delete t.upiPrev; delete t.upiChanged; }
+        refreshAdminLists(); if (t && currentEditingId === id) renderResellerBox(t);
+        showToast(act === 'reject' ? 'New UPI rejected. Old UPI restored.' : 'New UPI approved.');
+      } catch (ex) { alert((ex && ex.message) || 'Could not update.'); }
+    }
     function renderResellerBox(card) {
       const box = document.getElementById('edit-reseller-box'); if (!box) return;
-      const has = !!(card && (card.reseller || card.upiChanged));
+      const _pend = !!(card && card.upiPrev && Number(card.upiPrev.until) > Date.now());
+      const has = !!(card && (card.reseller || card.upiChanged || _pend));
       box.classList.toggle('hidden', !has);
       if (!has) return;
       const handed = !!card.handedOverAt;
@@ -4287,6 +4321,9 @@
         : 'No reseller.';
       document.getElementById('edit-reopen-btn').classList.toggle('hidden', !(handed && card.reseller));
       document.getElementById('edit-ackupi-btn').classList.toggle('hidden', !card.upiChanged);
+      document.getElementById('edit-upiyes-btn').classList.toggle('hidden', !_pend);
+      document.getElementById('edit-upino-btn').classList.toggle('hidden', !_pend);
+      if (_pend) document.getElementById('edit-reseller-text').textContent += ' | New UPI (' + card.upi + ') is pending until ' + new Date(Number(card.upiPrev.until)).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) + '. The old UPI (' + card.upiPrev.v + ') is live now.';
     }
     async function adminReopen() {
       const id = currentEditingId; if (!id) return;
@@ -6077,8 +6114,8 @@
         whatsapp: _wpClean,
         ..._ax.data,
         activatedAt: firebase.firestore.FieldValue.serverTimestamp()
-      })).then(() => (!isAdminSession() && _emailNew !== (window.__ownerEmail || '')) ? CFAPI.setEmail(activeCardDoc.editId || activeCardDoc.id, enteredPin, _emailNew) : null).then(() => {
-        alert("Successfully Updated!");
+      })).then((_sv) => { window.__lastSave = _sv; return (!isAdminSession() && _emailNew !== (window.__ownerEmail || '')) ? CFAPI.setEmail(activeCardDoc.editId || activeCardDoc.id, enteredPin, _emailNew) : null; }).then(() => {
+        alert("Successfully Updated!" + ((window.__lastSave && window.__lastSave.upiLiveAt) ? "\n\nFor your security, your new UPI ID will go live in 30 minutes. Until then the old UPI ID stays active." : ""));
         location.reload();
       }).catch(err => {
         alert(err && err.code === 'permission-denied'
@@ -6724,22 +6761,37 @@
     // ==========================================
     // EDIT & DELETE (ADMIN)
     // ==========================================
-    async function resetCardTaps() {
+    function resetCardTaps() {
       if (!currentEditingId) return;
+      document.getElementById('reset-card-id').textContent = currentEditingId;
+      document.querySelectorAll('#modal-reset input[type=checkbox]').forEach(c => { c.checked = (c.value === 'taps' || c.value === 'feedback'); });
+      document.getElementById('modal-reset').classList.remove('hidden');
+    }
+    function resetSelectAll() { document.querySelectorAll('#modal-reset input[type=checkbox]').forEach(c => { c.checked = true; }); }
+    function closeResetModal() { document.getElementById('modal-reset').classList.add('hidden'); }
+    async function doResetCard() {
+      const id = currentEditingId; if (!id) return;
+      const body = {}; document.querySelectorAll('#modal-reset input[type=checkbox]').forEach(c => { if (c.checked) body[c.value] = true; });
+      const keys = Object.keys(body);
+      if (!keys.length) { showToast('Please tick at least one thing to remove.'); return; }
+      const names = { taps: 'taps', feedback: 'feedback', details: 'card details', history: 'history', owner: 'owner PIN & email', reseller: 'reseller link', client: 'client record' };
+      if (!confirm('Remove from ' + id + ': ' + keys.map(k => names[k]).join(', ') + '?\n\nThis cannot be undone.')) return;
+      const btn = document.getElementById('reset-go-btn'); btn.disabled = true;
       try {
-        await db.collection(COLLECTION_NAME).doc(currentEditingId).update({
-          taps: 0,
-          tapDays: firebase.firestore.FieldValue.delete(),
-          lastTapAt: firebase.firestore.FieldValue.delete()
-        });
-        const card = tags.find(t => t.id === currentEditingId);
-        if (card) { card.taps = 0; delete card.tapDays; delete card.lastTapAt; renderTapChart('edit-tap-chart', card); }
-        document.getElementById('edit-modal-taps').innerText = '0 Taps';
-        showToast("Taps reset to 0!");
-      } catch (err) {
-        console.error(err);
-        showToast("Failed to reset taps.");
-      }
+        const r = await CFAPI.adm.resetStats(id, body);
+        closeResetModal();
+        const heavy = keys.some(k => k !== 'taps' && k !== 'feedback');
+        if (heavy) { showToast('Reset done. Reloading...'); setTimeout(() => location.reload(), 900); return; }
+        const card = tags.find(t => t.id === id);
+        if (body.taps) {
+          if (card) { card.taps = 0; delete card.tapDays; delete card.lastTapAt; renderTapChart('edit-tap-chart', card); }
+          document.getElementById('edit-modal-taps').innerText = '0 Taps';
+        }
+        if (body.feedback) { try { _fbMap = null; } catch (e) {} const fbx = document.getElementById('edit-feedback-box'); if (fbx) fbx.classList.add('hidden'); }
+        try { refreshAdminLists(); } catch (e) {}
+        showToast('Reset done.');
+      } catch (err) { console.error(err); showToast('Reset failed. Please try again.'); }
+      finally { btn.disabled = false; }
     }
 
     function openEditModal(cardId) {
@@ -8126,5 +8178,63 @@
     }
   })();
   </script>
+<div id="modal-reset" class="fixed inset-0 z-[60] hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-4" onclick="if(event.target===this)closeResetModal()">
+  <div class="w-full max-w-sm bg-slate-900 border border-slate-700 rounded-2xl p-5 text-white max-h-[90vh] overflow-y-auto">
+    <h3 class="text-base font-bold">Reset card <span id="reset-card-id" class="font-mono text-indigo-300"></span></h3>
+    <p class="text-[11px] text-slate-400 mt-1">Tick what you want to remove. Everything else stays as it is.</p>
+    <div class="mt-3 space-y-2 text-xs">
+      <label class="flex items-start gap-2"><input type="checkbox" value="taps" class="mt-0.5 w-4 h-4 accent-rose-500"><span><b>Taps</b> <span class="text-slate-400">tap count and tap chart</span></span></label>
+      <label class="flex items-start gap-2"><input type="checkbox" value="feedback" class="mt-0.5 w-4 h-4 accent-rose-500"><span><b>Customer feedback</b> <span class="text-slate-400">private feedback list</span></span></label>
+      <label class="flex items-start gap-2"><input type="checkbox" value="details" class="mt-0.5 w-4 h-4 accent-rose-500"><span><b>Card details</b> <span class="text-slate-400">name, links, UPI, photos, offers, theme, linking</span></span></label>
+      <label class="flex items-start gap-2"><input type="checkbox" value="history" class="mt-0.5 w-4 h-4 accent-rose-500"><span><b>Change history</b></span></label>
+      <label class="flex items-start gap-2"><input type="checkbox" value="owner" class="mt-0.5 w-4 h-4 accent-rose-500"><span><b>Owner PIN &amp; owner email</b> <span class="text-slate-400">shop owner cannot edit until you set a new PIN</span></span></label>
+      <label class="flex items-start gap-2"><input type="checkbox" value="reseller" class="mt-0.5 w-4 h-4 accent-rose-500"><span><b>Reseller link</b> <span class="text-slate-400">card is no longer assigned to a reseller</span></span></label>
+      <label class="flex items-start gap-2"><input type="checkbox" value="client" class="mt-0.5 w-4 h-4 accent-rose-500"><span><b>Client &amp; payment record</b></span></label>
+    </div>
+    <button type="button" onclick="resetSelectAll()" class="mt-3 text-[11px] font-bold text-amber-300 underline">Select all (make it a brand new card)</button>
+    <div class="mt-4 flex gap-2">
+      <button type="button" onclick="closeResetModal()" class="flex-1 py-2 bg-slate-800 hover:bg-slate-700 rounded-xl text-xs font-bold">Cancel</button>
+      <button type="button" id="reset-go-btn" onclick="doResetCard()" class="flex-1 py-2 bg-rose-600 hover:bg-rose-500 rounded-xl text-xs font-bold">Remove selected</button>
+    </div>
+  </div>
+</div>
+<script>
+/* Auto-fill business name from a Google Maps / review link (admin only, best effort, never overwrites) */
+(function () {
+  function hostOk(u) { try { var x = new URL(u); if (x.protocol !== 'https:') return false; var h = x.hostname.toLowerCase();
+    return h === 'maps.app.goo.gl' || h === 'g.page' || h === 'search.google.com' || h === 'maps.google.com' || h === 'share.google' ||
+      (h === 'goo.gl' && x.pathname.indexOf('/maps') === 0) || (/^(www\.)?google\.(com|co\.in)$/.test(h) && x.pathname.indexOf('/maps') === 0); } catch (e) { return false; } }
+  function localName(u) { try { var m = /\/maps\/place\/([^/@?#]+)/.exec(new URL(u).pathname); if (!m) return '';
+    var s = m[1].replace(/\+/g, ' '); try { s = decodeURIComponent(s); } catch (e) {}
+    s = s.replace(/\s+/g, ' ').trim(); return (s.length < 2 || /^[-+@\d.,\s]+$/.test(s)) ? '' : s.slice(0, 100); } catch (e) { return ''; } }
+  function setup(urlId, nameId, adminOnly) {
+    var ue = document.getElementById(urlId), ne = document.getElementById(nameId); if (!ue || !ne) return;
+    var hint = document.createElement('p'); hint.className = 'hidden text-[10px] mt-1 font-sans'; ne.parentNode.appendChild(hint);
+    function say(t, good) { hint.textContent = t; hint.className = 'text-[10px] mt-1 font-sans ' + (good ? 'text-emerald-400' : 'text-amber-400'); }
+    var last = '', lastAt = 0, seq = 0, timer = null;
+    function run() {
+      var u = (ue.value || '').trim();
+      if (!u || (u === last && Date.now() - lastAt < 2000)) return;
+      if (adminOnly && !(typeof isAdminSession === 'function' && isAdminSession())) return;
+      if (ne.value.trim()) return;                 // box already has a name: never touch it
+      if (!hostOk(u)) return;
+      last = u; lastAt = Date.now(); var my = ++seq, ln = localName(u);
+      if (ln) { ne.value = ln; say('Name filled from the link. You can change it.', true); return; }
+      say('Looking up the name...', true);
+      CFAPI.adm.linkName(u).then(function (r) {
+        if (my !== seq) return;
+        if (ne.value.trim()) { hint.className = 'hidden'; return; }   // admin typed meanwhile: keep theirs
+        if (r && r.found && r.name) { ne.value = r.name; say('Name filled from the link. You can change it.', true); }
+        else say('Name not found, please type it.', false);
+      }).catch(function () { if (my === seq && !ne.value.trim()) say('Name not found, please type it.', false); });
+    }
+    function later() { clearTimeout(timer); timer = setTimeout(run, 600); }
+    ue.addEventListener('input', later); ue.addEventListener('change', run); ue.addEventListener('paste', function () { setTimeout(run, 60); });
+    ne.addEventListener('input', function () { seq++; if (ne.value.trim()) hint.className = 'hidden'; });
+  }
+  function init() { setup('edit-input-url', 'edit-input-name', false); setup('act-input-url', 'act-input-name', true); }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
+})();
+</script>
 </body>
 </html>
