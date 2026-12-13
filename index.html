@@ -85,7 +85,7 @@
       e.message = c === 'locked' ? 'Too many wrong PIN attempts. Please try again in ' + Math.ceil(s / 60) + ' minute(s).' : 'Please wait ' + s + ' seconds and try again.';
     }
     if (c === 'wrong_password') e.message = 'Wrong password.';
-    var RS_MSG = { wrong_credentials: 'Wrong ID or password.', disabled: 'This reseller account is disabled. Please contact TapSpot.', forbidden: 'You do not have access to this card.', handed_over: 'This card has already been handed over to the shop.', must_set_pin: 'Please set your own PIN first.', same_pin: 'The new PIN must be different from the old PIN.', weak_pin: 'This PIN is too easy to guess. Please avoid numbers like 123456 or 111111.', weak_password: 'Password must be at least 10 characters.', conflict: 'This card was changed at the same time. Please try again.', rate_limited: 'Too many requests. Please wait a while and try again.', bad_range: 'Card range is not valid (same prefix and same digits, max 500 cards).', bad_ids: 'Card IDs are not valid.', not_handed_over: 'This card is not handed over.', bad_pin_format: 'PIN must be exactly 6 digits.', bad_email: 'Please enter a valid email address.', server_error: 'Something went wrong. Please try again.' };
+    var RS_MSG = { email_required: 'To change the UPI ID, please add your email and confirm it first.', wrong_credentials: 'Wrong ID or password.', disabled: 'This reseller account is disabled. Please contact TapSpot.', forbidden: 'You do not have access to this card.', handed_over: 'This card has already been handed over to the shop.', must_set_pin: 'Please set your own PIN first.', same_pin: 'The new PIN must be different from the old PIN.', weak_pin: 'This PIN is too easy to guess. Please avoid numbers like 123456 or 111111.', weak_password: 'Password must be at least 10 characters.', conflict: 'This card was changed at the same time. Please try again.', rate_limited: 'Too many requests. Please wait a while and try again.', bad_range: 'Card range is not valid (same prefix and same digits, max 500 cards).', bad_ids: 'Card IDs are not valid.', not_handed_over: 'This card is not handed over.', bad_pin_format: 'PIN must be exactly 6 digits.', bad_email: 'Please enter a valid email address.', server_error: 'Something went wrong. Please try again.' };
     if (RS_MSG[c]) e.message = RS_MSG[c];
     if (c === 'need_code') e.message = 'Enter the 6-digit code from your authenticator app.';
     if (c === 'wrong_code') e.message = 'The code is wrong or expired. Enter a new code.';
@@ -2325,15 +2325,11 @@
             <div class="p-3 bg-slate-900/60 border border-slate-800 rounded-xl flex items-center justify-between gap-3">
               <div>
                 <div class="text-xs font-bold text-white">Festival theme (all cards)</div>
-                <div class="text-[10px] text-slate-400">Shows a festive greeting and colour on every customer page until the date you set. Choose Off to stop.</div>
+                <div class="text-[10px] text-slate-400">Shows a festive background, greeting and colour on every customer page until the date you set. Choose Auto to follow the calendar (starts 5 days before each festival, ends the day after it). Choose Off to stop.</div>
+                <div id="se-festival-note" class="text-[10px] text-amber-300 mt-1"></div>
               </div>
               <div class="flex flex-col gap-1.5 items-end">
-                <select id="se-festival" class="bg-slate-950 border border-slate-700 rounded-lg px-2 py-1.5 text-xs text-white">
-                  <option value="">Off</option>
-                  <option value="diwali">Diwali</option><option value="holi">Holi</option><option value="christmas">Christmas</option>
-                  <option value="newyear">New Year</option><option value="republic">Republic Day</option><option value="independence">Independence Day</option>
-                  <option value="eid">Eid</option><option value="rakhi">Raksha Bandhan</option>
-                </select>
+                <select id="se-festival" class="bg-slate-950 border border-slate-700 rounded-lg px-2 py-1.5 text-xs text-white"><option value="">Off</option><option value="auto">Auto (follow the calendar)</option></select>
                 <input type="date" id="se-festival-until" title="Until (optional)" class="bg-slate-950 border border-slate-700 rounded-lg px-2 py-1 text-xs text-white">
               </div>
             </div>
@@ -2557,17 +2553,6 @@
             <option value="pre5">5 stars pre-selected</option>
             <option value="empty">Empty stars</option>
           </select>
-        </div>
-
-        <div id="edit-group-privategate" class="p-3 border border-emerald-500/30 rounded-xl flex items-center justify-between" style="background:rgba(2,44,34,0.3)">
-          <div>
-            <div class="text-xs font-bold text-white flex items-center gap-1.5">
-              <i data-lucide="shield-check" class="w-3.5 h-3.5 text-emerald-400"></i>
-              <span>1–3★ Private Feedback (Paid)</span>
-            </div>
-            <div class="text-[10px] text-slate-400">ON: 1–3 star par auto review yahin submit hoke aap &amp; merchant ke paas jayega</div>
-          </div>
-          <input type="checkbox" id="edit-input-privategate" class="w-4 h-4 accent-emerald-500 rounded cursor-pointer">
         </div>
 
         <div id="edit-group-premium" class="p-3 bg-amber-950/30 border border-amber-500/30 rounded-xl flex items-center justify-between">
@@ -2795,7 +2780,7 @@
     // ---- Linked cards: "main card" ki details dusre cards pe dikhana (har card ki apni ID/QR/PIN/taps alag) ----
     const LINK_FIELDS = ['title', 'category', 'url', 'insta', 'whatsapp', 'logo', 'cover', 'tagline', 'rating', 'reviewCount',
       'offer', 'maps', 'phone', 'upi', 'menuUrl', 'brandColor', 'wifiName', 'wifiPass', 'hubTheme', 'premiumPage', 'aiEnabled',
-      'showTapProof', 'editable', 'starMode', 'reviewStyle', 'privateGate', 'bannerText', 'bannerUntil', 'repeatOffer', 'photo1', 'photo2', 'photo3', 'photo4'];
+      'showTapProof', 'editable', 'starMode', 'reviewStyle', 'bannerText', 'bannerUntil', 'repeatOffer', 'photo1', 'photo2', 'photo3', 'photo4'];
     function resolveLinkedDoc(doc) {
       try {
         if (!doc.exists) return Promise.resolve(doc);
@@ -3333,7 +3318,7 @@
     }
 
     // ---- Change history (sirf field ke naam + kisne + kab) ----
-    const HIST_LABELS = { url: 'Google link', title: 'Name', category: 'Category', insta: 'Instagram', whatsapp: 'WhatsApp', phone: 'Call no.', logo: 'Logo', cover: 'Cover', tagline: 'Tagline', offer: 'Offer', rating: 'Rating', reviewCount: 'Review count', maps: 'Maps', menuUrl: 'Menu link', upi: 'UPI', wifiName: 'WiFi name', wifiPass: 'WiFi password', brandColor: 'Brand color', bannerText: 'Festival banner', bannerUntil: 'Banner date', repeatOffer: 'Welcome-back offer', photo1: 'Photo 1', photo2: 'Photo 2', photo3: 'Photo 3', photo4: 'Photo 4', hubTheme: 'Theme', premiumPage: 'Premium page', aiEnabled: 'Smart Review', reviewStyle: 'Review style', starMode: 'Star mode', showTapProof: 'Tap proof', showQrDownload: 'QR download', editable: 'Permissions', mainId: 'Linked main', pin: 'PIN', handover: 'Handed over to shop', reopen: 'Re-opened for reseller', email: 'Alert email' };
+    const HIST_LABELS = { 'upi-approve': 'UPI approved', 'upi-reject': 'UPI rejected', 'email-request': 'Email change requested', 'email-verified': 'Email verified', 'email-approve': 'Email change approved', 'email-reject': 'Email change rejected', url: 'Google link', title: 'Name', category: 'Category', insta: 'Instagram', whatsapp: 'WhatsApp', phone: 'Call no.', logo: 'Logo', cover: 'Cover', tagline: 'Tagline', offer: 'Offer', rating: 'Rating', reviewCount: 'Review count', maps: 'Maps', menuUrl: 'Menu link', upi: 'UPI', wifiName: 'WiFi name', wifiPass: 'WiFi password', brandColor: 'Brand color', bannerText: 'Festival banner', bannerUntil: 'Banner date', repeatOffer: 'Welcome-back offer', photo1: 'Photo 1', photo2: 'Photo 2', photo3: 'Photo 3', photo4: 'Photo 4', hubTheme: 'Theme', premiumPage: 'Premium page', aiEnabled: 'Smart Review', reviewStyle: 'Review style', starMode: 'Star mode', showTapProof: 'Tap proof', showQrDownload: 'QR download', editable: 'Permissions', mainId: 'Linked main', pin: 'PIN', handover: 'Handed over to shop', reopen: 'Re-opened for reseller', email: 'Alert email' };
     function renderHistory(card) {
       const box = document.getElementById('edit-history-box'), list = document.getElementById('edit-history-list');
       if (!box || !list) return;
@@ -3343,6 +3328,7 @@
       list.innerHTML = hs.map(e => {
         const when = new Date(Number(e.t) || 0).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Kolkata' });
         const who = e.by === 'customer' ? '<span class="text-amber-300 font-bold">Customer</span>'
+          : e.by === 'owner-email' ? '<span class="text-emerald-300 font-bold">Shop owner (email)</span>'
           : (typeof e.by === 'string' && e.by.indexOf('reseller:') === 0) ? '<span class="text-sky-300 font-bold">Reseller ' + esc(e.by.slice(9)) + '</span>'
           : '<span class="text-indigo-300 font-bold">Admin</span>';
         return '<div>' + esc(when) + ' • ' + who + ' • ' + esc((e.k || []).map(k => HIST_LABELS[k] || k).join(', ')) + '</div>';
@@ -3898,15 +3884,6 @@
       }).catch(err => alert("Toggle failed: " + err.message));
     }
 
-    function togglePrivateGate(cardId, currentStatus) {
-      const nextStatus = !currentStatus;
-      db.collection(COLLECTION_NAME).doc(cardId).update({
-        privateGate: nextStatus
-      }).then(() => {
-        showToast(nextStatus ? `${cardId}: 1–3★ Private Feedback ON` : `${cardId}: 1–3★ Private Feedback OFF`);
-      }).catch(err => alert("Toggle failed: " + err.message));
-    }
-
     // ==========================================
     // SECRET TRIPLE TAP DETECTOR (FOR MERCHANT EDIT)
     // ==========================================
@@ -3947,7 +3924,7 @@
       } else if (/^\d{6}$/.test(enteredPin)) {
         try {
           const _r = await CFAPI.merchantCheck(activeCardDoc.editId || activeCardDoc.id, enteredPin);
-          pinOk = true; mustChange = !!(_r && _r.mustChange); window.__ownerEmail = (_r && _r.alertEmail) || ''; window.__upiPending = (_r && _r.upiPending) || null;
+          pinOk = true; mustChange = !!(_r && _r.mustChange); window.__ownerEmail = (_r && _r.alertEmail) || ''; window.__upiPending = (_r && _r.upiPending) || null; window.__emailInfo = { verified: !!(_r && _r.emailVerified), pending: (_r && _r.emailPending) || null };
         } catch (err) {
           console.error(err);
           pinOk = false;
@@ -4000,10 +3977,26 @@
       { const _pu = window.__upiPending, _ux = document.getElementById('act-x-upi');
         if (_ux) { let _un = document.getElementById('act-upi-pending-note');
           if (!_un) { _un = document.createElement('p'); _un.id = 'act-upi-pending-note'; _un.className = 'text-[10px] text-amber-400 mt-1'; _ux.parentNode.appendChild(_un); }
-          if (_pu && Number(_pu.until) > Date.now()) { _ux.value = _pu.value; _un.textContent = 'Your new UPI ID goes live at ' + new Date(Number(_pu.until)).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) + '. Until then the old one stays active.'; _un.classList.remove('hidden'); }
+          if (_pu && (_pu.mail || Number(_pu.until) > Date.now())) { _ux.value = _pu.value; _un.textContent = _pu.mail ? 'Your new UPI ID is waiting for your approval. Please open the email we sent you and press Approve. Until then the old one stays active.' : 'Your new UPI ID goes live at ' + new Date(Number(_pu.until)).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) + '. Until then the old one stays active.'; _un.classList.remove('hidden'); }
           else _un.classList.add('hidden'); } }
       { const _eg = document.getElementById('act-group-email'), _ei = document.getElementById('act-input-email');
-        if (_eg && _ei) { _ei.value = window.__ownerEmail || ''; _eg.classList.toggle('hidden', isAdminSession() || (activeCardDoc.id || '').startsWith('SAF')); } }
+        if (_eg && _ei) { let _es = document.getElementById('act-email-status');
+          if (!_es) { _es = document.createElement('p'); _es.id = 'act-email-status'; _es.className = 'text-[10px] mt-1'; _ei.parentNode.appendChild(_es); }
+          const _in = window.__emailInfo || {};
+          if (_in.pending) { _es.textContent = 'A change of this email is waiting for approval from your current email (' + (_in.pending.to || '') + ').'; _es.className = 'text-[10px] mt-1 text-amber-400'; }
+          else if (window.__ownerEmail && _in.verified) { _es.textContent = 'Verified. UPI ID changes need your approval by email. To change or remove this email, we will ask your current email to approve.'; _es.className = 'text-[10px] mt-1 text-emerald-400'; }
+          else if (window.__ownerEmail) { _es.textContent = 'Not verified yet. Please open the confirmation email we sent and press Confirm.'; _es.className = 'text-[10px] mt-1 text-amber-400'; }
+          else { _es.textContent = 'Add your email to get alerts and to approve UPI ID changes.'; _es.className = 'text-[10px] mt-1 text-slate-400'; }
+          _ei.value = window.__ownerEmail || ''; _eg.classList.toggle('hidden', isAdminSession() || (activeCardDoc.id || '').startsWith('SAF')); } }
+      { const _ux2 = document.getElementById('act-x-upi');
+        if (_ux2 && !isAdminSession()) {
+          const _okE = !!(window.__ownerEmail && (window.__emailInfo || {}).verified);
+          _ux2.disabled = !_okE; _ux2.classList.toggle('opacity-40', !_okE); _ux2.classList.toggle('cursor-not-allowed', !_okE);
+          let _ln = document.getElementById('act-upi-lock-note');
+          if (!_ln) { _ln = document.createElement('p'); _ln.id = 'act-upi-lock-note'; _ln.className = 'text-[10px] text-amber-400 mt-1'; _ux2.parentNode.appendChild(_ln); }
+          _ln.textContent = _okE ? '' : (window.__ownerEmail ? 'To change the UPI ID, first confirm your email (open the confirmation email and press Confirm), then open this page again.' : 'To change the UPI ID, first add your email below and Save, then confirm it from the email we send you.');
+          _ln.classList.toggle('hidden', _okE);
+        } }
       { const _cb = document.getElementById('btn-change-pin'); if (_cb) { _cb.classList.toggle('hidden', isAdminSession()); _cb.classList.toggle('flex', !isAdminSession()); } }
     }
 
@@ -4306,7 +4299,7 @@
     function resellerBadgeHtml(tag) {
       let h = '';
       if (tag && tag.reseller) h += '<div class="text-[10px] font-sans font-bold text-sky-300 truncate">Reseller ' + esc(tag.reseller) + (tag.handedOverAt ? ' &bull; handed over' : '') + '</div>';
-      if (tag && tag.upiPrev && Number(tag.upiPrev.until) > Date.now()) h += '<div class="mt-0.5 text-[10px] font-sans font-bold text-amber-300">New UPI pending until ' + new Date(Number(tag.upiPrev.until)).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) + ' (old one is live) <button type="button" onclick="adminUpiDecide(\'' + esc(tag.id) + '\',\'reject\')" class="ml-1 px-1.5 py-0.5 rounded bg-rose-600 text-white">Reject</button> <button type="button" onclick="adminUpiDecide(\'' + esc(tag.id) + '\',\'approve\')" class="ml-1 px-1.5 py-0.5 rounded bg-emerald-600 text-white">Approve now</button></div>';
+      if (tag && tag.upiPrev && Number(tag.upiPrev.until) > Date.now()) h += '<div class="mt-0.5 text-[10px] font-sans font-bold text-amber-300">' + (tag.upiPrev.mail ? 'New UPI waiting for shop email approval' : 'New UPI pending until ' + new Date(Number(tag.upiPrev.until)).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })) + ' (old one is live) <button type="button" onclick="adminUpiDecide(\'' + esc(tag.id) + '\',\'reject\')" class="ml-1 px-1.5 py-0.5 rounded bg-rose-600 text-white">Reject</button> <button type="button" onclick="adminUpiDecide(\'' + esc(tag.id) + '\',\'approve\')" class="ml-1 px-1.5 py-0.5 rounded bg-emerald-600 text-white">Approve now</button></div>';
       if (tag && tag.upiChanged) h += '<button type="button" onclick="adminAckUpi(\'' + esc(tag.id) + '\')" title="Click after you checked the new UPI ID" class="mt-0.5 px-1.5 py-0.5 rounded bg-rose-500/20 border border-rose-500/40 text-[10px] font-sans font-bold text-rose-300">UPI changed' + (tag.upiChanged.by ? ' by ' + esc(tag.upiChanged.by) : '') + ' (tap to clear)</button>';
       return h;
     }
@@ -4343,7 +4336,7 @@
       document.getElementById('edit-ackupi-btn').classList.toggle('hidden', !card.upiChanged);
       document.getElementById('edit-upiyes-btn').classList.toggle('hidden', !_pend);
       document.getElementById('edit-upino-btn').classList.toggle('hidden', !_pend);
-      if (_pend) document.getElementById('edit-reseller-text').textContent += ' | New UPI (' + card.upi + ') is pending until ' + new Date(Number(card.upiPrev.until)).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) + '. The old UPI (' + card.upiPrev.v + ') is live now.';
+      if (_pend) document.getElementById('edit-reseller-text').textContent += ' | New UPI (' + card.upi + ') is ' + (card.upiPrev.mail ? 'waiting for the shop owner\'s email approval' : 'pending until ' + new Date(Number(card.upiPrev.until)).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })) + '. The old UPI (' + card.upiPrev.v + ') is live now.';
     }
     async function adminReopen() {
       const id = currentEditingId; if (!id) return;
@@ -5237,87 +5230,20 @@
       } else fb.classList.add('hidden');
     }
 
-    function renderPrivateReviewSubmit(reviewText, card, star) {
-      const container = document.getElementById('ai-reviews-container');
-      if (!container) return;
-      if (window._fbSent) {
-        container.innerHTML = `
-          <div class="p-4 bg-slate-950/80 border border-emerald-500/40 rounded-xl text-center space-y-1.5">
-            <div class="text-emerald-400 text-lg">✓</div>
-            <p class="text-xs font-bold text-emerald-300">Thank you! Your feedback has been submitted.</p>
-            <p class="text-[10.5px] text-slate-400">Your review has been shared directly with the owner.</p>
-          </div>`;
-        return;
-      }
-      container.innerHTML = `
-        <div class="p-3 bg-slate-950/80 border border-slate-800 rounded-xl space-y-2.5 text-left">
-          <div class="flex items-center justify-between">
-            <span class="text-[10.5px] font-bold text-amber-400">${'★'.repeat(star)}${'☆'.repeat(5 - star)} Your Review</span>
-            <span class="text-[10px] text-slate-400">Edit if you like</span>
-          </div>
-          <textarea id="pg-text" maxlength="500" rows="3" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-[11.5px] text-white leading-snug focus:outline-none focus:border-amber-400"></textarea>
-          <input type="tel" id="pg-contact" inputmode="tel" maxlength="20" placeholder="Phone number (optional)"
-            class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-amber-400">
-          <button type="button" id="pg-send" onclick="submitPrivateGateReview()"
-            class="w-full py-2.5 rounded-xl bg-amber-400 text-slate-950 text-xs font-extrabold transition shadow">
-            Submit Review
-          </button>
-          <p id="pg-err" class="hidden text-[10.5px] text-rose-400"></p>
-        </div>`;
-      const ta = document.getElementById('pg-text');
-      if (ta) ta.value = reviewText;
-    }
-
-    async function submitPrivateGateReview() {
-      const card = activeCardDoc, star = window._aiStar;
-      const err = document.getElementById('pg-err'), btn = document.getElementById('pg-send');
-      const text = (document.getElementById('pg-text').value || '').trim();
-      const contact = (document.getElementById('pg-contact').value || '').trim();
-      if (err) err.classList.add('hidden');
-      if (!card || !(star >= 1 && star <= 3)) return;
-      if (text.length < 3) { err.textContent = 'Please write a few words.'; err.classList.remove('hidden'); return; }
-      if (contact && !/^[0-9+\-\s]{6,20}$/.test(contact)) { err.textContent = 'Phone number looks wrong. Leave it empty if you prefer.'; err.classList.remove('hidden'); return; }
-      btn.disabled = true; btn.textContent = 'Submitting…';
-      try {
-        await CFAPI.feedback(card.id, star, text, contact);
-        window._fbSent = true;
-        renderPrivateReviewSubmit('', card, star);
-        showToast('Feedback submitted!');
-      } catch (e) {
-        err.textContent = (e && e.apiCode === 'too_fast') ? 'Please wait a few seconds and try again.' : 'Could not submit. Please check your internet and try again.';
-        err.classList.remove('hidden');
-        btn.disabled = false; btn.textContent = 'Submit Review';
-      }
-    }
-
     function requestAiReview(isChange) {
       const card = activeCardDoc, star = window._aiStar;
       if (!card || !star) return;
       const myId = ++_aiReqId;
       paintAiControls();
-      const isPrivateGate = card.privateGate === true && star <= 3;
       const hint = document.getElementById('ai-star-hint');
-      const more = document.getElementById('ai-more-box');
-      if (more) more.classList.toggle('hidden', isPrivateGate && !!window._fbSent);
-      const googleBtn = document.getElementById('hub-btn-google');
-      if (googleBtn) googleBtn.classList.toggle('hidden', isPrivateGate);
+      const more = document.getElementById('ai-more-box'); if (more) more.classList.remove('hidden');
       const wrap = document.getElementById('ai-reviews-container');
       if (wrap) wrap.innerHTML = '<div class="p-3 bg-slate-950/80 border border-slate-800 rounded-xl text-[11.5px] text-slate-400 animate-pulse">Writing your review…</div>';
-      if (isPrivateGate) {
-        const fbBox = document.getElementById('fb-box'); if (fbBox) fbBox.classList.add('hidden');
-        const ownerFb = document.getElementById('ai-owner-fb'); if (ownerFb) ownerFb.classList.add('hidden');
-      } else {
-        showOwnerLink(card, star);
-      }
+      showOwnerLink(card, star);
       const done = (text, usedAi) => {
         if (myId !== _aiReqId) return;               // purana jawab ignore
-        if (isPrivateGate) {
-          renderPrivateReviewSubmit(text, card, star);
-          if (hint) hint.textContent = 'Review generated. Tap Submit Review to send.';
-        } else {
-          renderAiChips([text], card.url, myId);
-          if (hint) hint.textContent = usedAi ? 'Written by AI from your choices. Edit it on Google if you like.' : 'Suggested review. Edit it on Google if you like.';
-        }
+        renderAiChips([text], card.url, myId);
+        if (hint) hint.textContent = usedAi ? 'Written by AI from your choices. Edit it on Google if you like.' : 'Suggested review. Edit it on Google if you like.';
       };
       if (window._aiStyle === 'combo') {
         setTimeout(() => done(fallbackReview(card, star), false), 450);
@@ -5948,30 +5874,189 @@
       salon:   { accent: '#e879b9', on: '#2a0a1d', bg: '#1b0f17', tile: '#2a1823', line: '#472639', page: '#0d060a' }
     };
 
-    const FESTIVALS = {
-      diwali:       { name: 'Diwali',           greet: 'Happy Diwali!',            emoji: '🪔 ✨ 🎆', accent: '#ffb020', on: '#1a1000' },
-      holi:         { name: 'Holi',             greet: 'Happy Holi!',              emoji: '🎨 🌈 💦', accent: '#ff4fa3', on: '#2a0518' },
-      christmas:    { name: 'Christmas',        greet: 'Merry Christmas!',         emoji: '🎄 🎅 ⭐', accent: '#e53935', on: '#ffffff' },
-      newyear:      { name: 'New Year',         greet: 'Happy New Year!',          emoji: '🎉 🥂 ✨', accent: '#a78bfa', on: '#12082b' },
-      republic:     { name: 'Republic Day',     greet: 'Happy Republic Day!',      emoji: '🇮🇳 🧡 💚', accent: '#ff9933', on: '#1a0d00' },
-      independence: { name: 'Independence Day', greet: 'Happy Independence Day!',  emoji: '🇮🇳 🧡 💚', accent: '#ff9933', on: '#1a0d00' },
-      eid:          { name: 'Eid',              greet: 'Eid Mubarak!',             emoji: '🌙 ⭐ 🕌', accent: '#2ecc71', on: '#04140d' },
-      rakhi:        { name: 'Raksha Bandhan',   greet: 'Happy Raksha Bandhan!',    emoji: '🪢 💖 🎁', accent: '#ec407a', on: '#2a0a17' }
+    const FEST_ICONS = {
+    star: '<path d="M0-16L4.7-5 16-4 7.5 4 10 16 0 10-10 16-7.5 4-16-4-4.7-5Z"/>',
+    sparkle: '<path d="M0-16Q2-2 16 0Q2 2 0 16Q-2 2-16 0Q-2-2 0-16Z"/>',
+    diya: '<path d="M-17 2Q0 22 17 2Z"/><path d="M0-17Q9-6 0 0Q-9-6 0-17Z"/><path d="M-8 22H8"/>',
+    burst: '<path d="M0-17V-7M0 7V17M-17 0H-7M7 0H17M-12-12L-5-5M5 5L12 12M12-12L5-5M-5 5L-12 12"/>',
+    lantern: '<path d="M-4-18H4M-10-12H10Q14 0 10 12H-10Q-14 0-10-12ZM-4 12L-5 20M0 12V21M4 12L5 20M-6-12Q0 4 6-12"/>',
+    rocket: '<path d="M0-18Q9-6 7 8H-7Q-9-6 0-18ZM-7 2L-14 10 -7 8M7 2L14 10 7 8M0 12V20"/><circle cx="0" cy="-5" r="3"/>',
+    laddu: '<circle r="13"/><path d="M-5-4h.1M4-6h.1M0 2h.1M-7 6h.1M7 4h.1"/>',
+    rangoli: '<circle r="3"/><path d="M0-5Q6-12 0-17Q-6-12 0-5ZM0 5Q6 12 0 17Q-6 12 0 5ZM-5 0Q-12 6-17 0Q-12-6-5 0ZM5 0Q12 6 17 0Q12-6 5 0Z"/>',
+    balloon: '<ellipse cx="0" cy="-5" rx="10" ry="12"/><path d="M0 7L-3 11H3ZM0 11Q-5 16 0 20"/>',
+    gift: '<rect x="-14" y="-4" width="28" height="18"/><path d="M-16-4H16V-11H-16ZM0-11V14M0-11Q-8-20-9-14Q-8-10 0-11Q8-10 9-14Q8-20 0-11"/>',
+    tree: '<path d="M0-18L10-4H5L13 8H-13L-5-4H-10ZM0 8V16"/>',
+    flake: '<path d="M0-17V17M-15-8.5L15 8.5M-15 8.5L15-8.5M-4-13L0-9 4-13M-4 13L0 9 4 13"/>',
+    bell: '<path d="M0-16V-13M-11 9Q-9-2-9-6Q-9-13 0-13Q9-13 9-6Q9-2 11 9ZM-12 9H12M-3 14Q0 17 3 14"/>',
+    cane: '<path d="M-5 18V-4Q-5-14 3-14Q11-14 11-4M-5 8L-5 4M-5-2L-5-5"/>',
+    glass: '<path d="M-8-16H8L6-1Q0 6-6-1ZM0 5V16M-7 16H7"/>',
+    popper: '<path d="M-15 16L-6-10 10 6ZM-12 8L2 10M5-14V-18M12-8L16-10M10-1L16 0"/>',
+    clock: '<circle r="15"/><path d="M0-8V0L7 4"/>',
+    chakra: '<circle r="15"/><circle r="2"/><path d="M0-15V15M-15 0H15M-10.6-10.6L10.6 10.6M10.6-10.6L-10.6 10.6M-14.5-3.9L14.5 3.9M-14.5 3.9L14.5-3.9M-3.9-14.5L3.9 14.5M3.9-14.5L-3.9 14.5"/>',
+    flag: '<path d="M-10-18V18M-10-16H12L7-9 12-2H-10"/>',
+    gate: '<path d="M-16 16V-10H16V16M-16-10L-16-14H16V-10M-7 16V2Q0-8 7 2V16"/>',
+    lotus: '<path d="M0-14Q9-4 0 8Q-9-4 0-14ZM-14-4Q-10 8 0 8Q-12 12-14-4ZM14-4Q10 8 0 8Q12 12 14-4ZM-10 14H10"/>',
+    crescent: '<path d="M8-15A15 15 0 1 0 8 15A12 12 0 1 1 8-15Z"/><path d="M13-3L14.5 0 18 0.5 15.5 3 16 7 13 5 10 7 10.5 3 8 0.5 11.5 0Z"/>',
+    dome: '<path d="M-15 14V4Q-15-10 0-10Q15-10 15 4V14ZM0-10V-17M-3-14H3M-5 14V6Q0 0 5 6V14"/>',
+    heart: '<path d="M0 14C-18 2-14-14 0-6 14-14 18 2 0 14Z"/>',
+    rakhi: '<circle r="5"/><path d="M0-5Q6-14 0-16Q-6-14 0-5ZM0 5Q6 14 0 16Q-6 14 0 5ZM-5 0Q-14 6-16 0Q-14-6-5 0ZM5 0Q14 6 16 0Q14-6 5 0Z"/>',
+    drop: '<path d="M0-17Q13 0 0 14Q-13 0 0-17Z"/><path d="M-4 4Q-3 8 1 9"/>',
+    splash: '<circle r="6"/><path d="M0-10V-17M9-5L15-9M9 5L15 9M0 10V17M-9 5L-15 9M-9-5L-15-9"/><circle cx="-14" cy="-1" r="2"/><circle cx="15" cy="1" r="2"/>',
+    pichkari: '<path d="M-16-4H8V6H-16ZM8-1H16M-16 6V14M-16 14H-8M-8 6V14M-2-4V-10H4V-4"/>',
+    rainbow: '<path d="M-16 12A16 16 0 0 1 16 12M-10 12A10 10 0 0 1 10 12M-4 12A4 4 0 0 1 4 12"/>',
+    smile: '<circle r="15"/><path d="M-6-4h.1M6-4h.1M-8 3Q0 12 8 3"/>',
+    thali: '<circle r="15"/><circle r="9"/><path d="M-3-3h.1M3-3h.1M0 3h.1"/>',
+    cloud: '<path d="M-12 8Q-18 8-16 1Q-14-4-8-3Q-6-12 4-9Q12-8 11 0Q18 0 16 8Z"/>',
+    kite: '<path d="M0-18L12-2 0 14-12-2ZM0-18V14M-12-2H12M0 14Q-4 18 0 22Q6 24 3 28"/>',
+    trishul: '<path d="M0 18V-12M-9-14Q-9-2 0-2Q9-2 9-14M0-18V-12M-9-14V-18M9-14V-18"/>',
+    bow: '<path d="M-6-16Q14 0-6 16M-6-16V16M-14 0H12M12 0L8-4M12 0L8 4"/>',
+    flute: '<path d="M-16 8L16-8M-17 4L14-10M-8 4h.1M-2 1h.1M4-2h.1"/>',
+    pot: '<path d="M-6-14H6M-5-14Q-14-2-10 8Q-6 16 0 16Q6 16 10 8Q14-2 5-14M-10 2Q0 6 10 2"/>',
+    feather: '<path d="M0 18V-2M0-18Q12-12 8 0Q4 8 0 6Q-4 8-8 0Q-12-12 0-18Z"/><circle cx="0" cy="-8" r="3"/>',
+    dhol: '<ellipse cx="0" cy="-8" rx="14" ry="5"/><path d="M-14-8V8Q0 18 14 8V-8M-9 4L-3-4 3 4 9-4"/>',
+    sticks: '<path d="M-14 14L6-14M-6 16L14-12"/><circle cx="6" cy="-15" r="1.5"/><circle cx="14" cy="-13" r="1.5"/>',
+    sieve: '<circle r="14"/><path d="M-14 0H14M-10-8H10M-10 8H10M0-14V14M-7-12V12M7-12V12"/>',
+    coin: '<circle r="14"/><circle r="9"/><path d="M0-5V5M-3-2L0-5 3-2"/>',
+    swing: '<path d="M-14-18H14M-9-18V8M9-18V8M-12 8H12V12H-12Z"/>',
+    book: '<path d="M0-10Q-8-14-16-12V12Q-8 10 0 14Q8 10 16 12V-12Q8-14 0-10ZM0-10V14"/>',
+    pencil: '<path d="M-14 16L-12 8 8-12 12-8-8 12ZM4-8L8-4"/>',
+    rose: '<circle r="4"/><path d="M-8-4Q-12 6 0 10Q12 6 8-4Q4-12-4-8M0 10V20M0 16L6 12"/>',
+    envelope: '<rect x="-15" y="-10" width="30" height="20"/><path d="M-15-10L0 3 15-10"/>',
+    cake: '<path d="M-14 16V4H14V16ZM-14 10Q-7 14 0 10T14 10M-8 4V-4M0 4V-6M8 4V-4M-8-8L-8-11M0-10V-14M8-8L8-11"/>',
+    egg: '<path d="M0-16Q12-4 10 8Q8 16 0 16Q-8 16-10 8Q-12-4 0-16ZM-9 4L-4 0 0 5 4 0 9 4"/>',
+    cross: '<path d="M0-16V16M-9-6H9"/>',
+    leaf: '<path d="M-12 14Q-14-8 10-14Q14 8-8 14M-12 14L6-6"/>',
+    sun: '<circle r="7"/><path d="M0-11V-17M0 11V17M-11 0H-17M11 0H17M-8-8L-12-12M8 8L12 12M8-8L12-12M-8 8L-12 12"/>',
+    wheat: '<path d="M0 18V-14M0-4Q-8-6-8-12M0-4Q8-6 8-12M0 4Q-8 2-8-4M0 4Q8 2 8-4M0 12Q-8 10-8 4M0 12Q8 10 8 4"/>',
+    fire: '<path d="M0-18Q10-6 8 4Q6 14 0 14Q-8 14-8 4Q-8-4-2-8Q-2-2 2-2Q4-8 0-18Z"/>',
+    mace: '<path d="M0 18V2M-8-4Q-8-14 0-16Q8-14 8-4Q8 2 0 2Q-8 2-8-4Z"/>',
+    glasses: '<circle cx="-8" cy="0" r="7"/><circle cx="8" cy="0" r="7"/><path d="M-1 0H1M-15 0L-18-4M15 0L18-4"/>',
+    ring: '<circle cx="0" cy="6" r="10"/><path d="M-4-6L0-14 4-6ZM-4-6L0-2 4-6"/>',
+    boat: '<path d="M-16 4H16L10 14H-10ZM0 4V-14L12 0H0M-16 18Q-8 14 0 18T16 18"/>',
+    bangle: '<circle cx="-5" cy="0" r="10"/><circle cx="5" cy="0" r="10"/>',
+    fullmoon: '<circle r="14"/><path d="M-5-5h.1M4 3h.1M-3 7h.1"/>'
     };
+const FESTIVALS = {
+      newyear: { name: "New Year", greet: "Happy New Year!", emoji: "🎉 🥂 ✨", accent: '#a78bfa', icons: ["balloon", "glass", "popper", "clock", "star", "burst", "sparkle", "gift"] },
+      lohri: { name: "Lohri", greet: "Happy Lohri!", emoji: "🔥 🪁 🌾", accent: '#ff7a1a', icons: ["fire", "kite", "wheat", "dhol", "sparkle", "star", "sun", "laddu"] },
+      pongal: { name: "Pongal", greet: "Happy Pongal!", emoji: "🌾 ☀️ 🍚", accent: '#ffc400', icons: ["pot", "sun", "wheat", "leaf", "sparkle", "rangoli", "star", "heart"] },
+      sankranti: { name: "Makar Sankranti", greet: "Happy Makar Sankranti!", emoji: "🪁 ☀️ 🌾", accent: '#ffb020', icons: ["kite", "sun", "kite", "wheat", "laddu", "sparkle", "kite", "star"] },
+      basant: { name: "Basant Panchami", greet: "Happy Basant Panchami!", emoji: "🌼 📚 🪁", accent: '#ffd21f', icons: ["rangoli", "book", "kite", "leaf", "sun", "sparkle", "pencil", "star"] },
+      republic: { name: "Republic Day", greet: "Happy Republic Day!", emoji: "🇮🇳 🧡 💚", accent: '#ff9933', icons: ["chakra", "flag", "star", "gate", "lotus", "flag", "chakra", "heart"] },
+      valentine: { name: "Valentine's Day", greet: "Happy Valentine's Day!", emoji: "❤️ 🌹 💌", accent: '#ff3b6b', icons: ["heart", "rose", "envelope", "ring", "heart", "gift", "sparkle", "star"] },
+      shivratri: { name: "Maha Shivratri", greet: "Har Har Mahadev!", emoji: "🔱 🌙 🙏", accent: '#7aa7ff', icons: ["trishul", "crescent", "dhol", "leaf", "star", "diya", "sparkle", "fullmoon"] },
+      womens: { name: "Women's Day", greet: "Happy Women's Day!", emoji: "🌸 💪 💜", accent: '#c26dff', icons: ["rangoli", "heart", "star", "lotus", "sparkle", "rose", "gift", "smile"] },
+      holi: { name: "Holi", greet: "Happy Holi!", emoji: "🎨 🌈 💦", accent: '#ff4fa3', icons: ["drop", "pichkari", "splash", "rainbow", "smile", "splash", "drop", "heart", "star", "balloon"] },
+      gangaur: { name: "Gangaur", greet: "Happy Gangaur!", emoji: "🌸 🪔 💖", accent: '#ff6fa5', icons: ["rangoli", "pot", "diya", "heart", "lotus", "sparkle", "bangle", "star"] },
+      ramnavami: { name: "Ram Navami", greet: "Jai Shree Ram!", emoji: "🏹 🚩 🪔", accent: '#ff9933', icons: ["bow", "flag", "diya", "sun", "star", "lotus", "flag", "sparkle"] },
+      easter: { name: "Easter", greet: "Happy Easter!", emoji: "🐣 🥚 🌷", accent: '#ff8fd0', icons: ["egg", "rangoli", "cross", "star", "heart", "balloon", "egg", "sparkle"] },
+      hanuman: { name: "Hanuman Jayanti", greet: "Jai Hanuman!", emoji: "🚩 🪔 🙏", accent: '#ff7a1a', icons: ["mace", "flag", "sun", "diya", "lotus", "star", "flag", "sparkle"] },
+      baisakhi: { name: "Baisakhi", greet: "Happy Baisakhi!", emoji: "🌾 🥁 🎉", accent: '#ffc400', icons: ["wheat", "dhol", "sun", "sparkle", "star", "wheat", "balloon", "laddu"] },
+      mahavir: { name: "Mahavir Jayanti", greet: "Happy Mahavir Jayanti!", emoji: "🪷 🕊️ 🙏", accent: '#ffb020', icons: ["lotus", "sun", "star", "diya", "sparkle", "lotus", "heart", "leaf"] },
+      buddha: { name: "Buddha Purnima", greet: "Happy Buddha Purnima!", emoji: "🪷 ☸️ 🌕", accent: '#ffcc33', icons: ["lotus", "chakra", "fullmoon", "diya", "star", "leaf", "lotus", "sparkle"] },
+      eid: { name: "Eid", greet: "Eid Mubarak!", emoji: "🌙 ⭐ 🕌", accent: '#2ecc71', icons: ["crescent", "lantern", "dome", "star", "sparkle", "crescent", "lantern", "heart", "dome", "star"] },
+      mothers: { name: "Mother's Day", greet: "Happy Mother's Day!", emoji: "💐 ❤️ 🌸", accent: '#ff6fa5', icons: ["rangoli", "heart", "rose", "gift", "cake", "sparkle", "lotus", "star"] },
+      rathyatra: { name: "Rath Yatra", greet: "Jai Jagannath!", emoji: "🚩 🛕 🌼", accent: '#ffa726', icons: ["flag", "chakra", "lotus", "sun", "diya", "rangoli", "flag", "star"] },
+      gurupurnima: { name: "Guru Purnima", greet: "Happy Guru Purnima!", emoji: "🙏 🌕 📚", accent: '#ffd54f', icons: ["book", "fullmoon", "lotus", "sun", "pencil", "star", "diya", "sparkle"] },
+      teej: { name: "Teej", greet: "Happy Teej!", emoji: "🌿 🎊 💚", accent: '#2fbf5b', icons: ["swing", "leaf", "rangoli", "heart", "bangle", "drop", "sparkle", "star"] },
+      rakhi: { name: "Raksha Bandhan", greet: "Happy Raksha Bandhan!", emoji: "🪢 💖 🎁", accent: '#ec407a', icons: ["rakhi", "heart", "thali", "gift", "sparkle", "rakhi", "star", "lotus", "heart", "diya"] },
+      independence: { name: "Independence Day", greet: "Happy Independence Day!", emoji: "🇮🇳 🧡 💚", accent: '#ff9933', icons: ["chakra", "flag", "star", "gate", "lotus", "flag", "chakra", "heart"] },
+      friendship: { name: "Friendship Day", greet: "Happy Friendship Day!", emoji: "🤝 🌈 💛", accent: '#ffb020', icons: ["heart", "star", "smile", "rainbow", "balloon", "gift", "sparkle", "bangle"] },
+      janmashtami: { name: "Janmashtami", greet: "Happy Janmashtami!", emoji: "🦚 🪈 🧈", accent: '#3b82f6', icons: ["flute", "feather", "pot", "crescent", "star", "lotus", "sparkle", "feather"] },
+      ganesh: { name: "Ganesh Chaturthi", greet: "Ganpati Bappa Morya!", emoji: "🐘 🌺 🪔", accent: '#ff7a1a', icons: ["laddu", "rangoli", "diya", "lotus", "dhol", "bell", "star", "sparkle"] },
+      onam: { name: "Onam", greet: "Happy Onam!", emoji: "🌼 🛶 🍃", accent: '#ffc400', icons: ["rangoli", "leaf", "diya", "boat", "sun", "sparkle", "star", "heart"] },
+      teachers: { name: "Teachers' Day", greet: "Happy Teachers' Day!", emoji: "📚 ✏️ ⭐", accent: '#4da3ff', icons: ["book", "pencil", "star", "sparkle", "bell", "clock", "heart", "book"] },
+      gandhi: { name: "Gandhi Jayanti", greet: "Happy Gandhi Jayanti!", emoji: "🕊️ ☮️ 🇮🇳", accent: '#9ad1ff', icons: ["glasses", "chakra", "star", "flag", "lotus", "leaf", "heart", "sparkle"] },
+      navratri: { name: "Navratri", greet: "Happy Navratri!", emoji: "🪔 💃 🎶", accent: '#ff3d7f', icons: ["sticks", "pot", "diya", "rangoli", "dhol", "star", "lotus", "bell"] },
+      dussehra: { name: "Dussehra", greet: "Happy Dussehra!", emoji: "🏹 🔥 🚩", accent: '#ff6a1a', icons: ["bow", "flag", "fire", "sun", "burst", "star", "mace", "sparkle"] },
+      karwa: { name: "Karwa Chauth", greet: "Happy Karwa Chauth!", emoji: "🌙 🪔 💍", accent: '#ff4f6d', icons: ["sieve", "crescent", "diya", "heart", "ring", "pot", "sparkle", "star"] },
+      dhanteras: { name: "Dhanteras", greet: "Happy Dhanteras!", emoji: "🪙 ✨ 🪔", accent: '#ffd21f', icons: ["coin", "pot", "diya", "sparkle", "star", "gift", "coin", "laddu"] },
+      diwali: { name: "Diwali", greet: "Happy Diwali!", emoji: "🪔 ✨ 🎆", accent: '#ffb020', icons: ["diya", "burst", "lantern", "star", "rocket", "laddu", "rangoli", "sparkle", "diya", "gift"] },
+      bhaidooj: { name: "Bhai Dooj", greet: "Happy Bhai Dooj!", emoji: "🪔 💖 🎁", accent: '#ec407a', icons: ["diya", "heart", "gift", "thali", "rakhi", "sparkle", "star", "lotus"] },
+      childrens: { name: "Children's Day", greet: "Happy Children's Day!", emoji: "🎈 🧸 🍭", accent: '#4dd0e1', icons: ["balloon", "kite", "star", "smile", "rainbow", "cake", "gift", "cloud"] },
+      gurpurab: { name: "Guru Nanak Jayanti", greet: "Happy Gurpurab!", emoji: "🙏 🪔 ✨", accent: '#ffb300', icons: ["diya", "sun", "star", "flag", "lotus", "sparkle", "lantern", "heart"] },
+      christmas: { name: "Christmas", greet: "Merry Christmas!", emoji: "🎄 🎅 ⭐", accent: '#e53935', icons: ["tree", "flake", "gift", "star", "cane", "bell", "flake", "heart", "tree", "sparkle"] },
+    };
+    (function () { const sel = document.getElementById('se-festival'); if (sel) Object.keys(FESTIVALS).forEach(k => { const o = document.createElement('option'); o.value = k; o.textContent = FESTIVALS[k].name; sel.appendChild(o); }); })();
+    // ---- Auto mode: calendar ke hisaab se. Festival se 5 din pehle dikhna shuru, festival ke agle din band ----
+    const FEST_LEAD_DAYS = 5;
+    // Har saal badalne wale festivals (lunar calendar). Sirf 2027 bhari hui hai. Naya saal aane se pehle isme dates jodni hongi.
+    const FEST_DATES = {
+      lohri: ['2027-01-14'], pongal: ['2027-01-15'], sankranti: ['2027-01-15'], basant: ['2027-02-11'], shivratri: ['2027-03-06'],
+      holi: ['2027-03-22'], gangaur: ['2027-04-09'], ramnavami: ['2027-04-15'], easter: ['2027-03-28'], hanuman: ['2027-04-20'],
+      baisakhi: ['2027-04-14'], mahavir: ['2027-04-19'], buddha: ['2027-05-20'], eid: ['2027-03-10', '2027-05-17'],
+      rathyatra: ['2027-07-05'], gurupurnima: ['2027-07-18'], teej: ['2027-08-04'], rakhi: ['2027-08-17'], janmashtami: ['2027-08-25'],
+      ganesh: ['2027-09-04'], onam: ['2027-09-12'], dussehra: ['2027-10-09'], karwa: ['2027-10-18'], dhanteras: ['2027-10-27'],
+      diwali: ['2027-10-29'], bhaidooj: ['2027-10-31'], gurpurab: ['2027-11-14']
+    };
+    const FEST_MULTI = { navratri: { dates: ['2027-04-07', '2027-09-30'], days: 9 } };   // 9 din chalne wale
+    const FEST_FIXED = { newyear: '01-01', republic: '01-26', valentine: '02-14', womens: '03-08', independence: '08-15', teachers: '09-05', gandhi: '10-02', childrens: '11-14', christmas: '12-25' };
+    function nthSunday(y, m, n) { const d = new Date(Date.UTC(y, m - 1, 1)); const off = (7 - d.getUTCDay()) % 7; return y + '-' + String(m).padStart(2, '0') + '-' + String(1 + off + 7 * (n - 1)).padStart(2, '0'); }
+    function festDayNum(ds) { const p = ds.split('-'); return Math.round(Date.UTC(+p[0], +p[1] - 1, +p[2]) / 86400000); }
+    function festAutoFor(todayKey) {
+      const ty = +todayKey.slice(0, 4), today = festDayNum(todayKey); let best = null;
+      const consider = (key, ds, days) => {
+        const d0 = festDayNum(ds), start = d0 - FEST_LEAD_DAYS, end = d0 + (days || 1) - 1;   // end = festival ka aakhri din (us din tak dikhega)
+        if (today < start || today > end) return;
+        const dist = (today >= d0 && today <= end) ? 0 : Math.abs(today - d0), dd = days || 1;   // aaj ke sabse kareeb wala festival; barabar ho to ek din wala pehle
+        if (!best || dist < best.dist || (dist === best.dist && dd < best.days)) best = { key: key, dist: dist, days: dd };
+      };
+      for (let y = ty - 1; y <= ty + 1; y++) {
+        Object.keys(FEST_FIXED).forEach(k => consider(k, y + '-' + FEST_FIXED[k], 1));
+        consider('mothers', nthSunday(y, 5, 2), 1); consider('friendship', nthSunday(y, 8, 1), 1);
+        Object.keys(FEST_DATES).forEach(k => FEST_DATES[k].forEach(ds => { if (+ds.slice(0, 4) === y) consider(k, ds, 1); }));
+        Object.keys(FEST_MULTI).forEach(k => FEST_MULTI[k].dates.forEach(ds => { if (+ds.slice(0, 4) === y) consider(k, ds, FEST_MULTI[k].days); }));
+      }
+      return best ? best.key : '';
+    }
     function festivalActive(cfg) {
-      const f = FESTIVALS[cfg && cfg.festivalTheme]; if (!f) return null;
+      const t = cfg && cfg.festivalTheme;
+      if (t === 'auto') { const k = festAutoFor(istDateKey(0)); return k ? FESTIVALS[k] || null : null; }
+      const f = FESTIVALS[t]; if (!f) return null;
       const until = String((cfg && cfg.festivalUntil) || '').trim();
       if (until && istDateKey(0) > until) return null;
       return f;
     }
+    function festNote() {
+      const sel = document.getElementById('se-festival'), n = document.getElementById('se-festival-note'), u = document.getElementById('se-festival-until'); if (!sel || !n) return;
+      if (u) u.style.display = sel.value === 'auto' ? 'none' : '';
+      if (sel.value !== 'auto') { n.textContent = ''; return; }
+      const k = festAutoFor(istDateKey(0));
+      n.textContent = (k ? 'Right now Auto shows: ' + FESTIVALS[k].name + '. ' : 'Right now no festival is near, so nothing is shown. ') + 'Calendar dates are loaded for 2027.';
+    }
+    (function () { const sel = document.getElementById('se-festival'); if (sel) sel.addEventListener('change', festNote); })();
+    // Festival ka full-page "chat wallpaper" jaisa background: halke line-doodles, content ke peeche
+    function festDoodle(f) {
+      const S = 'fill="none" stroke="' + f.accent + '" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"';
+      const pos = [[44, 40, -12], [136, 30, 10], [226, 46, -6], [92, 104, 14], [184, 112, -14], [20, 136, 8], [272, 128, 12], [48, 212, -8], [140, 196, 6], [230, 214, -12], [96, 262, 10], [190, 270, -6]];
+      let g = '';
+      pos.forEach((p, i) => { const ic = FEST_ICONS[f.icons[i % f.icons.length]]; if (ic) g += '<g transform="translate(' + p[0] + ' ' + p[1] + ') rotate(' + p[2] + ') scale(1.25)">' + ic + '</g>'; });
+      return '<svg xmlns="http://www.w3.org/2000/svg" width="300" height="300" viewBox="0 0 300 300"><g ' + S + '>' + g + '</g></svg>';
+    }
+    function festTint(hex) {
+      const n = parseInt(hex.slice(1), 16), m = (c, t) => Math.round(c * 0.12 + t * 0.88);
+      return 'rgb(' + m((n >> 16) & 255, 5) + ',' + m((n >> 8) & 255, 7) + ',' + m(n & 255, 11) + ')';
+    }
+    function festOnColor(hex) { const n = parseInt(hex.slice(1), 16); return (0.299 * ((n >> 16) & 255) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255 > 0.6 ? '#111111' : '#ffffff'; }
     function applyFestival(cfg) {
       const f = festivalActive(cfg), v = document.getElementById('view-smart-hub'), el = document.getElementById('hub-festival');
       if (!v || !el) return;
+      const old = document.getElementById('hub-fest-bg'); if (old) old.remove();
+      v.classList.remove('fest-on');
       if (!f) { el.classList.add('hidden'); return; }
-      v.style.setProperty('--hub-accent', f.accent); v.style.setProperty('--hub-on', f.on);
+      v.style.setProperty('--hub-accent', f.accent); v.style.setProperty('--hub-on', festOnColor(f.accent));
       el.textContent = f.emoji + '  ' + f.greet + '  ' + f.emoji;
       el.style.background = 'linear-gradient(90deg,' + f.accent + '33,' + f.accent + '12)'; el.style.borderColor = f.accent + '88';
       el.classList.remove('hidden');
+      try {
+        v.style.isolation = 'isolate'; v.classList.add('fest-on');
+        const bg = document.createElement('div'); bg.id = 'hub-fest-bg'; bg.setAttribute('aria-hidden', 'true');
+        bg.style.cssText = 'position:fixed;inset:0;z-index:-1;pointer-events:none;';
+        const base = document.createElement('div'); base.style.cssText = 'position:absolute;inset:0;background:linear-gradient(180deg,' + festTint(f.accent) + ',#05070b 120%);';
+        const pat = document.createElement('div'); pat.className = 'hub-fest-pat';
+        pat.style.cssText = 'position:absolute;inset:0;opacity:.22;background-size:300px 300px;background-image:url("data:image/svg+xml,' + encodeURIComponent(festDoodle(f)) + '");';
+        bg.appendChild(base); bg.appendChild(pat); v.insertBefore(bg, v.firstChild);
+      } catch (e) {}
     }
     let _siteCfgP = null;
     function getSiteCfg() {
@@ -6201,8 +6286,13 @@
         whatsapp: _wpClean,
         ..._ax.data,
         activatedAt: firebase.firestore.FieldValue.serverTimestamp()
-      })).then((_sv) => { window.__lastSave = _sv; return (!isAdminSession() && _emailNew !== (window.__ownerEmail || '')) ? CFAPI.setEmail(activeCardDoc.editId || activeCardDoc.id, enteredPin, _emailNew) : null; }).then(() => {
-        alert("Successfully Updated!" + ((window.__lastSave && window.__lastSave.upiLiveAt) ? "\n\nFor your security, your new UPI ID will go live in 30 minutes. Until then the old UPI ID stays active." : ""));
+      })).then((_sv) => { window.__lastSave = _sv; return (!isAdminSession() && _emailNew !== (window.__ownerEmail || '')) ? CFAPI.setEmail(activeCardDoc.editId || activeCardDoc.id, enteredPin, _emailNew) : null; }).then((_se) => {
+        const _sv = window.__lastSave || {}; let _extra = '';
+        if (_sv.upiMailTo) _extra += "\n\nFor your security we emailed an approval link to " + _sv.upiMailTo + ". Your new UPI ID goes live only after you press Approve in that email. Until then the old UPI ID stays active.";
+        else if (_sv.upiLiveAt) _extra += "\n\nFor your security, your new UPI ID will go live in 30 minutes. Until then the old UPI ID stays active.";
+        if (_se && _se.mode === 'verify') _extra += "\n\nWe sent a confirmation link to " + _se.to + ". Please open it and press Confirm.";
+        if (_se && _se.mode === 'approve') _extra += "\n\nTo protect you, the email change needs approval. We sent a link to your current email (" + _se.to + "). The change happens only after you approve it there.";
+        alert("Successfully Updated!" + _extra);
         location.reload();
       }).catch(err => {
         alert(err && err.code === 'permission-denied'
@@ -6308,17 +6398,6 @@
            </button>`
         : '';
 
-      const isGate = tag.privateGate === true;
-      const gateButtonHtml = isGate
-        ? `<button onclick="togglePrivateGate('${tag.id}', true)" title="Click to turn OFF 1-3★ Private Feedback" class="mt-1 px-2.5 py-1 rounded-lg text-[10px] font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/40 transition flex items-center gap-1.5">
-            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
-            <span>1-3★ PRIVATE (ON)</span>
-           </button>`
-        : `<button onclick="togglePrivateGate('${tag.id}', false)" title="Click to turn ON 1-3★ Private Feedback (Paid)" class="mt-1 px-2.5 py-1 rounded-lg text-[10px] font-bold bg-slate-800 text-slate-400 border border-slate-700 hover:border-slate-500 hover:text-white transition flex items-center gap-1.5">
-            <span class="w-1.5 h-1.5 rounded-full bg-slate-500"></span>
-            <span>1-3★ PRIVATE (OFF)</span>
-           </button>`;
-
       const tr = document.createElement('tr');
       tr.className = "hover:bg-slate-800/40 transition";
       tr.innerHTML = `
@@ -6331,7 +6410,7 @@
           <div class="text-[10px] text-slate-400 truncate">${esc(tag.category || 'Auto-detect')}</div>
           ${adminInfoHtml(tag)}
         </td>
-        <td class="py-3 px-4">${aiButtonHtml}${premiumButtonHtml}${gateButtonHtml}</td>
+        <td class="py-3 px-4">${aiButtonHtml}${premiumButtonHtml}</td>
         <td class="py-3 px-4 font-mono text-emerald-400 font-bold bg-slate-950/40 rounded">${esc(getPin(tag))}</td>
         ${tapCellHtml(tag)}
         <td class="py-3 px-4 text-right space-x-1.5 whitespace-nowrap">
@@ -6908,7 +6987,12 @@
       document.getElementById('edit-input-url').value = card.url || "";
       document.getElementById('edit-input-insta').value = card.insta || "";
       document.getElementById('edit-input-wp').value = card.whatsapp || "";
-      { const _ae = document.getElementById('edit-input-alertemail'); if (_ae) _ae.value = card.alertEmail || ''; }
+      { const _ae = document.getElementById('edit-input-alertemail'); if (_ae) { _ae.value = card.alertEmail || '';
+          let _as = document.getElementById('edit-email-status');
+          if (!_as) { _as = document.createElement('p'); _as.id = 'edit-email-status'; _as.className = 'text-[10px] mt-1'; _ae.parentNode.appendChild(_as); }
+          if (!card.alertEmail) { _as.textContent = 'No email. UPI changes by the shop use the 30-minute delay.'; _as.className = 'text-[10px] mt-1 text-slate-400'; }
+          else if (card.emailVerified === true) { _as.textContent = 'Verified. UPI changes by the shop or reseller need this email\'s approval.' + (card.emailPending ? ' A change of this email is waiting for the owner\'s approval.' : ''); _as.className = 'text-[10px] mt-1 text-emerald-400'; }
+          else { _as.textContent = 'Not verified (set by the shop owner). Saving it here as admin marks it verified.'; _as.className = 'text-[10px] mt-1 text-amber-400'; } } }
       { const _p = getPin(card); document.getElementById('edit-input-pin').value = _p === '—' ? '' : _p; }
       {
         document.getElementById('edit-input-main').value = card.mainId || '';
@@ -6922,8 +7006,6 @@
       }
 
       document.getElementById('edit-group-ai').style.display = (isMenu || isSaf) ? 'none' : 'flex';
-      document.getElementById('edit-group-privategate').style.display = (isMenu || isSaf) ? 'none' : 'flex';
-      document.getElementById('edit-input-privategate').checked = card.privateGate === true;
       document.getElementById('edit-group-premium').style.display = (isMenu || isSaf) ? 'none' : 'flex';
       document.getElementById('edit-input-premium').checked = card.premiumPage !== false;
       document.getElementById('edit-group-theme').style.display = (isMenu || isSaf) ? 'none' : 'block';
@@ -7016,7 +7098,6 @@
         aiEnabled: document.getElementById('edit-input-ai').checked,
         starMode: (document.getElementById('edit-input-starmode') || {}).value || '',
         reviewStyle: (document.getElementById('edit-input-reviewstyle') || {}).value || '',
-        privateGate: document.getElementById('edit-input-privategate').checked,
         premiumPage: document.getElementById('edit-input-premium').checked,
         hubTheme: document.getElementById('edit-input-theme').value,
         showTapProof: document.getElementById('edit-input-proof').checked,
@@ -7899,7 +7980,7 @@
       const c = cfg || {};
       const setV = (id, v) => { const el = document.getElementById(id); if (el) el.value = v; };
       populateGalleryEditor(c);
-      setV('se-festival', FESTIVALS[c.festivalTheme] ? c.festivalTheme : ''); setV('se-festival-until', c.festivalUntil || '');
+      setV('se-festival', (FESTIVALS[c.festivalTheme] || c.festivalTheme === 'auto') ? c.festivalTheme : ''); try { festNote(); } catch (e) {} setV('se-festival-until', c.festivalUntil || '');
       setV('se-star-default', c.starModeDefault === 'empty' ? 'empty' : 'pre5');
       setV('se-review-style', (c.reviewStyleDefault === 'ai' || c.reviewStyleDefault === 'combo') ? c.reviewStyleDefault : 'classic');
       setV('se-hero-badge', c.heroBadge || 'NTAG213 NFC + Dynamic QR • Built in Jaipur');
@@ -8042,7 +8123,7 @@
         galTitle: val('se-gal-title'),
         galSub: val('se-gal-sub'),
         galVideo: val('se-gal-video'),
-        festivalTheme: FESTIVALS[val('se-festival')] ? val('se-festival') : '',
+        festivalTheme: (FESTIVALS[val('se-festival')] || val('se-festival') === 'auto') ? val('se-festival') : '',
         festivalUntil: /^\d{4}-\d{2}-\d{2}$/.test(val('se-festival-until')) ? val('se-festival-until') : '',
         starModeDefault: val('se-star-default') === 'empty' ? 'empty' : 'pre5',
         reviewStyleDefault: (val('se-review-style') === 'ai' || val('se-review-style') === 'combo') ? val('se-review-style') : 'classic',
@@ -8299,6 +8380,11 @@
     </div>
   </div>
 </div>
+<style>@keyframes festDrift{from{background-position:0 0}to{background-position:300px 300px}}.hub-fest-pat{animation:festDrift 120s linear infinite}@media (prefers-reduced-motion:reduce){.hub-fest-pat{animation:none}}
+#view-smart-hub.hub-premium.fest-on #hub-card{background:transparent!important;border-color:transparent!important;box-shadow:none!important;backdrop-filter:none!important}
+#view-smart-hub.hub-premium.fest-on #hub-business-title,#view-smart-hub.hub-premium.fest-on #hub-card p,#view-smart-hub.hub-premium.fest-on #hub-card .text-slate-400{text-shadow:0 1px 6px #000,0 0 12px #000}
+#view-smart-hub.hub-premium.fest-on #hub-cover.hub-cover-default{background:transparent!important;border-bottom:0!important}
+#view-smart-hub.hub-premium.fest-on #hub-quick-grid a,#view-smart-hub.hub-premium.fest-on #hub-btn-insta,#view-smart-hub.hub-premium.fest-on #hub-btn-whatsapp,#view-smart-hub.hub-premium.fest-on #hub-btn-save-contact,#view-smart-hub.hub-premium.fest-on #hub-btn-qr{background:rgba(12,14,18,.82)!important}</style>
 <script>
 /* Auto-fill business name from a Google Maps / review link (admin only, best effort, never overwrites) */
 (function () {
