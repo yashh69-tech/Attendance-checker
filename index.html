@@ -267,6 +267,8 @@
       upiDecide: function (cardId, act) { return api('/api/admin/card/' + encodeURIComponent(cardId) + '/upi-' + act, { method: 'POST', auth: true, body: {} }); },
       testAlert: function () { return api('/api/admin/test-alert', { method: 'POST', auth: true, body: {} }); },
       list: function () { return api('/api/admin/resellers', { auth: true }); },
+      partnerGet: function () { return api('/api/admin/partner', { auth: true }); },
+      partnerSave: function (d) { return api('/api/admin/partner', { method: 'PUT', auth: true, body: d }); },
       save: function (id, name, password) { return api('/api/admin/reseller/' + encodeURIComponent(id), { method: 'PUT', auth: true, body: { name: name, password: password } }); },
       password: function (id, password) { return api('/api/admin/reseller/' + encodeURIComponent(id) + '/password', { method: 'POST', auth: true, body: { password: password } }); },
       disable: function (id, disabled) { return api('/api/admin/reseller/' + encodeURIComponent(id) + '/disable', { method: 'POST', auth: true, body: { disabled: !!disabled } }); },
@@ -1824,6 +1826,9 @@
           <button onclick="switchTab('resellers')" id="nav-btn-resellers" class="px-3.5 py-1.5 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition">
             Resellers
           </button>
+          <button onclick="switchTab('partner')" id="nav-btn-partner" class="px-3.5 py-1.5 rounded-lg text-xs font-bold text-amber-300 hover:text-white transition">
+            Partner
+          </button>
           <button onclick="switchTab('site-editor')" id="nav-btn-site-editor" class="px-3.5 py-1.5 rounded-lg text-xs font-bold text-amber-300 hover:text-white transition">
             Site Editor
           </button>
@@ -1849,6 +1854,7 @@
         <button onclick="switchTab('batch')" class="px-3 py-1 rounded-lg text-[11px] font-bold bg-slate-950 text-emerald-300 whitespace-nowrap">Bulk & Print</button>
         <button onclick="switchTab('qr-studio')" class="px-3 py-1 rounded-lg text-[11px] font-bold bg-slate-950 text-pink-300 whitespace-nowrap">QR Studio</button>
         <button onclick="switchTab('resellers')" class="px-3 py-1 rounded-lg text-[11px] font-bold bg-slate-950 text-sky-300 whitespace-nowrap">Resellers</button>
+        <button onclick="switchTab('partner')" class="px-3 py-1 rounded-lg text-[11px] font-bold bg-slate-950 text-amber-300 whitespace-nowrap">Partner</button>
         <button onclick="switchTab('site-editor')" class="px-3 py-1 rounded-lg text-[11px] font-bold bg-slate-950 text-amber-400 whitespace-nowrap">Site Editor</button>
       </div>
     </header>
@@ -2270,6 +2276,53 @@
       </section>
 
       <!-- TAB: RESELLERS -->
+      <section id="tab-partner" class="hidden space-y-6">
+        <div class="no-print rounded-3xl p-6 shadow-xl border border-amber-500/30" style="background:linear-gradient(135deg,#2b1a06,#1a1308 55%,#0f172a)">
+          <div class="flex items-center gap-3">
+            <div class="text-4xl leading-none">&#128591;</div>
+            <div class="min-w-0">
+              <div class="text-[10px] uppercase tracking-widest font-bold text-amber-300">Our business partner</div>
+              <h2 id="pt-title" class="text-lg font-bold text-white truncate">Shri Sanwariya Seth ji</h2>
+              <p id="pt-place" class="text-xs text-amber-200/70 truncate"></p>
+            </div>
+            <div class="ml-auto text-right"><div id="pt-pct" class="text-3xl font-black text-amber-300">5%</div><div class="text-[10px] text-amber-200/70">of every sale</div></div>
+          </div>
+          <div class="mt-5 grid grid-cols-2 sm:grid-cols-4 gap-2 text-center">
+            <div class="bg-slate-950/60 border border-slate-800 rounded-2xl p-3"><div class="text-[10px] uppercase font-bold text-slate-400">Sales counted</div><div id="pt-sales" class="text-sm font-bold text-white mt-1">-</div><div id="pt-cnt" class="text-[10px] text-slate-500"></div></div>
+            <div class="bg-slate-950/60 border border-slate-800 rounded-2xl p-3"><div class="text-[10px] uppercase font-bold text-slate-400">Partner share</div><div id="pt-share" class="text-sm font-bold text-amber-300 mt-1">-</div></div>
+            <div class="bg-slate-950/60 border border-slate-800 rounded-2xl p-3"><div class="text-[10px] uppercase font-bold text-slate-400">Given so far</div><div id="pt-paid" class="text-sm font-bold text-emerald-400 mt-1">-</div></div>
+            <div class="bg-slate-950/60 border border-slate-800 rounded-2xl p-3"><div class="text-[10px] uppercase font-bold text-slate-400">Still to give</div><div id="pt-bal" class="text-sm font-bold text-rose-300 mt-1">-</div></div>
+          </div>
+          <p id="pt-msg" class="text-xs mt-3 hidden"></p>
+        </div>
+        <div class="no-print grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <div class="bg-slate-900 border border-slate-800 rounded-3xl p-6 shadow-xl space-y-3">
+            <h3 class="text-sm font-bold text-white">Settings</h3>
+            <p class="text-[11px] text-slate-400">The share is worked out from the <b>Amount</b> you enter for each card in Edit &rarr; Client details. Only you can see this page.</p>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <div><label class="block text-[11px] font-bold text-slate-400 uppercase mb-1">Name</label><input type="text" id="pt-in-name" maxlength="80" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white"></div>
+              <div><label class="block text-[11px] font-bold text-slate-400 uppercase mb-1">Temple / place</label><input type="text" id="pt-in-place" maxlength="80" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white"></div>
+              <div><label class="block text-[11px] font-bold text-slate-400 uppercase mb-1">Share (%)</label><input type="number" id="pt-in-pct" min="0" max="100" step="0.5" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white"></div>
+              <div><label class="block text-[11px] font-bold text-slate-400 uppercase mb-1">Count</label><select id="pt-in-basis" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white"><option value="all">All cards with an amount</option><option value="paid">Only cards marked Paid</option></select></div>
+            </div>
+            <button type="button" onclick="savePartnerSettings()" class="px-4 py-2 bg-amber-600 hover:bg-amber-500 rounded-xl text-xs font-bold text-white">Save settings</button>
+          </div>
+          <div class="bg-slate-900 border border-slate-800 rounded-3xl p-6 shadow-xl space-y-3">
+            <h3 class="text-sm font-bold text-white">Note what you gave</h3>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+              <input type="date" id="pt-pay-date" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white">
+              <input type="number" id="pt-pay-amt" min="1" step="1" placeholder="Amount (Rs)" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white">
+              <input type="text" id="pt-pay-note" maxlength="120" placeholder="Note (optional)" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white">
+            </div>
+            <button type="button" onclick="addPartnerPayment()" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 rounded-xl text-xs font-bold text-white">Add to the list</button>
+            <div class="overflow-x-auto"><table class="w-full text-left text-xs"><thead><tr class="text-slate-500 uppercase text-[10px]"><th class="py-1 pr-2">Date</th><th class="py-1 pr-2">Amount</th><th class="py-1 pr-2">Note</th><th></th></tr></thead><tbody id="pt-paid-body"></tbody></table></div>
+          </div>
+        </div>
+        <div class="no-print bg-slate-900 border border-slate-800 rounded-3xl p-6 shadow-xl">
+          <h3 class="text-sm font-bold text-white mb-3">Share on each card</h3>
+          <div class="overflow-x-auto"><table class="w-full text-left text-xs"><thead><tr class="text-slate-500 uppercase text-[10px]"><th class="py-1 pr-2">Card</th><th class="py-1 pr-2">Client</th><th class="py-1 pr-2">Sale</th><th class="py-1 pr-2">Status</th><th class="py-1 text-right">Partner share</th></tr></thead><tbody id="pt-cards-body"></tbody></table></div>
+        </div>
+      </section>
       <section id="tab-resellers" class="hidden space-y-6">
         <div class="no-print bg-slate-900 border border-slate-800 rounded-3xl p-6 shadow-xl space-y-4">
           <div>
@@ -4218,6 +4271,63 @@
       const b = crypto.getRandomValues(new Uint32Array(14));
       document.getElementById(inputId).value = Array.from(b, x => A[x % A.length]).join('');
     }
+    // ==========================================
+    // PARTNER (Sanwariya Seth ji): har sale ka % hissa + kitna diya
+    // ==========================================
+    let ptData = { name: 'Shri Sanwariya Seth ji', place: 'Mandphiya, Chittorgarh', pct: 5, basis: 'all', paid: [] };
+    const ptRs = (n) => 'Rs ' + (Math.round(Number(n) * 100) / 100).toLocaleString('en-IN', { maximumFractionDigits: 2 });
+    function ptMsg(t, good) { const m = document.getElementById('pt-msg'); if (!m) return; m.textContent = t || ''; m.className = 'text-xs mt-3 ' + (t ? (good ? 'text-emerald-400' : 'text-amber-300') : 'hidden'); }
+    async function loadPartner() {
+      try { ptData = await CFAPI.adm.partnerGet(); ptMsg(''); } catch (e) { ptMsg((e && e.message) || 'Could not load saved settings. Showing defaults.', false); }
+      renderPartner();
+    }
+    function partnerRows() {
+      const pct = Number(ptData.pct) || 0, rows = [];
+      Object.keys(clientsMap).forEach(id => {
+        const c = clientsMap[id] || {}, a = Number(c.amount);
+        if (!isFinite(a) || a <= 0 || c.amount === '' || c.amount === null) return;
+        if (!tags.some(t => t.id === id)) return;
+        const counted = ptData.basis !== 'paid' || c.payStatus === 'paid';
+        rows.push({ id, name: c.clientName || '', amount: a, status: c.payStatus || '', counted, share: counted ? Math.round(a * pct) / 100 : 0 });
+      });
+      return rows.sort((x, y) => (x.id < y.id ? -1 : 1));
+    }
+    function renderPartner() {
+      const d = ptData, rows = partnerRows(), counted = rows.filter(r => r.counted);
+      const sales = counted.reduce((a, r) => a + r.amount, 0), share = Math.round(counted.reduce((a, r) => a + r.share, 0) * 100) / 100;
+      const paid = (d.paid || []).reduce((a, p) => a + Number(p.amt || 0), 0), bal = Math.round((share - paid) * 100) / 100;
+      const set = (id, t) => { const e = document.getElementById(id); if (e) e.textContent = t; };
+      set('pt-title', d.name); set('pt-place', d.place); set('pt-pct', (Number(d.pct) || 0) + '%');
+      set('pt-sales', ptRs(sales)); set('pt-cnt', counted.length + ' card' + (counted.length === 1 ? '' : 's'));
+      set('pt-share', ptRs(share)); set('pt-paid', ptRs(paid));
+      const be = document.getElementById('pt-bal'); if (be) { be.textContent = bal >= 0 ? ptRs(bal) : ptRs(-bal) + ' given extra'; be.className = 'text-sm font-bold mt-1 ' + (bal > 0 ? 'text-rose-300' : 'text-emerald-400'); }
+      const val = (id, v) => { const e = document.getElementById(id); if (e && document.activeElement !== e) e.value = v; };
+      val('pt-in-name', d.name); val('pt-in-place', d.place); val('pt-in-pct', d.pct); val('pt-in-basis', d.basis || 'all');
+      const dt = document.getElementById('pt-pay-date'); if (dt && !dt.value) dt.value = istDateKey(0);
+      document.getElementById('pt-paid-body').innerHTML = (d.paid || []).length ? d.paid.slice().sort((a, b) => (a.d < b.d ? 1 : -1)).map(p => '<tr class="border-t border-slate-800"><td class="py-1.5 pr-2 text-slate-300 whitespace-nowrap">' + esc(p.d) + '</td><td class="py-1.5 pr-2 font-bold text-emerald-400 whitespace-nowrap">' + ptRs(p.amt) + '</td><td class="py-1.5 pr-2 text-slate-400">' + esc(p.note || '') + '</td><td class="py-1.5 text-right"><button type="button" onclick="delPartnerPayment(\'' + esc(p.id) + '\')" class="text-rose-400 hover:text-rose-300 text-[11px] font-bold">Delete</button></td></tr>').join('') : '<tr><td colspan="4" class="py-3 text-slate-500">Nothing noted yet.</td></tr>';
+      document.getElementById('pt-cards-body').innerHTML = rows.length ? rows.map(r => '<tr class="border-t border-slate-800' + (r.counted ? '' : ' opacity-50') + '"><td class="py-1.5 pr-2 font-mono text-slate-300">' + esc(r.id) + '</td><td class="py-1.5 pr-2 text-slate-300">' + esc(r.name) + '</td><td class="py-1.5 pr-2 text-white whitespace-nowrap">' + ptRs(r.amount) + '</td><td class="py-1.5 pr-2 ' + (r.status === 'paid' ? 'text-emerald-400' : 'text-amber-400') + '">' + (r.status === 'paid' ? 'Paid' : r.status === 'pending' ? 'Pending' : '-') + '</td><td class="py-1.5 text-right font-bold text-amber-300 whitespace-nowrap">' + (r.counted ? ptRs(r.share) : 'not counted') + '</td></tr>').join('') : '<tr><td colspan="5" class="py-3 text-slate-500">No sale amounts yet. Open a card, enter the Amount under Client details and save.</td></tr>';
+    }
+    async function ptSave(next, okMsg) {
+      try { ptData = await CFAPI.adm.partnerSave(next); ptMsg(okMsg, true); } catch (e) { ptMsg((e && e.message) || 'Could not save. Please try again.', false); }
+      renderPartner();
+    }
+    function savePartnerSettings() {
+      const pct = Number(document.getElementById('pt-in-pct').value);
+      if (!isFinite(pct) || pct < 0 || pct > 100) { ptMsg('Share must be between 0 and 100.', false); return; }
+      ptSave(Object.assign({}, ptData, { name: document.getElementById('pt-in-name').value.trim(), place: document.getElementById('pt-in-place').value.trim(), pct, basis: document.getElementById('pt-in-basis').value }), 'Saved.');
+    }
+    function addPartnerPayment() {
+      const d = document.getElementById('pt-pay-date').value, a = Math.round(Number(document.getElementById('pt-pay-amt').value));
+      if (!d || !isFinite(a) || a <= 0) { ptMsg('Please enter a date and an amount.', false); return; }
+      const paid = (ptData.paid || []).concat([{ id: 'p' + Date.now().toString(36), d, amt: a, note: document.getElementById('pt-pay-note').value.trim() }]);
+      document.getElementById('pt-pay-amt').value = ''; document.getElementById('pt-pay-note').value = '';
+      ptSave(Object.assign({}, ptData, { paid }), 'Added.');
+    }
+    function delPartnerPayment(id) {
+      if (!confirm('Delete this entry?')) return;
+      ptSave(Object.assign({}, ptData, { paid: (ptData.paid || []).filter(p => p.id !== id) }), 'Deleted.');
+    }
+
     async function loadResellers() {
       try { rsAdmList = (await CFAPI.adm.list()).resellers || []; renderResellers(); }
       catch (ex) { rsAdmMsg(esc((ex && ex.message) || 'Could not load resellers.'), false); }
@@ -6307,7 +6417,7 @@ const FESTIVALS = {
     // ADMIN UI MANAGEMENT (STRICTLY ISOLATED TABS)
     // ==========================================
     function switchTab(tab) {
-      ['tags', 'hub-tags', 'one-tags', 'menu-tags', 'saf-tags', 'batch', 'qr-studio', 'resellers', 'site-editor'].forEach(t => {
+      ['tags', 'hub-tags', 'one-tags', 'menu-tags', 'saf-tags', 'batch', 'qr-studio', 'resellers', 'partner', 'site-editor'].forEach(t => {
         document.getElementById(`tab-${t}`).classList.add('hidden');
         const navBtn = document.getElementById(`nav-btn-${t}`);
         if (navBtn) navBtn.className = 'px-3.5 py-1.5 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition';
@@ -6325,6 +6435,7 @@ const FESTIVALS = {
       if (tab === 'batch') renderStandees();
       if (tab === 'qr-studio') renderQrStudio();
       if (tab === 'resellers') loadResellers();
+      if (tab === 'partner') loadPartner();
       lucide.createIcons();
     }
 
