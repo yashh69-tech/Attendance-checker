@@ -1222,7 +1222,6 @@
       <div id="hub-banner" class="hidden mt-3 px-3 py-2.5 rounded-xl border border-rose-400/50 bg-gradient-to-r from-rose-500/15 to-amber-500/15 text-xs font-bold text-rose-100 text-center"></div>
       <div id="hub-offer" class="hidden mt-3 px-3 py-2 rounded-xl border border-dashed border-amber-400/60 bg-amber-500/5 text-xs font-semibold text-amber-100"></div>
       <div id="hub-repeat" class="hidden mt-3 px-3 py-2 rounded-xl border border-dashed border-emerald-400/60 bg-emerald-500/5 text-xs font-semibold text-emerald-100"></div>
-      <div id="hub-photos" class="hidden mt-3 -mx-1 px-1 flex gap-2 overflow-x-auto snap-x snap-mandatory" style="scrollbar-width:none"></div>
       <div id="hub-proof" class="hidden mt-2 text-[11px] font-semibold text-slate-300"></div>
 
       <p id="hub-subtitle" class="text-[11px] text-slate-400 mt-2 mb-5">Choose an action below to connect instantly</p>
@@ -1770,7 +1769,7 @@
     // ---- Linked cards: "main card" ki details dusre cards pe dikhana (har card ki apni ID/QR/PIN/taps alag) ----
     const LINK_FIELDS = ['title', 'category', 'url', 'insta', 'whatsapp', 'logo', 'cover', 'tagline', 'rating', 'reviewCount',
       'offer', 'maps', 'phone', 'upi', 'menuUrl', 'brandColor', 'wifiName', 'wifiPass', 'hubTheme', 'premiumPage', 'aiEnabled',
-      'showTapProof', 'editable', 'starMode', 'reviewStyle', 'bannerText', 'bannerUntil', 'repeatOffer', 'photo1', 'photo2', 'photo3', 'photo4'];
+      'showTapProof', 'editable', 'starMode', 'reviewStyle', 'bannerText', 'bannerUntil', 'repeatOffer'];
     function resolveLinkedDoc(doc) {
       try {
         if (!doc.exists) return Promise.resolve(doc);
@@ -3673,7 +3672,6 @@
       { id: 'photos', label: 'Logo & cover photo',      keys: ['logo', 'cover'] },
       { id: 'text',   label: 'Tagline, offer, rating',  keys: ['tagline', 'offer', 'rating', 'reviewCount'] },
       { id: 'banner', label: 'Festival banner & welcome-back offer', keys: ['bannerText', 'bannerUntil', 'repeatOffer'] },
-      { id: 'strip',  label: 'Photo strip (up to 4 photos)', keys: ['photo1', 'photo2', 'photo3', 'photo4'] },
       { id: 'links',  label: 'Maps, UPI, menu link',    keys: ['maps', 'upi', 'menuUrl'] },
       { id: 'wifi',   label: 'WiFi',                    keys: ['wifiName', 'wifiPass'] },
       { id: 'color',  label: 'Brand color',             keys: ['brandColor'] }
@@ -3724,10 +3722,6 @@
       { key: 'bannerText',  label: 'Festival / Special Banner', ph: 'e.g. Happy Diwali! Flat 15% off till Sunday', type: 'text', max: 80 },
       { key: 'bannerUntil', label: 'Banner till (date, optional - after this it hides itself)', ph: '', type: 'date' },
       { key: 'repeatOffer', label: 'Welcome-back offer (only returning customers see it)', ph: 'e.g. Show this screen: free coffee on your next visit', type: 'text', max: 80 },
-      { key: 'photo1', label: 'Photo strip: photo 1 (image link)', ph: 'https://... (direct image link)', type: 'url' },
-      { key: 'photo2', label: 'Photo strip: photo 2', ph: 'https://...', type: 'url' },
-      { key: 'photo3', label: 'Photo strip: photo 3', ph: 'https://...', type: 'url' },
-      { key: 'photo4', label: 'Photo strip: photo 4', ph: 'https://...', type: 'url' },
       { key: 'maps',       label: 'Google Maps Link',       ph: 'https://maps.app.goo.gl/...',             type: 'url' },
       { key: 'phone',      label: 'Call Number',            ph: '10-digit number',                         type: 'phone' },
       { key: 'upi',        label: 'UPI ID',                 ph: 'e.g. shopname@okhdfcbank',                type: 'upi' },
@@ -3995,21 +3989,6 @@
         const until = String(card.bannerUntil || '').trim();
         const live = has(card.bannerText) && (!until || istDateKey(0) <= until);
         if (live) { bnEl.textContent = '✨ ' + String(card.bannerText); bnEl.classList.remove('hidden'); } else bnEl.classList.add('hidden');
-      }
-      // Photo strip: owner ke 4 image links tak (https), swipe hoti hai
-      const phEl = $('hub-photos');
-      if (phEl) {
-        const urls = ['photo1', 'photo2', 'photo3', 'photo4'].map(k => String(card[k] || '').trim()).filter(u => /^https:\/\/[^\s<>"']+$/i.test(u));
-        phEl.textContent = '';
-        urls.forEach((u, i) => {
-          const im = document.createElement('img');
-          im.src = u; im.alt = (card.title && card.title !== card.id ? card.title : 'Shop') + ' photo ' + (i + 1);
-          im.loading = 'lazy'; im.referrerPolicy = 'no-referrer';
-          im.className = 'snap-center shrink-0 h-28 w-40 rounded-xl object-cover border border-slate-700';
-          im.onerror = () => { im.remove(); if (!phEl.children.length) phEl.classList.add('hidden'); };
-          phEl.appendChild(im);
-        });
-        phEl.classList.toggle('hidden', !urls.length);
       }
       // Welcome-back offer: sirf wo visitor jo is card ko pehle (6+ ghante pehle) dekh chuka hai (apne phone ki memory me)
       const rpEl = $('hub-repeat');
