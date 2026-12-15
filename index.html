@@ -85,7 +85,7 @@
       e.message = c === 'locked' ? 'Too many wrong PIN attempts. Please try again in ' + Math.ceil(s / 60) + ' minute(s).' : 'Please wait ' + s + ' seconds and try again.';
     }
     if (c === 'wrong_password') e.message = 'Wrong password.';
-    var RS_MSG = { email_required: 'To change the UPI ID, please add your email and confirm it first.', wrong_credentials: 'Wrong ID or password.', disabled: 'This reseller account is disabled. Please contact TapSpot.', forbidden: 'You do not have access to this card.', handed_over: 'This card has already been handed over to the shop.', must_set_pin: 'Please set your own PIN first.', same_pin: 'The new PIN must be different from the old PIN.', weak_pin: 'This PIN is too easy to guess. Please avoid numbers like 123456 or 111111.', weak_password: 'Password must be at least 10 characters.', conflict: 'This card was changed at the same time. Please try again.', rate_limited: 'Too many requests. Please wait a while and try again.', bad_range: 'Card range is not valid (same prefix and same digits, max 500 cards).', bad_ids: 'Card IDs are not valid.', not_handed_over: 'This card is not handed over.', bad_pin_format: 'PIN must be exactly 6 digits.', bad_email: 'Please enter a valid email address.', server_error: 'Something went wrong. Please try again.' };
+    var RS_MSG = { resend_limit: 'You can resend up to 3 times a day. Please check your inbox and Spam folder, or try again tomorrow.', nothing_to_resend: 'Nothing to resend.', email_required: 'To change the UPI ID, please add your email and confirm it first.', wrong_credentials: 'Wrong ID or password.', disabled: 'This reseller account is disabled. Please contact TapSpot.', forbidden: 'You do not have access to this card.', handed_over: 'This card has already been handed over to the shop.', must_set_pin: 'Please set your own PIN first.', same_pin: 'The new PIN must be different from the old PIN.', weak_pin: 'This PIN is too easy to guess. Please avoid numbers like 123456 or 111111.', weak_password: 'Password must be at least 10 characters.', conflict: 'This card was changed at the same time. Please try again.', rate_limited: 'Too many requests. Please wait a while and try again.', bad_range: 'Card range is not valid (same prefix and same digits, max 500 cards).', bad_ids: 'Card IDs are not valid.', not_handed_over: 'This card is not handed over.', bad_pin_format: 'PIN must be exactly 6 digits.', bad_email: 'Please enter a valid email address.', server_error: 'Something went wrong. Please try again.' };
     if (RS_MSG[c]) e.message = RS_MSG[c];
     if (c === 'need_code') e.message = 'Enter the 6-digit code from your authenticator app.';
     if (c === 'wrong_code') e.message = 'The code is wrong or expired. Enter a new code.';
@@ -248,6 +248,7 @@
     merchantFeedback: function (id, pin) { return api('/api/merchant/feedback', { method: 'POST', body: { id: id, pin: pin } }); },
     adminFeedback: function () { return api('/api/admin/feedback', { auth: true }); },
     merchantSave: function (id, pin, fields) { return api('/api/merchant/save', { method: 'POST', body: { id: id, pin: pin, fields: fields } }); },
+    resendEmail: function (id, pin) { return api('/api/merchant/resend-email', { method: 'POST', body: { id: id, pin: pin } }); },
     setEmail: function (id, pin, email) { return api('/api/merchant/set-email', { method: 'POST', body: { id: id, pin: pin, email: email } }); },
     changePin: function (id, pin, newPin) { return api('/api/merchant/change-pin', { method: 'POST', body: { id: id, pin: pin, newPin: newPin } }); },
     rs: {
@@ -2449,6 +2450,11 @@
           else if (window.__ownerEmail && _in.verified) { _es.textContent = 'Verified. UPI ID changes need your approval by email. To change or remove this email, we will ask your current email to approve.'; _es.className = 'text-[10px] mt-1 text-emerald-400'; }
           else if (window.__ownerEmail) { _es.textContent = 'Not verified yet. Please open the confirmation email we sent and press Confirm.'; _es.className = 'text-[10px] mt-1 text-amber-400'; }
           else { _es.textContent = 'Add your email to get alerts and to approve UPI ID changes.'; _es.className = 'text-[10px] mt-1 text-slate-400'; }
+          { let _rb = document.getElementById('act-email-resend'); const _need = !isAdminSession() && window.__ownerEmail && (_in.pending || !_in.verified);
+            if (!_rb) { _rb = document.createElement('button'); _rb.type = 'button'; _rb.id = 'act-email-resend'; _rb.className = 'text-[11px] font-bold text-indigo-300 underline mt-1'; _rb.textContent = 'Did not get the email? Resend it';
+              _rb.onclick = async () => { _rb.disabled = true; try { const _x = await CFAPI.resendEmail(activeCardDoc.editId || activeCardDoc.id, enteredPin); showToast('Email sent to ' + (_x && _x.to || 'your inbox') + '. Please also check Spam.'); } catch (e) { showToast(e && e.message ? e.message : 'Could not send. Try again later.'); } setTimeout(() => { _rb.disabled = false; }, 4000); };
+              _ei.parentNode.appendChild(_rb); }
+            _rb.classList.toggle('hidden', !_need); }
           _ei.value = window.__ownerEmail || ''; _eg.classList.toggle('hidden', isAdminSession() || (activeCardDoc.id || '').startsWith('SAF')); } }
       { const _ux2 = document.getElementById('act-x-upi');
         if (_ux2 && !isAdminSession()) {
