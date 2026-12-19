@@ -1853,7 +1853,7 @@
     // Admin code is a separate file, fetched only for ?admin=1 / ?reseller=1
     function loadAdminBundle() {
       return new Promise((res, rej) => {
-        const el = document.createElement('script'); el.src = 'admin.js?v=53cde52d';
+        const el = document.createElement('script'); el.src = 'admin.js?v=cb80132c';
         el.onload = res; el.onerror = () => rej(new Error('admin bundle'));
         document.head.appendChild(el);
       });
@@ -2452,7 +2452,7 @@
           else { _es.textContent = 'Add your email to get alerts and to approve UPI ID changes.'; _es.className = 'text-[10px] mt-1 text-slate-400'; }
           { let _rb = document.getElementById('act-email-resend'); const _need = !isAdminSession() && window.__ownerEmail && (_in.pending || !_in.verified);
             if (!_rb) { _rb = document.createElement('button'); _rb.type = 'button'; _rb.id = 'act-email-resend'; _rb.className = 'text-[11px] font-bold text-indigo-300 underline mt-1'; _rb.textContent = 'Did not get the email? Resend it';
-              _rb.onclick = async () => { _rb.disabled = true; try { const _x = await CFAPI.resendEmail(activeCardDoc.editId || activeCardDoc.id, enteredPin); showToast('Email sent to ' + (_x && _x.to || 'your inbox') + '. Please also check Spam.'); } catch (e) { showToast(e && e.message ? e.message : 'Could not send. Try again later.'); } setTimeout(() => { _rb.disabled = false; }, 4000); };
+              _rb.onclick = async () => { _rb.disabled = true; try { const _x = await CFAPI.resendEmail(activeCardDoc.editId || activeCardDoc.id, enteredPin); showToast(_x && _x.mailSent === false ? 'Could not send the email right now. TapSpot has been informed. Please try again later.' : 'Email sent to ' + (_x && _x.to || 'your inbox') + '. Please also check Spam.'); } catch (e) { showToast(e && e.message ? e.message : 'Could not send. Try again later.'); } setTimeout(() => { _rb.disabled = false; }, 4000); };
               _ei.parentNode.appendChild(_rb); }
             _rb.classList.toggle('hidden', !_need); }
           _ei.value = window.__ownerEmail || ''; _eg.classList.toggle('hidden', isAdminSession() || (activeCardDoc.id || '').startsWith('SAF')); } }
@@ -4468,9 +4468,10 @@ const FESTIVALS = {
         activatedAt: firebase.firestore.FieldValue.serverTimestamp()
       })).then((_sv) => { window.__lastSave = _sv; return (!isAdminSession() && _emailNew !== (window.__ownerEmail || '')) ? CFAPI.setEmail(activeCardDoc.editId || activeCardDoc.id, enteredPin, _emailNew) : null; }).then((_se) => {
         const _sv = window.__lastSave || {}; let _extra = '';
-        if (_sv.upiMailTo) _extra += "\n\nFor your security we emailed an approval link to " + _sv.upiMailTo + ". Your new UPI ID goes live only after you press Approve in that email. Until then the old UPI ID stays active.";
+        if (_sv.upiMailTo && _sv.mailSent === false) _extra += "\n\nYour new UPI ID is waiting for approval, but we could not send the approval email right now. TapSpot has been informed. The old UPI ID stays active.";
+        else if (_sv.upiMailTo) _extra += "\n\nFor your security we emailed an approval link to " + _sv.upiMailTo + ". Your new UPI ID goes live only after you press Approve in that email. Until then the old UPI ID stays active.";
         else if (_sv.upiLiveAt) _extra += "\n\nFor your security, your new UPI ID will go live in 30 minutes. Until then the old UPI ID stays active.";
-        if (_se && _se.mode === 'verify') _extra += "\n\nWe sent a confirmation link to " + _se.to + ". Please open it and press Confirm.";
+        if (_se && _se.mode === 'verify') _extra += _se.mailSent === false ? "\n\nWe could not send the confirmation email right now. TapSpot has been informed. Please open this page again later and press 'Resend it'." : "\n\nWe sent a confirmation link to " + _se.to + ". Please open it and press Confirm.";
         if (_se && _se.mode === 'approve') _extra += "\n\nTo protect you, the email change needs approval. We sent a link to your current email (" + _se.to + "). The change happens only after you approve it there.";
         alert("Successfully Updated!" + _extra);
         location.reload();
