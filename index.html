@@ -1381,6 +1381,7 @@
         </button>
       </div>
 
+      <a id="hub-wide-map" target="_blank" rel="noopener noreferrer" href="#">Map and directions</a>
       <div class="mt-5 pt-3 border-t border-slate-800 flex flex-col items-center gap-1">
         <span class="text-[9px] text-slate-500 tracking-wider uppercase font-semibold">Powered by TapSpot NFC</span>
         <a href="https://wa.me/917665219980?text=Hello%20Yash%2C%20I%20saw%20your%20TapSpot%20NFC%20card.%20I%20would%20like%20to%20order%20one%20for%20my%20business!"
@@ -1390,6 +1391,79 @@
         </a>
       </div>
     </div>
+
+    <!-- WIDE SCREEN EXTRAS (laptop / big iPad only; hidden on phones) -->
+    <nav id="hub-wide-nav" aria-label="Page menu">
+      <div class="hn-lg"><i>T</i>TapSpot</div>
+      <div class="hn-links"><a id="hn-reviews" target="_blank" rel="noopener noreferrer" href="#">Reviews</a><a id="hn-offers" href="#hub-offer">Offers</a><a id="hn-loc" target="_blank" rel="noopener noreferrer" href="#">Location</a><a id="hn-contact" target="_blank" rel="noopener noreferrer" href="#">Contact</a></div>
+      <a id="hn-rate" class="hn-btn" target="_blank" rel="noopener noreferrer" href="#">Rate on Google</a>
+    </nav>
+    <div id="hub-wide-bg" aria-hidden="true"><div id="hub-wide-img"></div><div id="hub-wide-shade"></div></div>
+    <aside id="hub-wide-side" aria-label="Shop details">
+      <div class="hw-box">
+        <div class="hw-k">Rated on Google</div>
+        <div class="hw-rate"><span id="hw-rate-n">4.9</span><span id="hw-rate-stars">★★★★★</span></div>
+        <div class="hw-sub" id="hw-rate-sub"></div>
+      </div>
+      <div class="hw-box hw-qr">
+        <div class="hw-t">Open on your phone</div>
+        <div class="hw-sub">Scan to call, save contact, get directions or leave a review</div>
+        <div id="hw-qr" class="hw-qrbox"></div>
+      </div>
+      <a id="hw-dir" class="hw-dir" target="_blank" rel="noopener noreferrer" href="#">Get directions</a>
+      <div class="hw-pw">Powered by TapSpot</div>
+    </aside>
+    <style id="hub-wide-css">
+      #hub-wide-bg, #hub-wide-side, #hub-wide-nav, #hub-wide-map { display: none; }
+      @media (min-width: 1024px) {
+        #view-smart-hub.hub-wide { display: grid !important; grid-template-columns: minmax(0, 700px) 320px; column-gap: 48px; justify-content: center; align-items: start; padding: 100px 40px 80px !important; isolation: isolate; }
+        #view-smart-hub.hub-wide #hub-sticky-bar { display: none !important; }
+        #view-smart-hub.hub-wide #hub-card { max-width: none; width: 100%; grid-column: 1; text-align: left; background: transparent !important; border: 0 !important; box-shadow: none !important; padding: 0 !important; backdrop-filter: none !important; }
+        /* cover + logo */
+        #view-smart-hub.hub-wide #hub-cover { margin: 0 !important; height: 150px !important; border-radius: 20px !important; border: 1px solid rgba(148,163,184,.25) !important; }
+        #view-smart-hub.hub-wide #hub-cover:not(.hidden) + div { margin-top: -42px; }
+        #view-smart-hub.hub-wide #hub-cover:not(.hidden) + div #hub-logo, #view-smart-hub.hub-wide #hub-cover:not(.hidden) + div #hub-default-icon { margin-left: 26px !important; }
+        #view-smart-hub.hub-wide #hub-logo, #view-smart-hub.hub-wide #hub-default-icon { margin: 0 0 6px 0 !important; width: 84px !important; height: 84px !important; font-size: 26px !important; border-width: 3px !important; position: relative; }
+        #view-smart-hub.hub-wide #hub-business-title { font-size: 38px !important; line-height: 1.15; margin-top: 8px; }
+        #view-smart-hub.hub-wide #hub-tagline { font-size: 16px; margin-top: 4px; }
+        #view-smart-hub.hub-wide #hub-rating { font-size: 13px; padding: 6px 14px; }
+        #view-smart-hub.hub-wide #hub-offer, #view-smart-hub.hub-wide #hub-repeat, #view-smart-hub.hub-wide #hub-banner, #view-smart-hub.hub-wide #hub-festival { font-size: 16px; padding: 12px 16px; text-align: left; border-radius: 14px; }
+        #view-smart-hub.hub-wide #hub-subtitle { font-size: 13px; margin: 14px 0 12px; }
+        /* actions: 2 columns */
+        #view-smart-hub.hub-wide #hub-actions-container { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; grid-auto-flow: row dense; }
+        #view-smart-hub.hub-wide #hub-actions-container > * { margin: 0 !important; min-width: 0; }
+        #view-smart-hub.hub-wide #hub-quick-grid, #view-smart-hub.hub-wide #hub-btn-qr { grid-column: 1 / -1; }
+        /* map tile */
+        #view-smart-hub.hub-wide #hub-wide-map.on { display: flex; align-items: center; justify-content: center; gap: 8px; height: 140px; margin-top: 16px; border-radius: 16px; border: 1px solid #232a3b; color: #94a3b8; font-size: 14px; font-weight: 700; text-decoration: none; background: repeating-linear-gradient(45deg, #101626, #101626 12px, #131a2d 12px, #131a2d 24px); }
+        /* top bar */
+        #view-smart-hub.hub-wide #hub-wide-nav { display: flex; position: fixed; top: 0; left: 0; right: 0; height: 64px; z-index: 30; align-items: center; justify-content: space-between; padding: 0 max(40px, calc(50% - 600px)); background: rgba(2,6,23,.84); backdrop-filter: blur(10px); border-bottom: 1px solid #1e2433; font-family: Inter, Arial, sans-serif; }
+        #hub-wide-nav .hn-lg { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 18px; color: #fff; }
+        #hub-wide-nav .hn-lg i { width: 30px; height: 30px; border-radius: 8px; border: 2px solid var(--hub-accent, #d4af37); color: var(--hub-accent, #d4af37); text-align: center; line-height: 26px; font-style: normal; }
+        #hub-wide-nav .hn-links a { color: #94a3b8; margin: 0 14px; font-size: 14px; text-decoration: none; }
+        #hub-wide-nav .hn-links a:hover { color: #fff; }
+        #hub-wide-nav .hn-links a.hw-off, #hub-wide-nav .hn-btn.hw-off { display: none; }
+        #hub-wide-nav .hn-btn { background: var(--hub-accent, #d4af37); color: var(--hub-on, #111); font-weight: 800; padding: 10px 18px; border-radius: 12px; font-size: 14px; text-decoration: none; }
+        /* background (kept subtle) */
+        #view-smart-hub.hub-wide #hub-wide-bg { display: block; position: fixed; inset: 0; z-index: -2; pointer-events: none; overflow: hidden; }
+        #view-smart-hub.hub-wide.fest-on #hub-wide-bg { display: none; }
+        #hub-wide-img { position: absolute; inset: -60px; background-size: cover; background-position: center; filter: blur(40px) saturate(1.1); opacity: .35; transform: scale(1.05); }
+        #hub-wide-shade { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(2,6,23,.55), rgba(2,6,23,.9)); }
+        /* right column */
+        #view-smart-hub.hub-wide #hub-wide-side { display: flex; flex-direction: column; gap: 14px; grid-column: 2; position: sticky; top: 88px; text-align: center; color: #e5e7eb; }
+        #hub-wide-side .hw-box { background: #111522; border: 1px solid #232a3b; border-radius: 16px; padding: 18px; }
+        #hub-wide-side .hw-k { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; font-weight: 800; color: #94a3b8; }
+        #hub-wide-side .hw-rate { margin-top: 6px; display: flex; align-items: baseline; justify-content: center; gap: 10px; }
+        #hub-wide-side #hw-rate-n { font-size: 44px; font-weight: 900; color: #fff; line-height: 1; }
+        #hub-wide-side #hw-rate-stars { font-size: 20px; color: var(--hub-accent, #d4af37); letter-spacing: 2px; }
+        #hub-wide-side .hw-sub { font-size: 12px; color: #94a3b8; margin-top: 6px; line-height: 1.45; }
+        #hub-wide-side .hw-t { font-size: 16px; font-weight: 800; color: #fff; }
+        #hub-wide-side .hw-qrbox { background: #fff; padding: 10px; border-radius: 14px; display: inline-block; margin-top: 12px; line-height: 0; }
+        #hub-wide-side .hw-qrbox img, #hub-wide-side .hw-qrbox canvas { width: 168px !important; height: 168px !important; }
+        #hub-wide-side .hw-dir { display: block; padding: 13px; border-radius: 16px; font-weight: 800; font-size: 14px; text-decoration: none; background: var(--hub-accent, #d4af37); color: var(--hub-on, #111); }
+        #hub-wide-side .hw-dir.hw-off, #hub-wide-side .hw-box.hw-off { display: none; }
+        #hub-wide-side .hw-pw { font-size: 10px; letter-spacing: .12em; text-transform: uppercase; color: #64748b; font-weight: 700; }
+      }
+    </style>
   </div>
 
   <!-- ========================================== -->
@@ -3661,7 +3735,54 @@
         document.getElementById('hub-proof').classList.add('hidden');
         _hubView.classList.remove('hub-has-bar');
       }
+      try { hubWideFill(card); } catch (e) {}
       lucide.createIcons();
+    }
+
+    // Laptop / bade iPad ke liye side panel + peeche ka dhundhla background (phone par CSS se chhupa rehta hai)
+    function hubWideFill(card) {
+      const v = document.getElementById('view-smart-hub'); if (!v) return;
+      v.classList.add('hub-wide');
+      const col = /^#[0-9a-f]{6}$/i.test(card.brandColor || '') ? card.brandColor : '#d4af37';
+      const img = document.getElementById('hub-wide-img');
+      const cov = String(card.cover || '').trim();
+      if (img) {
+        if (/^(https:\/\/|data:image\/)/i.test(cov)) img.style.backgroundImage = 'url("' + cov.replace(/"/g, '%22') + '")';
+        else { img.style.backgroundImage = 'none'; img.style.background = 'radial-gradient(circle at 20% 25%,' + col + '99 0,transparent 45%),radial-gradient(circle at 80% 75%,' + col + '44 0,transparent 55%),#0b1220'; }
+      }
+      const r = parseFloat(card.rating), cnt = parseInt(card.reviewCount, 10);
+      const rb = document.getElementById('hw-rate-n'); const box = rb && rb.closest('.hw-box');
+      if (box) {
+        if (r > 0 && r <= 5) {
+          box.classList.remove('hw-off');
+          rb.textContent = r.toFixed(1);
+          const full = Math.round(r); document.getElementById('hw-rate-stars').textContent = '★★★★★'.slice(0, full) + '☆☆☆☆☆'.slice(0, 5 - full);
+          document.getElementById('hw-rate-sub').textContent = cnt > 0 ? cnt + ' Google reviews' : '';
+        } else box.classList.add('hw-off');
+      }
+      try {
+        const url = String(card.url || '').trim(), mp = String(card.maps || '').trim();
+        const ok = (u) => /^https?:\/\//i.test(u);
+        const set = (id, href, show) => { const e = document.getElementById(id); if (!e) return; if (show) { if (href) e.href = href; e.classList.remove('hw-off'); } else e.classList.add('hw-off'); };
+        set('hn-reviews', url, ok(url)); set('hn-rate', url, ok(url)); set('hn-loc', mp, ok(mp));
+        set('hn-offers', '', !!String(card.offer || '').trim());
+        const ph = String(card.phone || card.whatsapp || '').replace(/[^0-9]/g, '');
+        const wa = String(card.whatsapp || '').replace(/[^0-9]/g, '');
+        set('hn-contact', wa ? 'https://wa.me/' + (wa.length === 10 ? '91' + wa : wa) : (ph ? 'tel:+' + (ph.length === 10 ? '91' + ph : ph) : ''), !!(wa || ph));
+        const mt = document.getElementById('hub-wide-map');
+        if (mt) { if (ok(mp)) { mt.href = mp; mt.classList.add('on'); } else mt.classList.remove('on'); }
+      } catch (e) {}
+      const d = document.getElementById('hw-dir');
+      if (d) {
+        const m = String(card.maps || '').trim();
+        if (/^https?:\/\//i.test(m)) { d.href = m; d.classList.remove('hw-off'); } else d.classList.add('hw-off');
+      }
+      const q = document.getElementById('hw-qr');
+      const hid = window._hubCardId || card.id;
+      if (q && hid && typeof QRCode !== 'undefined' && !q.dataset.done) {
+        q.dataset.done = '1';
+        try { new QRCode(q, { text: cardLinkFor(hid), width: 336, height: 336, colorDark: '#111111', colorLight: '#ffffff', correctLevel: QRCode.CorrectLevel.M }); } catch (e) {}
+      }
     }
 
     // ==========================================
