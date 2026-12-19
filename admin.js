@@ -1183,6 +1183,8 @@ function buildStandardCardRow(tag) {
            </button>`
         : '';
 
+      const billBtnHtml = `<button onclick="openBillModal('${tag.id}')" title="Create a bill image for this client" style="background:${tag.billSent ? '#0f172a' : '#0ea5e9'};color:${tag.billSent ? '#38bdf8' : '#04111a'};border:${tag.billSent ? '1px solid #0c4a6e' : '0'}" class="px-2 py-1 rounded-lg text-[10px] font-sans font-bold inline-flex items-center gap-1 transition"><span>${tag.billSent ? 'Bill \u2713' : 'Bill'}</span></button>`;
+
       const tr = document.createElement('tr');
       tr.className = "hover:bg-slate-800/40 transition";
       tr.innerHTML = `
@@ -1201,6 +1203,7 @@ function buildStandardCardRow(tag) {
         <td class="py-3 px-4 text-right space-x-1.5 whitespace-nowrap">
           ${welcomeBtnHtml}
           ${checkinBtnHtml}
+          ${billBtnHtml}
           ${rowToolsHtml(tag.id)}<a href="${tagRouteUrl}" target="_blank" class="p-1.5 bg-slate-800 hover:bg-slate-700 rounded-lg text-slate-300 inline-block align-middle" rel="noopener noreferrer">
             <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
           </a>
@@ -2289,3 +2292,191 @@ try { buildExtraFields('edit'); const _cd = document.getElementById('cfg-domain'
   function init() { setup('edit-input-url', 'edit-input-name', false);  }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
+
+/* ===== BILL (image receipt for card buyers) - admin only ===== */
+const BILL = { id: '', items: [], file: null, t: 0, busy: false };
+function billMoney(n) { return '\u20B9' + (Math.round(Number(n) * 100) / 100).toLocaleString('en-IN'); }
+function billDateKey(d) { const p = (n) => String(n).padStart(2, '0'); return d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()); }
+function billSeqKey(k) { return 'tapspot_bill_seq_' + k; }
+function billNextNo(dateKey) { let n = 0; try { n = Number(localStorage.getItem(billSeqKey(dateKey))) || 0; } catch (e) {} return 'TS-' + dateKey + '-' + String(n + 1).padStart(2, '0'); }
+function billBumpSeq(no) { const m = /^TS-(\d{8})-(\d+)$/.exec(no || ''); if (!m) return; try { const cur = Number(localStorage.getItem(billSeqKey(m[1]))) || 0; if (Number(m[2]) > cur) localStorage.setItem(billSeqKey(m[1]), String(Number(m[2]))); } catch (e) {} }
+function billPref(k, v) { try { if (v === undefined) return localStorage.getItem('tapspot_bill_' + k) || ''; localStorage.setItem('tapspot_bill_' + k, v); } catch (e) {} return ''; }
+
+function billEnsureModal() {
+  if (document.getElementById('bill-modal')) return;
+  const st = document.createElement('style');
+  st.textContent = '#bill-modal{position:fixed;inset:0;z-index:70;background:rgba(2,6,23,.92);display:none;align-items:flex-start;justify-content:center;overflow:auto;padding:16px}#bill-modal.on{display:flex}' +
+    '#bill-modal .bm-box{background:#0f172a;border:1px solid #334155;border-radius:20px;width:100%;max-width:1040px;padding:18px;color:#e2e8f0;font-family:Inter,Arial,sans-serif}' +
+    '#bill-modal .bm-cols{display:flex;gap:18px;flex-wrap:wrap}#bill-modal .bm-f{flex:1 1 340px;min-width:300px}#bill-modal .bm-p{flex:1 1 360px;min-width:300px;text-align:center}' +
+    '#bill-modal label{display:block;font-size:11px;font-weight:700;color:#94a3b8;text-transform:uppercase;margin:10px 0 4px}' +
+    '#bill-modal input,#bill-modal select{width:100%;background:#020617;border:1px solid #334155;border-radius:10px;padding:10px 12px;color:#fff;font-size:15px}' +
+    '#bill-modal .bm-row{display:flex;gap:6px;margin-top:6px}#bill-modal .bm-row input:nth-child(1){flex:3}#bill-modal .bm-row input:nth-child(2){flex:1;min-width:48px}#bill-modal .bm-row input:nth-child(3){flex:1.4}' +
+    '#bill-modal .bm-btn{border:0;border-radius:12px;padding:13px;font-weight:800;font-size:15px;cursor:pointer;width:100%;margin-top:10px}' +
+    '#bill-modal canvas{max-width:100%;height:auto;border-radius:10px;background:#fff}';
+  document.head.appendChild(st);
+  const m = document.createElement('div'); m.id = 'bill-modal';
+  m.innerHTML = '<div class="bm-box"><div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:18px" id="bm-title">Create bill</b><button type="button" id="bm-x" style="background:#1e293b;border:0;color:#fff;border-radius:10px;padding:6px 12px;font-size:16px">&times;</button></div>' +
+    '<div class="bm-cols"><div class="bm-f">' +
+    '<label>Shop name</label><input id="bm-name" maxlength="80">' +
+    '<label>WhatsApp number (to open the chat)</label><input id="bm-phone" inputmode="tel" maxlength="20">' +
+    '<label>Items (name, qty, price)</label><div id="bm-items"></div><button type="button" id="bm-add" style="background:none;border:0;color:#fbbf24;font-weight:700;font-size:13px;padding:8px 0">+ Add item</button>' +
+    '<div style="display:flex;gap:8px"><div style="flex:1"><label>Discount</label><input id="bm-disc" inputmode="decimal" placeholder="0"></div><div style="flex:1"><label>Payment</label><select id="bm-pay"><option value="paid">Paid in full</option><option value="part">Part payment</option><option value="due">Not paid yet</option></select></div></div>' +
+    '<div id="bm-recv-w" style="display:none"><label>Amount received</label><input id="bm-recv" inputmode="decimal"></div>' +
+    '<div style="display:flex;gap:8px"><div style="flex:1"><label>Bill no</label><input id="bm-no" maxlength="24"></div><div style="flex:1"><label>Date</label><input id="bm-date" type="date"></div></div>' +
+    '<label>Your UPI ID (QR on bill when payment is pending)</label><input id="bm-upi" maxlength="60" placeholder="yourname@bank" autocapitalize="off">' +
+    '<label>Your contact number (shown on bill, optional)</label><input id="bm-mine" inputmode="tel" maxlength="20">' +
+    '</div><div class="bm-p"><div style="font-size:12px;color:#94a3b8;margin-bottom:6px">Preview</div><canvas id="bm-cv" width="10" height="10"></canvas>' +
+    '<button type="button" class="bm-btn" id="bm-send" style="background:#22c55e;color:#04110a">Send bill image on WhatsApp</button>' +
+    '<button type="button" class="bm-btn" id="bm-save" style="background:#1e293b;color:#fff;border:1px solid #334155">Save image only</button>' +
+    '<div id="bm-err" style="color:#fca5a5;font-size:13px;margin-top:8px;min-height:18px"></div>' +
+    '<div style="font-size:11px;color:#64748b;margin-top:4px;line-height:1.5">The share sheet opens: choose WhatsApp, then pick the shop\'s chat. If your phone does not support sharing, the image is saved and the chat is opened so you can attach it.</div></div></div></div>';
+  document.body.appendChild(m);
+  m.addEventListener('input', billSchedule); m.addEventListener('change', billSchedule);
+  m.querySelector('#bm-x').onclick = billClose;
+  m.querySelector('#bm-add').onclick = () => { if (BILL.items.length < 8) { billReadItems(); BILL.items.push({ n: '', q: 1, p: '' }); billRenderItems(); billSchedule(); } };
+  m.querySelector('#bm-send').onclick = () => billOut(true);
+  m.querySelector('#bm-save').onclick = () => billOut(false);
+}
+function billRenderItems() {
+  const w = document.getElementById('bm-items'); w.innerHTML = '';
+  BILL.items.forEach((it, i) => {
+    const r = document.createElement('div'); r.className = 'bm-row';
+    r.innerHTML = '<input placeholder="Item" maxlength="60"><input inputmode="numeric" placeholder="Qty"><input inputmode="decimal" placeholder="Price">' + (BILL.items.length > 1 ? '<button type="button" style="background:#1e293b;border:0;color:#fda4af;border-radius:10px;padding:0 10px">&times;</button>' : '');
+    const ins = r.querySelectorAll('input'); ins[0].value = it.n; ins[1].value = it.q; ins[2].value = it.p;
+    const x = r.querySelector('button'); if (x) x.onclick = () => { billReadItems(); BILL.items.splice(i, 1); billRenderItems(); billSchedule(); };
+    w.appendChild(r);
+  });
+}
+function billReadItems() {
+  BILL.items = [...document.querySelectorAll('#bm-items .bm-row')].map(r => { const v = r.querySelectorAll('input'); return { n: v[0].value, q: v[1].value, p: v[2].value }; });
+}
+function openBillModal(id) {
+  const tag = tags.find(t => t.id === id); if (!tag) return;
+  billEnsureModal();
+  const c = clientsMap[id] || {};
+  BILL.id = id; BILL.file = null;
+  const shop = c.clientName || ((tag.title && tag.title !== tag.id) ? tag.title : '');
+  const g = (k) => document.getElementById(k);
+  g('bm-title').textContent = 'Create bill - ' + id;
+  g('bm-name').value = shop; g('bm-phone').value = tag.whatsapp || '';
+  const amt = Number(c.amount); BILL.items = [{ n: 'TapSpot NFC Review Card', q: 1, p: isFinite(amt) && c.amount !== '' && c.amount != null ? amt : '' }];
+  billRenderItems();
+  g('bm-disc').value = ''; g('bm-pay').value = c.payStatus === 'pending' ? 'due' : 'paid'; g('bm-recv').value = '';
+  const now = new Date(); const iso = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0');
+  g('bm-date').value = iso; g('bm-no').value = billNextNo(billDateKey(now));
+  g('bm-upi').value = billPref('upi'); g('bm-mine').value = billPref('mine');
+  g('bm-err').textContent = '';
+  document.getElementById('bill-modal').classList.add('on'); billPaint();
+}
+function billClose() { const m = document.getElementById('bill-modal'); if (m) m.classList.remove('on'); }
+function billSchedule() {
+  const g = (k) => document.getElementById(k); g('bm-recv-w').style.display = g('bm-pay').value === 'part' ? 'block' : 'none';
+  clearTimeout(BILL.t); BILL.file = null; BILL.t = setTimeout(billPaint, 250);
+}
+function billRead() {
+  const g = (k) => document.getElementById(k).value.trim(); billReadItems();
+  const num = (s) => Number(String(s).replace(/,/g, ''));
+  const items = []; let err = '';
+  BILL.items.forEach(it => {
+    const n = String(it.n).trim(); if (!n && String(it.p).trim() === '') return;
+    const q = num(it.q === '' ? 1 : it.q), p = num(it.p);
+    if (!n) { err = 'Please write the item name.'; return; }
+    if (!Number.isInteger(q) || q < 1 || q > 9999) { err = 'Quantity must be a whole number (1 or more).'; return; }
+    if (!isFinite(p) || String(it.p).trim() === '' || p < 0 || p > 10000000) { err = 'Please enter a valid price for "' + n + '".'; return; }
+    items.push({ n: n.slice(0, 60), q, p });
+  });
+  if (!err && !items.length) err = 'Add at least one item with a price.';
+  const name = g('bm-name'); if (!err && !name) err = 'Please enter the shop name.';
+  const sub = items.reduce((a, i) => a + i.q * i.p, 0);
+  const disc = g('bm-disc') === '' ? 0 : num(g('bm-disc'));
+  if (!err && (!isFinite(disc) || disc < 0 || disc > sub)) err = 'Discount cannot be more than the subtotal.';
+  const total = Math.max(0, sub - (isFinite(disc) ? disc : 0));
+  const mode = document.getElementById('bm-pay').value; let recv = mode === 'paid' ? total : 0;
+  if (mode === 'part') { recv = g('bm-recv') === '' ? NaN : num(g('bm-recv')); if (!err && (!isFinite(recv) || recv < 0 || recv > total)) err = 'Amount received must be between 0 and the total.'; }
+  const no = g('bm-no') || 'TS'; const dv = g('bm-date');
+  let date = new Date(); if (/^\d{4}-\d{2}-\d{2}$/.test(dv)) date = new Date(dv + 'T12:00:00');
+  return { err, d: { name, phone: g('bm-phone'), id: BILL.id, items, sub, disc: isFinite(disc) ? disc : 0, total, recv: isFinite(recv) ? recv : 0, bal: Math.max(0, total - (isFinite(recv) ? recv : 0)), no, date, upi: g('bm-upi'), mine: g('bm-mine') } };
+}
+function billPaint() {
+  const r = billRead(); const cv = document.getElementById('bm-cv'); const eEl = document.getElementById('bm-err');
+  eEl.textContent = r.err || '';
+  const d = r.err ? Object.assign(r.d, { items: r.d.items.length ? r.d.items : [{ n: 'Item', q: 1, p: 0 }], name: r.d.name || 'Shop name' }) : r.d;
+  const c = drawBillCanvas(d); cv.width = c.width; cv.height = c.height; cv.getContext('2d').drawImage(c, 0, 0);
+  BILL.file = null; if (!r.err) c.toBlob(b => { if (b) BILL.file = new File([b], d.no.replace(/[^A-Za-z0-9_-]/g, '') + '.png', { type: 'image/png' }); }, 'image/png');
+}
+function drawBillCanvas(d) {
+  const W = 1000, M = 56, F = 'Inter, Arial, sans-serif', rows = d.items.length;
+  const hasQr = d.bal > 0 && /^[\w.\-]{2,}@[\w.\-]{2,}$/.test(d.upi || '');
+  const H = 1700 + rows * 62;
+  const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
+  const T = (t, px, py, sz, col, al, wt) => { x.font = (wt || 600) + ' ' + sz + 'px ' + F; x.fillStyle = col; x.textAlign = al || 'left'; x.textBaseline = 'alphabetic'; x.fillText(t, px, py); };
+  const fit = (t, mw, sz, wt) => { x.font = (wt || 600) + ' ' + sz + 'px ' + F; if (x.measureText(t).width <= mw) return t; while (t.length > 1 && x.measureText(t + '\u2026').width > mw) t = t.slice(0, -1); return t + '\u2026'; };
+  const L = (x1, y1, x2, y2, col, w, dash) => { x.beginPath(); x.setLineDash(dash || []); x.moveTo(x1, y1); x.lineTo(x2, y2); x.strokeStyle = col; x.lineWidth = w; x.stroke(); x.setLineDash([]); };
+  x.fillStyle = '#ffffff'; x.fillRect(0, 0, W, H);
+  // header
+  const g = x.createLinearGradient(M, 50, M + 76, 126); g.addColorStop(0, '#f5c542'); g.addColorStop(1, '#e0841a');
+  x.fillStyle = g; x.beginPath(); x.roundRect ? x.roundRect(M, 50, 76, 76, 20) : x.rect(M, 50, 76, 76); x.fill();
+  x.fillStyle = '#2a1500'; x.beginPath(); x.moveTo(M + 44, 62); x.lineTo(M + 24, 94); x.lineTo(M + 38, 94); x.lineTo(M + 32, 116); x.lineTo(M + 54, 82); x.lineTo(M + 40, 82); x.closePath(); x.fill();
+  T('TapSpot', M + 96, 94, 52, '#111827', 'left', 900); T('NFC Review & Smart Cards', M + 98, 124, 24, '#6b7280', 'left', 600);
+  const st = d.bal === 0 ? ['PAID', '#16a34a'] : (d.recv > 0 ? ['PART PAID', '#d97706'] : ['PAYMENT DUE', '#dc2626']);
+  x.save(); x.translate(W - M - 120, 92); x.rotate(-0.12); x.font = '900 40px ' + F; const sw = x.measureText(st[0]).width + 40;
+  x.strokeStyle = st[1]; x.lineWidth = 6; x.beginPath(); x.roundRect ? x.roundRect(-sw / 2, -34, sw, 68, 12) : x.rect(-sw / 2, -34, sw, 68); x.stroke(); T(st[0], 0, 14, 40, st[1], 'center', 900); x.restore();
+  L(M, 156, W - M, 156, '#111827', 4);
+  // meta
+  T('BILLED TO', M, 206, 20, '#6b7280', 'left', 800); T(fit(d.name, 520, 36, 800), M, 248, 36, '#111827', 'left', 800);
+  let my = 282; if (d.phone) { T(d.phone, M, my, 24, '#374151', 'left', 600); my += 32; } T('Card ID: ' + d.id, M, my, 24, '#374151', 'left', 600);
+  T('BILL NO', W - M, 206, 20, '#6b7280', 'right', 800); T(d.no, W - M, 244, 30, '#111827', 'right', 800);
+  T('DATE', W - M, 284, 20, '#6b7280', 'right', 800); T(d.date.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }), W - M, 318, 28, '#111827', 'right', 700);
+  // table
+  let y = 372; x.fillStyle = '#f3f4f6'; x.fillRect(M, y, W - 2 * M, 50);
+  T('ITEM', M + 14, y + 33, 20, '#6b7280', 'left', 800); T('QTY', 600, y + 33, 20, '#6b7280', 'right', 800); T('PRICE', 770, y + 33, 20, '#6b7280', 'right', 800); T('AMOUNT', W - M - 14, y + 33, 20, '#6b7280', 'right', 800);
+  y += 50; d.items.forEach(it => {
+    T(fit(it.n, 440, 28, 600), M + 14, y + 42, 28, '#111827', 'left', 600); T(String(it.q), 600, y + 42, 28, '#111827', 'right', 600);
+    T(billMoney(it.p), 770, y + 42, 28, '#111827', 'right', 600); T(billMoney(it.q * it.p), W - M - 14, y + 42, 28, '#111827', 'right', 700);
+    y += 62; L(M, y, W - M, y, '#e5e7eb', 2, [6, 6]);
+  });
+  // totals
+  y += 20; const R = W - M - 14;
+  const row = (a, b, col, sz, wt) => { sz = sz || 28; T(a, 560, y + 30, sz, col || '#374151', 'left', wt || 600); T(b, R, y + 30, sz, col || '#374151', 'right', wt || 700); y += sz + 18; };
+  row('Subtotal', billMoney(d.sub)); if (d.disc > 0) row('Discount', '- ' + billMoney(d.disc), '#16a34a');
+  L(560, y + 4, W - M, y + 4, '#111827', 3); y += 14; row('TOTAL', billMoney(d.total), '#111827', 40, 900);
+  if (d.recv > 0) row('Received', billMoney(d.recv), '#16a34a', 28, 700);
+  row('Balance due', billMoney(d.bal), d.bal > 0 ? '#dc2626' : '#374151', 28, 800);
+  y += 10;
+  if (hasQr) {
+    L(M, y, W - M, y, '#d1d5db', 2, [8, 8]); y += 26;
+    const link = 'upi://pay?pa=' + encodeURIComponent(d.upi) + '&pn=TapSpot&am=' + d.bal.toFixed(2) + '&cu=INR&tn=' + encodeURIComponent('Bill ' + d.no);
+    const holder = document.createElement('div'); holder.style.cssText = 'position:fixed;left:-9999px;top:0'; document.body.appendChild(holder);
+    try { new QRCode(holder, { text: link, width: 420, height: 420, colorDark: '#111111', colorLight: '#ffffff', correctLevel: QRCode.CorrectLevel.M }); } catch (e) {}
+    const q = holder.querySelector('canvas'); if (q) x.drawImage(q, M, y, 200, 200); holder.remove();
+    T('Pay the balance by UPI', M + 232, y + 56, 30, '#111827', 'left', 800); T('Scan with any UPI app', M + 232, y + 94, 24, '#374151', 'left', 600);
+    T('Amount: ' + billMoney(d.bal), M + 232, y + 134, 28, '#dc2626', 'left', 800); T('UPI: ' + fit(d.upi, 400, 24, 600), M + 232, y + 172, 24, '#374151', 'left', 600); y += 224;
+  }
+  L(M, y + 6, W - M, y + 6, '#111827', 3);
+  T('Thank you for your business!', W / 2, y + 56, 30, '#111827', 'center', 800);
+  T(d.mine ? ('Questions? WhatsApp ' + d.mine) : 'This is a payment receipt.', W / 2, y + 94, 22, '#6b7280', 'center', 600);
+  const out = document.createElement('canvas'); out.width = W; out.height = Math.min(H, y + 120); out.getContext('2d').drawImage(c, 0, 0); return out;
+}
+function billMarkSent(d) {
+  billBumpSeq(d.no); billPref('upi', d.upi); billPref('mine', d.mine);
+  try { db.collection(COLLECTION_NAME).doc(d.id).update({ billSent: true }).catch(() => {}); } catch (e) {}
+}
+async function billOut(share) {
+  if (BILL.busy) return; const r = billRead(); const eEl = document.getElementById('bm-err');
+  if (r.err) { eEl.textContent = r.err; return; }
+  const d = r.d; BILL.busy = true;
+  try {
+    try { if (document.fonts && document.fonts.load) await document.fonts.load('800 30px Inter'); } catch (e) {}
+    let file = BILL.file;
+    if (!file) { const c = drawBillCanvas(d); const b = await new Promise(res => c.toBlob(res, 'image/png')); file = new File([b], d.no.replace(/[^A-Za-z0-9_-]/g, '') + '.png', { type: 'image/png' }); }
+    if (share && navigator.canShare && navigator.canShare({ files: [file] })) {
+      try { await navigator.share({ files: [file], title: 'TapSpot bill ' + d.no }); billMarkSent(d); showToast('Bill ' + d.no + ' shared.'); billClose(); return; }
+      catch (e) { if (e && e.name === 'AbortError') return; }
+    }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = file.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    billMarkSent(d);
+    const n = formatWhatsAppNumber(d.phone);
+    if (share && n) { window.open('https://wa.me/' + n, '_blank'); showToast('Bill image saved. Attach it in the WhatsApp chat.'); } else showToast('Bill image saved.');
+    billClose();
+  } finally { BILL.busy = false; }
+}
