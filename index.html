@@ -1869,7 +1869,7 @@
     // ---- Linked cards: "main card" ki details dusre cards pe dikhana (har card ki apni ID/QR/PIN/taps alag) ----
     const LINK_FIELDS = ['title', 'category', 'url', 'insta', 'whatsapp', 'logo', 'cover', 'tagline', 'rating', 'reviewCount',
       'offer', 'maps', 'phone', 'upi', 'menuUrl', 'brandColor', 'wifiName', 'wifiPass', 'hubTheme', 'premiumPage', 'aiEnabled',
-      'showTapProof', 'editable', 'starMode', 'reviewStyle', 'bannerText', 'bannerUntil', 'repeatOffer'];
+      'showTapProof', 'editable', 'starMode', 'reviewStyle', 'privateGate', 'bannerText', 'bannerUntil', 'repeatOffer'];
     function resolveLinkedDoc(doc) {
       try {
         if (!doc.exists) return Promise.resolve(doc);
@@ -1952,7 +1952,7 @@
     // Admin code is a separate file, fetched only for ?admin=1 / ?reseller=1
     function loadAdminBundle() {
       return new Promise((res, rej) => {
-        const el = document.createElement('script'); el.src = 'admin.js?v=e784e963';
+        const el = document.createElement('script'); el.src = 'admin.js?v=d133c08f';
         el.onload = res; el.onerror = () => rej(new Error('admin bundle'));
         document.head.appendChild(el);
       });
@@ -3601,20 +3601,87 @@
       } else fb.classList.add('hidden');
     }
 
+    function renderPrivateReviewSubmit(reviewText, card, star) {
+      const container = document.getElementById('ai-reviews-container');
+      if (!container) return;
+      if (window._fbSent) {
+        container.innerHTML = `
+          <div class="p-4 bg-slate-950/80 border border-emerald-500/40 rounded-xl text-center space-y-1.5">
+            <div class="text-emerald-400 text-lg">✓</div>
+            <p class="text-xs font-bold text-emerald-300">Thank you! Your feedback has been submitted.</p>
+            <p class="text-[10.5px] text-slate-400">Your review has been shared directly with the owner.</p>
+          </div>`;
+        return;
+      }
+      container.innerHTML = `
+        <div class="p-3 bg-slate-950/80 border border-slate-800 rounded-xl space-y-2.5 text-left">
+          <div class="flex items-center justify-between">
+            <span class="text-[10.5px] font-bold text-amber-400">${'★'.repeat(star)}${'☆'.repeat(5 - star)} Your Review</span>
+            <span class="text-[10px] text-slate-400">Edit if you like</span>
+          </div>
+          <textarea id="pg-text" maxlength="500" rows="3" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-[11.5px] text-white leading-snug focus:outline-none focus:border-amber-400"></textarea>
+          <input type="tel" id="pg-contact" inputmode="tel" maxlength="20" placeholder="Phone number (optional)"
+            class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-amber-400">
+          <button type="button" id="pg-send" onclick="submitPrivateGateReview()"
+            class="w-full py-2.5 rounded-xl bg-amber-400 text-slate-950 text-xs font-extrabold transition shadow">
+            Submit Review
+          </button>
+          <p id="pg-err" class="hidden text-[10.5px] text-rose-400"></p>
+        </div>`;
+      const ta = document.getElementById('pg-text');
+      if (ta) ta.value = reviewText;
+    }
+
+    async function submitPrivateGateReview() {
+      const card = activeCardDoc, star = window._aiStar;
+      const err = document.getElementById('pg-err'), btn = document.getElementById('pg-send');
+      const text = (document.getElementById('pg-text').value || '').trim();
+      const contact = (document.getElementById('pg-contact').value || '').trim();
+      if (err) err.classList.add('hidden');
+      if (!card || !(star >= 1 && star <= 3)) return;
+      if (text.length < 3) { err.textContent = 'Please write a few words.'; err.classList.remove('hidden'); return; }
+      if (contact && !/^[0-9+\-\s]{6,20}$/.test(contact)) { err.textContent = 'Phone number looks wrong. Leave it empty if you prefer.'; err.classList.remove('hidden'); return; }
+      btn.disabled = true; btn.textContent = 'Submitting…';
+      try {
+        await CFAPI.feedback(card.id, star, text, contact);
+        window._fbSent = true;
+        renderPrivateReviewSubmit('', card, star);
+        showToast('Feedback submitted!');
+      } catch (e) {
+        err.textContent = (e && e.apiCode === 'too_fast') ? 'Please wait a few seconds and try again.' : 'Could not submit. Please check your internet and try again.';
+        err.classList.remove('hidden');
+        btn.disabled = false; btn.textContent = 'Submit Review';
+      }
+    }
+
     function requestAiReview(isChange) {
       const card = activeCardDoc, star = window._aiStar;
       if (!card || !star) return;
       const myId = ++_aiReqId;
       paintAiControls();
+      const isPrivateGate = card.privateGate === true && star <= 3;
       const hint = document.getElementById('ai-star-hint');
-      const more = document.getElementById('ai-more-box'); if (more) more.classList.remove('hidden');
+      const more = document.getElementById('ai-more-box');
+      if (more) more.classList.toggle('hidden', isPrivateGate && !!window._fbSent);
+      const googleBtn = document.getElementById('hub-btn-google');
+      if (googleBtn) googleBtn.classList.toggle('hidden', isPrivateGate);
       const wrap = document.getElementById('ai-reviews-container');
       if (wrap) wrap.innerHTML = '<div class="p-3 bg-slate-950/80 border border-slate-800 rounded-xl text-[11.5px] text-slate-400 animate-pulse">Writing your review…</div>';
-      showOwnerLink(card, star);
+      if (isPrivateGate) {
+        const fbBox = document.getElementById('fb-box'); if (fbBox) fbBox.classList.add('hidden');
+        const ownerFb = document.getElementById('ai-owner-fb'); if (ownerFb) ownerFb.classList.add('hidden');
+      } else {
+        showOwnerLink(card, star);
+      }
       const done = (text, usedAi) => {
         if (myId !== _aiReqId) return;               // purana jawab ignore
-        renderAiChips([text], card.url, myId);
-        if (hint) hint.textContent = usedAi ? 'Written by AI from your choices. Edit it on Google if you like.' : 'Suggested review. Edit it on Google if you like.';
+        if (isPrivateGate) {
+          renderPrivateReviewSubmit(text, card, star);
+          if (hint) hint.textContent = 'Review generated. Tap Submit Review to send.';
+        } else {
+          renderAiChips([text], card.url, myId);
+          if (hint) hint.textContent = usedAi ? 'Written by AI from your choices. Edit it on Google if you like.' : 'Suggested review. Edit it on Google if you like.';
+        }
       };
       if (window._aiStyle === 'combo') {
         setTimeout(() => done(fallbackReview(card, star), false), 450);
@@ -3645,6 +3712,7 @@
       window._aiStar = 0;
       const starRow = document.getElementById('ai-star-row');
       const fb = document.getElementById('ai-owner-fb'); if (fb) fb.classList.add('hidden');
+      const gb = document.getElementById('hub-btn-google'); if (gb) gb.classList.remove('hidden');
       if (style !== 'ai' && style !== 'combo') {
         // Purana tareeka (aapka banaya): 5 review chips (65,000+ combos), koi star picker nahi
         if (starRow) starRow.classList.add('hidden');
