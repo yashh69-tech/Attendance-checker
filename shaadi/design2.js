@@ -127,6 +127,53 @@
     "#d2 .foot .tag{font-family:'Jost',sans-serif;letter-spacing:2px;font-size:13px;margin-top:10px;color:#f0c9a8}",
     "#d2 .petal2{position:fixed;top:-4vh;z-index:3;pointer-events:none;background:radial-gradient(ellipse at 35% 35%,#ffd9e4,#f2a7c0);border-radius:80% 0 80% 0;animation:d2fall linear forwards}",
     "@keyframes d2fall{to{transform:translate(var(--sway),112vh) rotate(340deg)}}",
+    /* wide screens: laptop / iPad landscape get their own layout, nothing cropped;
+       phone (<=600px) keeps the approved design untouched */
+    "#d2-env .side{display:none}",
+    "#d2 .arch-photo{display:none}",
+    "@media (min-width:601px){",
+    "  #d2-env{background:radial-gradient(ellipse at 50% 40%,#fdf6ea,#f7ead9 62%,#f1ddc4)}",
+    "  #d2-env{--ew:min(56.25dvh,94vw);--eh:calc(var(--ew)*1.7778)}",
+    "  #d2-env img.bg,#d2-env .warm,#d2-env .flap{inset:auto;left:calc(50% - var(--ew)/2);top:calc(50% - var(--eh)/2);width:var(--ew);height:var(--eh)}",
+    "  #d2-env img.bg{object-fit:cover;border-radius:18px;box-shadow:0 34px 80px rgba(150,90,60,.30)}",
+    "  #d2-env .warm{border-radius:18px}",
+    "  #d2-env .flap{background-size:cover;background-position:center;border-radius:18px}",
+    "  #d2-env .seal{top:calc(50% + var(--eh)*0.055);width:calc(var(--ew)*0.44);max-width:250px;z-index:2}",
+    "  #d2-env .tap{bottom:auto;top:calc(50% + var(--eh)*0.37)}",
+    "  #d2 .d2-sec{max-width:700px}",
+    "}",
+    "@media (min-width:901px){",
+    "  #d2-env{--ew:min(50dvh,38vw)}",
+    "  #d2-env .side{display:block;position:absolute;top:50%;transform:translateY(-50%);width:min(330px,calc((100vw - var(--ew))/2 - 56px));height:min(80dvh,640px);border-radius:999px 999px 26px 26px;overflow:hidden;box-shadow:0 30px 70px rgba(150,90,60,.28);border:6px solid rgba(255,251,246,.9)}",
+    "  #d2-env .side.bride{left:max(28px,calc((100vw - var(--ew))/4 - 165px))}",
+    "  #d2-env .side.groom{right:max(28px,calc((100vw - var(--ew))/4 - 165px))}",
+    "  #d2-env .side img{width:100%;height:100%;object-fit:cover;display:block}",
+    "  #d2-env .side .sname{position:absolute;left:0;right:0;bottom:0;padding:44px 12px 20px;text-align:center;font-family:'Great Vibes','Pinyon Script',cursive;font-size:38px;color:#fff;background:linear-gradient(180deg,transparent,rgba(90,45,40,.55));text-shadow:0 2px 10px rgba(0,0,0,.35)}",
+    "  #d2-env .side .srole{position:absolute;left:0;right:0;bottom:74px;text-align:center;font-family:'Jost',sans-serif;letter-spacing:4px;font-size:10.5px;color:#ffe9d2;text-shadow:0 1px 6px rgba(0,0,0,.4)}",
+    "  #d2 .d2-sec{max-width:1140px;padding:76px 42px}",
+    "  #d2 h2.d2-title{font-size:56px}",
+    "  #d2 .arch-sec{display:grid;grid-template-columns:1.02fr .98fr;gap:30px;align-items:stretch;max-width:1180px}",
+    "  #d2 .arch{min-height:780px}",
+    "  #d2 .arch-photo{display:block;border-radius:20px;overflow:hidden;box-shadow:0 24px 60px rgba(180,110,90,.20)}",
+    "  #d2 .arch-photo img{width:100%;height:100%;min-height:780px;object-fit:cover;display:block}",
+    "  #d2 .scratch-wrap{max-width:640px}",
+    "  #d2 .count .cell{min-width:96px;padding:18px 8px}",
+    "  #d2 .count .num{font-size:40px}",
+    "  #d2 .couple-grid{display:grid;grid-template-columns:1fr 1fr;gap:44px;max-width:900px;margin:0 auto}",
+    "  #d2 .person img{width:min(360px,100%)}",
+    "  #d2 .story-grid{display:grid;grid-template-columns:1fr 1fr;gap:48px;align-items:start;max-width:980px;margin:0 auto;text-align:left}",
+    "  #d2 .story{margin-top:26px}",
+    "  #d2 .chat{margin-top:26px;max-width:none}",
+    "  #d2 .big-photo{max-width:920px;aspect-ratio:16/9}",
+    "  #d2 .carousel{display:grid;grid-template-columns:repeat(auto-fit,minmax(185px,1fr));gap:20px;max-width:1140px;margin:0 auto;padding:30px 42px 10px;overflow:visible}",
+    "  #d2 .carousel figure{flex:none}",
+    "  #d2 .carousel img{width:100%;height:300px}",
+    "  #d2 .swipe-hint{display:none}",
+    "  #d2 .events-grid{display:grid;grid-template-columns:1fr 1fr;gap:26px;max-width:1080px;margin:26px auto 0}",
+    "  #d2 .event{max-width:none;margin:0;height:100%}",
+    "  #d2 .fam-grid{display:grid;grid-template-columns:1fr 1fr;gap:30px;max-width:860px;margin:10px auto 0}",
+    "  #d2 .map{max-width:840px;height:390px}",
+    "}",
     "@media (prefers-reduced-motion:reduce){#d2 .d2-rev{transition:none;opacity:1;transform:none}#d2-env .tap{animation:none}}"
   ].join("\n");
 
@@ -212,15 +259,21 @@
 
     return '' +
     '<div id="d2-env" role="button" aria-label="Tap to open the invitation">' +
-      '<div class="warm"></div><img class="bg" src="' + ENVELOPE + '" alt="">' +
-      '<div class="flap"><div class="seal"><div class="seal-names" style="font-size:' +
+      '<div class="warm"></div>' +
+      '<div class="side bride"><img loading="lazy" decoding="async" data-d2-asset="bride" src="' + esc(brideImg) + '" alt="">' +
+        '<p class="srole">THE BRIDE</p><p class="sname">' + esc(first(d.bride)) + "</p></div>" +
+      '<div class="side groom"><img loading="lazy" decoding="async" data-d2-asset="groom" src="' + esc(groomImg) + '" alt="">' +
+        '<p class="srole">THE GROOM</p><p class="sname">' + esc(first(d.groom)) + "</p></div>" +
+      '<img class="bg" src="' + ENVELOPE + '" alt="">' +
+      '<div class="flap"></div>' +
+      '<div class="seal"><div class="seal-names" style="font-size:' +
         Math.max(26, Math.min(46, Math.round(430 / Math.max(8, (first(d.bride) + first(d.groom)).length)))) + 'px">' +
-        esc(first(d.bride) + first(d.groom)) + "</div></div></div>" +
+        esc(first(d.bride) + first(d.groom)) + "</div></div>" +
       '<div class="tap">TAP HERE</div></div><div id="d2-flash"></div>' +
 
     '<main id="d2">' +
     /* invitation arch */
-    '<section class="d2-sec" style="padding-top:44px"><div class="arch d2-rev">' +
+    '<section class="d2-sec arch-sec" style="padding-top:44px"><div class="arch d2-rev">' +
       '<div class="lotus">' + lotus("#e58aa8") + "</div>" +
       '<p class="ganesh">॥ श्री गणेशाय नमः ॥</p>' +
       '<p class="invite-line">We cordially invite you to witness the beginning of our forever and celebrate the wedding ceremony of</p>' +
@@ -229,7 +282,8 @@
       '<p class="with">with</p>' +
       '<p class="big-name" style="margin-top:2px">' + esc(d.groom) + "</p>" +
       (d.groomParents ? '<p class="parents">Son of ' + esc(d.groomParents) + "</p>" : "") +
-      '</div></section>' +
+      '</div><div class="arch-photo d2-rev"><img loading="lazy" decoding="async" data-d2-asset="lake" src="' +
+        esc(d.gallery[1] || asset("lake")) + '" alt=""></div></section>' +
 
     /* scratch + countdown */
     '<section class="d2-sec"><p class="d2-kicker d2-rev">Scratch to reveal</p>' +
@@ -245,20 +299,20 @@
         '<div class="cell"><div class="num" id="d2-cd-s">–</div><div class="lab">SECONDS</div></div></div></section>' +
 
     /* meet the couple */
-    '<section class="d2-sec"><h2 class="d2-title d2-rev">Meet the Couple</h2>' +
+    '<section class="d2-sec"><h2 class="d2-title d2-rev">Meet the Couple</h2><div class="couple-grid">' +
       '<article class="person d2-rev"><img loading="lazy" decoding="async" data-d2-asset="bride" src="' + esc(brideImg) + '" alt="">' +
         '<p class="role">THE BRIDE</p><h3>' + esc(d.bride) + '</h3><p class="intro">' + esc(d.brideIntro) + "</p></article>" +
       '<article class="person d2-rev"><img loading="lazy" decoding="async" data-d2-asset="groom" src="' + esc(groomImg) + '" alt="">' +
-        '<p class="role">THE GROOM</p><h3>' + esc(d.groom) + '</h3><p class="intro">' + esc(d.groomIntro) + "</p></article>" +
+        '<p class="role">THE GROOM</p><h3>' + esc(d.groom) + '</h3><p class="intro">' + esc(d.groomIntro) + "</p></article></div>" +
       '<div class="quote d2-rev">“Two hearts, one beautiful beginning. What started with a smile has blossomed into a lifetime of love.”</div></section>' +
 
     /* love story */
     '<section class="d2-sec"><p class="d2-kicker d2-rev">Our Journey</p>' +
-      '<h2 class="d2-title d2-rev">Our Love Story</h2>' +
+      '<h2 class="d2-title d2-rev">Our Love Story</h2><div class="story-grid">' +
       '<div class="story">' + story + "</div>" +
       '<div class="chat d2-rev"><div class="bubble">Pehli baat yaad hai?</div>' +
       '<div class="bubble me">Kaise bhool sakta hoon… wahi se to sab shuru hua tha.</div>' +
-      '<div class="bubble">Aur ab?</div><div class="bubble me">Ab hamesha ke liye. ♥</div></div>' +
+      '<div class="bubble">Aur ab?</div><div class="bubble me">Ab hamesha ke liye. ♥</div></div></div>' +
       '<img class="big-photo d2-rev" loading="lazy" decoding="async" data-d2-asset="mandap" src="' + esc(bigPhoto) + '" alt="">' +
       "</section>" +
 
@@ -266,20 +320,20 @@
     '<section class="moments"><div class="d2-sec" style="padding-bottom:20px">' +
       '<p class="d2-kicker d2-rev">Captured Moments</p><h2 class="d2-title d2-rev">Moments of Love</h2></div>' +
       '<div class="carousel">' + moments + "</div>" +
-      '<p style="text-align:center;padding:0 22px 54px;font-style:italic;color:#7a9a72;font-size:17px">Swipe karke saari yaadein dekho</p></section>' +
+      '<p class="swipe-hint" style="text-align:center;padding:0 22px 54px;font-style:italic;color:#7a9a72;font-size:17px">Swipe karke saari yaadein dekho</p></section>' +
 
     /* events */
     '<section class="d2-sec"><p class="d2-kicker d2-rev">Join Us For</p>' +
-      '<h2 class="d2-title d2-rev">Events Schedule</h2>' + events + "</section>" +
+      '<h2 class="d2-title d2-rev">Events Schedule</h2><div class="events-grid">' + events + "</div></section>" +
 
     /* families */
     '<section class="d2-sec"><h2 class="d2-title d2-rev">Awaiting Your Noble Presence</h2>' +
       '<p class="d2-rev" style="font-size:19px;line-height:1.6;color:#7a5a4c;max-width:440px;margin:8px auto 0">Your presence and blessings will make our celebration complete. We cannot wait to celebrate this beautiful beginning with you.</p>' +
       '<p class="d2-kicker d2-rev" style="margin-top:44px">With Love</p>' +
-      '<h2 class="d2-title d2-rev">The Families</h2>' +
+      '<h2 class="d2-title d2-rev">The Families</h2><div class="fam-grid">' +
       (d.groomParents ? '<div class="fam d2-rev"><p class="who">GROOM\'S FAMILY</p><p class="names">' + esc(d.groomParents) + "</p></div>" : "") +
       (d.brideParents ? '<div class="fam d2-rev"><p class="who">BRIDE\'S FAMILY</p><p class="names">' + esc(d.brideParents) + "</p></div>" : "") +
-      "</section>" +
+      "</div></section>" +
 
     /* venue */
     '<section class="d2-sec"><p class="d2-kicker d2-rev">Venue</p>' +

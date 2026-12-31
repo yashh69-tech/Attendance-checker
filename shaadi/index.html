@@ -918,7 +918,7 @@ html.film .flow{will-change:opacity,transform}
     if (!want) return false;
     if (window.SHAADI_DESIGN2) { window.SHAADI_DESIGN2.render(d, isCustom); dropVeil(); return true; }
     if (design2Loading) return true; design2Loading=true;
-    var sc=document.createElement("script"); sc.src="design2.js?v=2";
+    var sc=document.createElement("script"); sc.src="design2.js?v=3";
     sc.onload=function(){ if (window.SHAADI_DESIGN2) window.SHAADI_DESIGN2.render(d, isCustom); dropVeil(); };
     sc.onerror=function(){ dropVeil(); };
     document.head.appendChild(sc);
