@@ -918,21 +918,21 @@ html.film .flow{will-change:opacity,transform}
     if (!want) return false;
     if (window.SHAADI_DESIGN2) { window.SHAADI_DESIGN2.render(d, isCustom); dropVeil(); return true; }
     if (design2Loading) return true; design2Loading=true;
-    var sc=document.createElement("script"); sc.src="design2.js?v=3";
+    var sc=document.createElement("script"); sc.src="design2.js?v=4";
     sc.onload=function(){ if (window.SHAADI_DESIGN2) window.SHAADI_DESIGN2.render(d, isCustom); dropVeil(); };
     sc.onerror=function(){ dropVeil(); };
     document.head.appendChild(sc);
     return true;
   }
   var veil=null;
-  function dropVeil(){ if (veil) { veil.style.opacity="0"; setTimeout(function(){ veil.remove(); },450); veil=null; } }
+  function dropVeil(){ if (veil) { var v=veil; veil=null; v.style.opacity="0"; v.style.pointerEvents="none"; setTimeout(function(){ v.remove(); },450); } }
 
   applyAssets();
   var params=new URLSearchParams(location.search);
   var id=(params.get("c")||params.get("id")||"").trim().toUpperCase();
   if (id && /^[A-Z0-9_-]{3,24}$/.test(id)) {
     veil=document.createElement("div");
-    veil.style.cssText="position:fixed;inset:0;z-index:70;background:linear-gradient(180deg,#fdf6ec,#fdeef0);transition:opacity .45s ease";
+    veil.style.cssText="position:fixed;inset:0;z-index:70;pointer-events:none;background:linear-gradient(180deg,#fdf6ec,#fdeef0);transition:opacity .45s ease";
     document.body.appendChild(veil);
     setTimeout(dropVeil, 2800);
   }

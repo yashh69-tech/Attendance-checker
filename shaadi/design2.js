@@ -43,7 +43,8 @@
     "#d2 .d2-rev{opacity:0;transform:translateY(26px);transition:opacity .9s ease,transform .9s ease}",
     "#d2 .d2-rev.in{opacity:1;transform:none}",
     /* envelope */
-    "#d2-env{position:fixed;inset:0;z-index:60;background:#f7ead9;cursor:pointer;overflow:hidden;transition:opacity .8s ease}",
+    "#d2-env{position:fixed;inset:0;z-index:60;background:#f7ead9;cursor:pointer;overflow:hidden;transition:opacity .8s ease;touch-action:manipulation;-webkit-tap-highlight-color:transparent}",
+    "#d2-env>*{pointer-events:none}",
     "#d2-env img.bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 38%;transition:transform 1.4s ease}",
     "@font-face{font-family:'SealScript';src:url("+SEALFONT+") format('woff2');font-display:swap}",
     "#d2-env{perspective:1200px}",
@@ -258,7 +259,7 @@
     }).join("");
 
     return '' +
-    '<div id="d2-env" role="button" aria-label="Tap to open the invitation">' +
+    '<div id="d2-env" role="button" tabindex="0" aria-label="Tap to open the invitation">' +
       '<div class="warm"></div>' +
       '<div class="side bride"><img loading="lazy" decoding="async" data-d2-asset="bride" src="' + esc(brideImg) + '" alt="">' +
         '<p class="srole">THE BRIDE</p><p class="sname">' + esc(first(d.bride)) + "</p></div>" +
@@ -497,7 +498,7 @@
         document.documentElement.style.overflow = "hidden";
         window.scrollTo(0, 0);
         var env = document.getElementById("d2-env");
-        env.addEventListener("click", function () {
+        function openEnv() {
           if (opened) return;
           opened = true;
           env.classList.add("opening");
@@ -510,6 +511,10 @@
             document.documentElement.style.overflow = "";
             petals(); confetti();
           }, 2150);
+        }
+        env.addEventListener("click", openEnv);
+        env.addEventListener("keydown", function (e) {
+          if (e.key === "Enter" || e.key === " " || e.key === "Spacebar") { e.preventDefault(); openEnv(); }
         });
       } else {
         var env2 = document.getElementById("d2-env");
