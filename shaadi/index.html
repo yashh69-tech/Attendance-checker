@@ -906,11 +906,47 @@ html.film .flow{will-change:opacity,transform}
     }
     applyAssets();
     window.dispatchEvent(new Event("resize"));
+    if (!maybeDesign2(d, custom)) dropVeil();
   }
+
+  /* Design 2 (Envelope) — loaded only when chosen, Design 1 untouched */
+  var designOverride=(new URLSearchParams(location.search).get("design")||"").toLowerCase();
+  var design2Loading=false;
+  function maybeDesign2(d, isCustom){
+    var want = designOverride==="envelope" || designOverride==="2" ||
+      (designOverride!=="palace" && designOverride!=="1" && d && d.design==="envelope");
+    if (!want) return false;
+    if (window.SHAADI_DESIGN2) { window.SHAADI_DESIGN2.render(d, isCustom); dropVeil(); return true; }
+    if (design2Loading) return true; design2Loading=true;
+    var sc=document.createElement("script"); sc.src="design2.js?v=1";
+    sc.onload=function(){ if (window.SHAADI_DESIGN2) window.SHAADI_DESIGN2.render(d, isCustom); dropVeil(); };
+    sc.onerror=function(){ dropVeil(); };
+    document.head.appendChild(sc);
+    return true;
+  }
+  var veil=null;
+  function dropVeil(){ if (veil) { veil.style.opacity="0"; setTimeout(function(){ veil.remove(); },450); veil=null; } }
 
   applyAssets();
   var params=new URLSearchParams(location.search);
   var id=(params.get("c")||params.get("id")||"").trim().toUpperCase();
+  if (id && /^[A-Z0-9_-]{3,24}$/.test(id)) {
+    veil=document.createElement("div");
+    veil.style.cssText="position:fixed;inset:0;z-index:70;background:linear-gradient(180deg,#fdf6ec,#fdeef0);transition:opacity .45s ease";
+    document.body.appendChild(veil);
+    setTimeout(dropVeil, 2800);
+  }
+  if (!id && (designOverride==="envelope" || designOverride==="2")) {
+    apply({ bride:"Priya Sharma", groom:"Rahul Verma", date:"2027-01-26",
+      venue:"Shree Ganesh Marriage Garden", venueAddress:"Malviya Nagar, Jaipur",
+      brideParents:"Shri Rajesh Sharma & Shrimati Sunita Sharma",
+      groomParents:"Shri Anil Verma & Shrimati Kavita Verma",
+      functions:["Mehndi | 25 Jan, 11 AM | Sharma Niwas, Jaipur",
+                 "Sangeet | 25 Jan, 7 PM | Royal Celebration Hall, Jaipur",
+                 "Pheras | 26 Jan, 7 PM | Shree Ganesh Marriage Garden, Jaipur",
+                 "Reception | 27 Jan, 7:30 PM | Verma Bhavan, Jaipur"],
+      design:"envelope" }, false);
+  }
   if (id && /^[A-Z0-9_-]{3,24}$/.test(id)) {
     fetch("https://tapspot-api.tapspot.workers.dev/api/card/"+encodeURIComponent(id))
       .then(function(r){ if(!r.ok) throw new Error(r.status); return r.json(); })

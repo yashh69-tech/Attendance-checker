@@ -9,7 +9,11 @@
   // Every other unknown path just shows the simple page below.
   (function () {
     var m = location.pathname.match(/^\/shaadi\/([A-Za-z0-9_-]{3,24})\/?$/);
-    if (m) location.replace("/shaadi/?c=" + encodeURIComponent(m[1].toUpperCase()));
+    if (m) {
+      var d = new URLSearchParams(location.search).get("design");
+      location.replace("/shaadi/?c=" + encodeURIComponent(m[1].toUpperCase()) +
+        (d ? "&design=" + encodeURIComponent(d) : ""));
+    }
   })();
 </script>
 <style>

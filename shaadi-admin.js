@@ -84,6 +84,11 @@
       '<div class="bg-slate-900 border border-slate-800 rounded-3xl p-5 space-y-4">' +
       '<div class="flex items-center justify-between gap-3"><h3 class="text-sm font-black text-white" id="sh-form-title">Naya Client</h3>' +
       '<button type="button" id="sh-new" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-800 text-slate-200">+ Naya Client</button></div>' +
+      '<div><label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Design chuno</label>' +
+      '<select id="sh-design" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-rose-400">' +
+      '<option value="palace">Design 1 — Neela Mahal (neela aasmaan, mahal)</option>' +
+      '<option value="envelope">Design 2 — Envelope Gulabi Phool (lifafa khulta hai, scratch date)</option>' +
+      "</select></div>" +
       '<div class="grid sm:grid-cols-2 gap-4">' +
       field("Dulhan ka naam (pehle)", "sh-bride", "Priya Sharma") +
       field("Dulhe ka naam", "sh-groom", "Rahul Verma") +
@@ -96,6 +101,19 @@
       '<div><label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Functions — har line mein ek: Naam | Date Time | Jagah</label>' +
       '<textarea id="sh-functions" rows="5" placeholder="Mehndi | 25 Jan, 11 AM | Sharma Niwas, Jaipur&#10;Sangeet | 25 Jan, 7 PM | Royal Celebration Hall&#10;Pheras | 26 Jan, 7 PM | Shree Ganesh Marriage Garden" ' +
       'class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white placeholder-slate-600 focus:outline-none focus:border-rose-400"></textarea></div>' +
+      '<details class="bg-slate-950 border border-slate-800 rounded-2xl p-4">' +
+      '<summary class="text-xs font-black text-rose-300 cursor-pointer">Design 2 ke liye (optional) — maa-baap ke naam, intro, love story</summary>' +
+      '<div class="grid sm:grid-cols-2 gap-4 mt-4">' +
+      field("Dulhan ke maa-baap", "sh-bride-parents", "Shri Rajesh Sharma & Shrimati Sunita Sharma") +
+      field("Dulhe ke maa-baap", "sh-groom-parents", "Shri Anil Verma & Shrimati Kavita Verma") +
+      field("Dulhan intro (ek line)", "sh-bride-intro", "She is the calm to his chaos…") +
+      field("Dulha intro (ek line)", "sh-groom-intro", "He is her favourite hello…") +
+      field("Hashtag", "sh-hashtag", "#PriyaWedsRahul") +
+      "</div>" +
+      '<div class="mt-4"><label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Love story — har line mein: Heading | Kahani</label>' +
+      '<textarea id="sh-story" rows="4" placeholder="Where It All Began | Ek simple hello se sab shuru hua…&#10;Our Forever | Aur ab, aapke aashirwad ke saath…" ' +
+      'class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white placeholder-slate-600 focus:outline-none focus:border-rose-400"></textarea></div>' +
+      '<p class="text-[10px] text-slate-500 mt-2">Khali chhoda to card par sundar sample lines apne aap aa jayengi.</p></details>' +
       '<div class="grid sm:grid-cols-3 gap-4">' +
       photoBox("Dulhan photo", "bridePhoto", "Pehle se lagi hui hai. Asli photo yahan se badlo.") +
       photoBox("Dulha photo", "groomPhoto", "Pehle se lagi hui hai. Asli photo yahan se badlo.") +
@@ -216,8 +234,10 @@
 
   function resetForm() {
     state = { id: null, bridePhoto: "", groomPhoto: "", background: "", gallery: [] };
-    ["sh-bride", "sh-groom", "sh-date", "sh-whatsapp", "sh-venue", "sh-address", "sh-maps", "sh-functions"]
-      .forEach(function (id) { q(id).value = ""; });
+    ["sh-bride", "sh-groom", "sh-date", "sh-whatsapp", "sh-venue", "sh-address", "sh-maps", "sh-functions",
+     "sh-bride-parents", "sh-groom-parents", "sh-bride-intro", "sh-groom-intro", "sh-hashtag", "sh-story"]
+      .forEach(function (id) { if (q(id)) q(id).value = ""; });
+    if (q("sh-design")) q("sh-design").value = "palace";
     q("sh-form-title").textContent = "Naya Client";
     q("sh-msg").textContent = "";
     paintPreviews(); paintLink();
@@ -242,6 +262,13 @@
     q("sh-whatsapp").value = d.whatsapp || ""; q("sh-venue").value = d.venue || "";
     q("sh-address").value = d.venueAddress || ""; q("sh-maps").value = d.maps || "";
     q("sh-functions").value = (d.functions || []).join("\n");
+    if (q("sh-design")) q("sh-design").value = d.design === "envelope" ? "envelope" : "palace";
+    q("sh-bride-parents").value = d.brideParents || "";
+    q("sh-groom-parents").value = d.groomParents || "";
+    q("sh-bride-intro").value = d.brideIntro || "";
+    q("sh-groom-intro").value = d.groomIntro || "";
+    q("sh-hashtag").value = d.hashtag || "";
+    q("sh-story").value = d.story || "";
     q("sh-form-title").textContent = "Client Edit Karo — " + t.id;
     paintPreviews(); paintLink();
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -259,8 +286,14 @@
     list.forEach(function (t) {
       var row = document.createElement("div");
       row.className = "flex flex-wrap items-center gap-2 bg-slate-950 border border-slate-800 rounded-xl px-3 py-2.5";
+      var _d2 = false;
+      try {
+        var _sd = typeof t.shaadiData === "string" ? JSON.parse(t.shaadiData) : t.shaadiData;
+        _d2 = !!(_sd && _sd.design === "envelope");
+      } catch (e) {}
       row.innerHTML = '<div class="flex-1 min-w-[160px]"><div class="text-sm font-bold text-white">' +
-        esc(t.title || t.id) + (t.category ? " weds " + esc(t.category) : "") + "</div>" +
+        esc(t.title || t.id) + (t.category ? " weds " + esc(t.category) : "") +
+        ' <span class="text-[10px] font-black text-rose-300">' + (_d2 ? "DESIGN 2 · ENVELOPE" : "DESIGN 1 · MAHAL") + "</span></div>" +
         '<div class="text-[11px] text-emerald-300 break-all">' + esc(guestLink(t.id)) + "</div></div>";
       [["Edit", function () { editClient(t); }],
        ["Link Copy", function () { copyText(guestLink(t.id)); }],
@@ -306,6 +339,13 @@
       venue: q("sh-venue").value.trim(), venueAddress: q("sh-address").value.trim(),
       functions: q("sh-functions").value.split("\n").map(function (x) { return x.trim(); }).filter(Boolean),
       maps: q("sh-maps").value.trim(), whatsapp: q("sh-whatsapp").value.replace(/\D/g, ""),
+      design: q("sh-design") && q("sh-design").value === "envelope" ? "envelope" : "palace",
+      brideParents: q("sh-bride-parents").value.trim(),
+      groomParents: q("sh-groom-parents").value.trim(),
+      brideIntro: q("sh-bride-intro").value.trim(),
+      groomIntro: q("sh-groom-intro").value.trim(),
+      hashtag: q("sh-hashtag").value.trim(),
+      story: q("sh-story").value.trim(),
       bridePhoto: state.bridePhoto, groomPhoto: state.groomPhoto,
       background: state.background, gallery: state.gallery.slice(0, 8)
     };
@@ -362,7 +402,7 @@
       paintLink();
       toast("Save ho gaya! Client link live hai.");
       q("sh-msg").textContent = usedFallback
-        ? "Note: server ne extra details wala format mana kiya, isliye basic details save hui hain (naam/date/venue/dulhan photo/background). Gallery aur dulha photo is mode mein save nahi hoti."
+        ? "Note: server ne extra details wala format mana kiya, isliye basic details save hui hain (naam/date/venue/dulhan photo/background). Gallery, dulha photo aur Design 2 choice is mode mein save nahi hoti — card Design 1 mein khulega."
         : "Link client ko bhej do: " + link;
       setTimeout(renderList, 1200);
     }).catch(function (err) {
@@ -405,7 +445,10 @@
     });
     q("sh-preview").addEventListener("click", function () {
       var id = currentId();
-      if (id) window.open(guestLink(id), "_blank"); else toast("Pehle naam bharo.");
+      var env = q("sh-design") && q("sh-design").value === "envelope";
+      if (id) window.open(guestLink(id) + (env ? "?design=envelope" : ""), "_blank");
+      else if (env) window.open("https://tapspot.in/shaadi/?design=envelope", "_blank");
+      else toast("Pehle naam bharo.");
     });
     paintLink();
   }
