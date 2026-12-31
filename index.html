@@ -1953,7 +1953,13 @@
     function loadAdminBundle() {
       return new Promise((res, rej) => {
         const el = document.createElement('script'); el.src = 'admin.js?v=d133c08f';
-        el.onload = res; el.onerror = () => rej(new Error('admin bundle'));
+        el.onload = () => {
+          // Shaadi Invitation admin section (additive; admin page only)
+          const sh = document.createElement('script'); sh.src = 'shaadi-admin.js?v=1';
+          sh.onload = res; sh.onerror = res;
+          document.head.appendChild(sh);
+        };
+        el.onerror = () => rej(new Error('admin bundle'));
         document.head.appendChild(el);
       });
     }

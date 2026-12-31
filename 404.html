@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TapSpot</title>
+<script>
+  // Pretty shaadi links: /shaadi/priya-rahul -> /shaadi/?c=PRIYA-RAHUL
+  // Every other unknown path just shows the simple page below.
+  (function () {
+    var m = location.pathname.match(/^\/shaadi\/([A-Za-z0-9_-]{3,24})\/?$/);
+    if (m) location.replace("/shaadi/?c=" + encodeURIComponent(m[1].toUpperCase()));
+  })();
+</script>
+<style>
+  body{font-family:system-ui,sans-serif;background:#0f1115;color:#f4f1ea;display:flex;min-height:100svh;align-items:center;justify-content:center;margin:0;text-align:center}
+  a{color:#d4af37;font-weight:700}
+</style>
+</head>
+<body>
+<div>
+  <h1>Page nahi mila</h1>
+  <p>Ye link galat hai ya band ho gaya hai.</p>
+  <p><a href="/">TapSpot home par jao</a></p>
+</div>
+</body>
+</html>
