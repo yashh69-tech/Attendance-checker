@@ -500,9 +500,23 @@
     });
   }
 
+  /* Admin DOM login ke baad bhi badal sakta hai, isliye section gayab ho to
+     dobara inject karo. Pehle sirf 20 second try hota tha — authenticator
+     login mein der lagne par button kabhi aata hi nahi tha. */
+  function ensure() { if (inject()) wrap(); }
+  ensure();
   var tries = 0;
-  (function wait() {
-    if (inject()) { wrap(); return; }
-    if (++tries < 100) setTimeout(wait, 200);
-  })();
+  var timer = setInterval(function () {
+    ensure();
+    if (q("tab-shaadi") && ++tries > 5) { /* stable hai, phir bhi observer rakho */ }
+    if (++tries > 1800) clearInterval(timer); /* ~30 minute tak nazar rakho */
+  }, 1000);
+  if (window.MutationObserver && document.body) {
+    var pending = false;
+    new MutationObserver(function () {
+      if (pending || q("tab-shaadi")) return;
+      pending = true;
+      setTimeout(function () { pending = false; ensure(); }, 300);
+    }).observe(document.body, { childList: true, subtree: true });
+  }
 })();
