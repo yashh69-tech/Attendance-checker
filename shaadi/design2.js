@@ -37,7 +37,7 @@
   }
 
   var CSS = [
-    "#d2{position:relative;z-index:2;background:linear-gradient(180deg,#fffaf2,#fdf3ee 26%,#fffaf2 48%,#eef6ef 66%,#fffaf2 84%,#fffaf2);color:#6b4a3f;font-family:'Cormorant Garamond',Georgia,serif;overflow-x:clip}",
+    "#d2{color-scheme:light only;forced-color-adjust:none;position:relative;z-index:2;background:linear-gradient(180deg,#fffaf2,#fdf3ee 26%,#fffaf2 48%,#eef6ef 66%,#fffaf2 84%,#fffaf2);color:#6b4a3f;font-family:'Cormorant Garamond',Georgia,serif;overflow-x:clip}",
     "#d2 .d2-sec{max-width:560px;margin:0 auto;padding:64px 22px;text-align:center;position:relative}",
     "#d2 .d2-script{font-family:'Great Vibes','Pinyon Script',cursive;color:#c2547a;font-weight:400}",
     "#d2 .guest-greet{font-size:clamp(20px,5vw,27px);color:#a34a68;line-height:1.4;margin:0 auto 16px;max-width:92vw}",
