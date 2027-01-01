@@ -15,6 +15,8 @@
       return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
     });
   }
+  var guestName = String(new URLSearchParams(location.search).get("guest") || "")
+    .replace(/[-_+]+/g, " ").replace(/\s+/g, " ").trim().slice(0, 60);
   function first(n) { return String(n || "").trim().split(/\s+/)[0] || ""; }
   function safeImg(v) {
     return (typeof v === "string" && (/^data:image\/(png|jpe?g|webp);base64,/i.test(v) || /^https:\/\//i.test(v))) ? v : "";
@@ -38,6 +40,10 @@
     "#d2{position:relative;z-index:2;background:linear-gradient(180deg,#fffaf2,#fdf3ee 26%,#fffaf2 48%,#eef6ef 66%,#fffaf2 84%,#fffaf2);color:#6b4a3f;font-family:'Cormorant Garamond',Georgia,serif;overflow-x:clip}",
     "#d2 .d2-sec{max-width:560px;margin:0 auto;padding:64px 22px;text-align:center;position:relative}",
     "#d2 .d2-script{font-family:'Great Vibes','Pinyon Script',cursive;color:#c2547a;font-weight:400}",
+    "#d2 .guest-greet{font-size:clamp(20px,5vw,27px);color:#a34a68;line-height:1.4;margin:0 auto 16px;max-width:92vw}",
+    "#d2 .guest-greet b{font-weight:700}",
+    "#d2 .powered-credit{font-family:'Jost',sans-serif;font-size:12px;letter-spacing:1.5px;color:#e8c9a8;margin-top:20px}",
+    "#d2 .powered-credit a{color:#f3d98b;text-decoration:none;font-weight:600}",
     "#d2 .d2-kicker{letter-spacing:4px;font-size:11px;text-transform:uppercase;color:#b08a5a;font-family:'Jost',sans-serif}",
     "#d2 h2.d2-title{font-family:'Great Vibes','Pinyon Script',cursive;font-size:44px;color:#c2547a;font-weight:400;margin:6px 0 4px}",
     "#d2 .d2-rev{opacity:0;transform:translateY(26px);transition:opacity .9s ease,transform .9s ease}",
@@ -274,7 +280,9 @@
 
     '<main id="d2">' +
     /* invitation arch */
-    '<section class="d2-sec arch-sec" style="padding-top:44px"><div class="arch d2-rev">' +
+    '<section class="d2-sec arch-sec" style="padding-top:44px">' +
+      (guestName ? '<p class="guest-greet d2-rev">Dear <b>' + esc(guestName) + "</b>, you are cordially invited</p>" : "") +
+      '<div class="arch d2-rev">' +
       '<div class="lotus">' + lotus("#e58aa8") + "</div>" +
       '<p class="ganesh">॥ श्री गणेशाय नमः ॥</p>' +
       '<p class="invite-line">We cordially invite you to witness the beginning of our forever and celebrate the wedding ceremony of</p>' +
@@ -347,7 +355,8 @@
     '<footer class="foot"><p class="d2-kicker" style="color:#f0c9a8">With Love</p>' +
       '<p class="names">' + esc(first(d.bride)) + " &amp; " + esc(first(d.groom)) + "</p>" +
       '<p style="font-size:18px;margin-top:6px">' + esc(dateLine(d)) + "</p>" +
-      '<p class="tag">' + esc(d.hashtag) + "</p></footer>" +
+      '<p class="tag">' + esc(d.hashtag) + "</p>" +
+      '<p class="powered-credit">Powered by <b>Yashh</b> · <a href="https://wa.me/917665219980?text=Hello%20Yashh%2C%20I%20saw%20a%20wedding%20invitation%20made%20by%20you.%20I%20want%20one%20for%20our%20family." target="_blank" rel="noopener">76652 19980</a></p></footer>' +
     "</main>";
   }
 

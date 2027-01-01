@@ -29,6 +29,10 @@
     catch (e) { return []; }
   }
   function guestLink(id) { return "https://tapspot.in/shaadi/" + id.toLowerCase(); }
+  function guestPageLink(id, envelope) {
+    return "https://tapspot.in/shaadi/guests.html?c=" + encodeURIComponent(id) +
+      (envelope ? "&design=envelope" : "");
+  }
   function slugId(bride, groom) {
     function part(n) {
       return String(n || "").trim().split(/\s+/)[0].toUpperCase()
@@ -298,6 +302,8 @@
       [["Edit", function () { editClient(t); }],
        ["Link Copy", function () { copyText(guestLink(t.id)); }],
        ["Card Dekho", function () { window.open(guestLink(t.id), "_blank"); }],
+       ["Guest Links Copy", function () { copyText(guestPageLink(t.id, _d2)); }],
+       ["Guest Page", function () { window.open(guestPageLink(t.id, _d2), "_blank"); }],
        ["Delete", function () { deleteClient(t); }]].forEach(function (pair) {
         var b = document.createElement("button");
         b.type = "button"; b.textContent = pair[0];

@@ -183,6 +183,10 @@ html.film .flow{will-change:opacity,transform}
 }
 .hero-text{will-change:opacity,transform}
 .hero-text .blessing{font-family:var(--hindi);font-size:clamp(15px,2.4vw,19px);color:#274a73;letter-spacing:.08em}
+.hero-text .guest-greet{font-family:var(--serif,Georgia,serif);font-size:clamp(19px,3.4vw,27px);color:#7a5a14;line-height:1.35;margin:0 auto 14px;max-width:92vw;text-shadow:0 1px 18px rgba(255,255,255,.95),0 0 34px rgba(243,227,187,.9)}
+.hero-text .guest-greet b{font-weight:600}
+.powered-credit{position:relative;z-index:3;text-align:center;padding:18px 16px 30px;font-family:var(--sans,system-ui,sans-serif);font-size:12px;letter-spacing:1.5px;color:rgba(255,244,214,.85)}
+.powered-credit a{color:#f3d98b;text-decoration:none;font-weight:600}
 .hero-text h1{font-weight:500;color:var(--navy);line-height:1.04;font-size:clamp(66px,13vw,150px);text-shadow:0 2px 34px rgba(255,255,255,.8)}
 .hero-text h1 .n1,.hero-text h1 .n2{display:block}
 .hero-text h1 .weds{
@@ -574,6 +578,7 @@ html.film .flow{will-change:opacity,transform}
   <!-- 1 · the sky -->
   <header class="hero" id="hero" aria-label="Chaandni raat ka neela aasmaan, kinaron par mahal ke burj aur laltenein">
     <div class="hero-text" id="hero-text">
+      <p class="guest-greet fadein" id="guestGreet" style="animation-delay:.1s" hidden></p>
       <p class="blessing fadein" style="animation-delay:.25s">॥ शुभ विवाह ॥</p>
       <h1>
         <span class="n1 fadein" id="heroBride" style="animation-delay:.7s">Priya</span>
@@ -787,6 +792,7 @@ html.film .flow{will-change:opacity,transform}
       <p class="tag" id="finTag">#PriyaWedsRahul</p>
       <p class="sign" id="finSign">With love — the Sharma &amp; Verma families</p>
     </div>
+    <p class="powered-credit">Powered by <b>Yashh</b> · <a href="https://wa.me/917665219980?text=Hello%20Yashh%2C%20I%20saw%20a%20wedding%20invitation%20made%20by%20you.%20I%20want%20one%20for%20our%20family." target="_blank" rel="noopener">76652 19980</a></p>
   </footer>
 </main>
 
@@ -918,7 +924,7 @@ html.film .flow{will-change:opacity,transform}
     if (!want) return false;
     if (window.SHAADI_DESIGN2) { window.SHAADI_DESIGN2.render(d, isCustom); dropVeil(); return true; }
     if (design2Loading) return true; design2Loading=true;
-    var sc=document.createElement("script"); sc.src="design2.js?v=4";
+    var sc=document.createElement("script"); sc.src="design2.js?v=5";
     sc.onload=function(){ if (window.SHAADI_DESIGN2) window.SHAADI_DESIGN2.render(d, isCustom); dropVeil(); };
     sc.onerror=function(){ dropVeil(); };
     document.head.appendChild(sc);
@@ -929,6 +935,18 @@ html.film .flow{will-change:opacity,transform}
 
   applyAssets();
   var params=new URLSearchParams(location.search);
+  /* Guest-name personalization: ?guest=Sharma-Family */
+  var guestName=String(params.get("guest")||"").replace(/[-_+]+/g," ").replace(/\s+/g," ").trim().slice(0,60);
+  if (guestName) {
+    var gg=q("guestGreet");
+    if (gg) {
+      gg.textContent="";
+      gg.appendChild(document.createTextNode("Dear "));
+      var gb=document.createElement("b"); gb.textContent=guestName; gg.appendChild(gb);
+      gg.appendChild(document.createTextNode(", you are cordially invited"));
+      gg.hidden=false;
+    }
+  }
   var id=(params.get("c")||params.get("id")||"").trim().toUpperCase();
   if (id && /^[A-Z0-9_-]{3,24}$/.test(id)) {
     veil=document.createElement("div");

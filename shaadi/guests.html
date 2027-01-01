@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Guest Invitation Links</title>
+<meta name="robots" content="noindex">
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;font-family:Georgia,'Times New Roman',serif;background:linear-gradient(180deg,#fffaf2,#fdf0ec);color:#6b4a3f;min-height:100vh}
+  .wrap{max-width:640px;margin:0 auto;padding:36px 20px 28px}
+  h1{font-size:34px;color:#a34a68;text-align:center;margin:0 0 6px;font-weight:600}
+  .sub{text-align:center;font-size:17px;line-height:1.55;color:#8a6a5c;margin:0 auto 26px;max-width:480px}
+  .card{background:rgba(255,255,255,.75);border:1px solid #eed9c4;border-radius:18px;padding:20px;box-shadow:0 12px 34px rgba(163,74,104,.10)}
+  label{font-family:system-ui,sans-serif;font-size:12px;letter-spacing:2px;text-transform:uppercase;color:#b08a5a;font-weight:700}
+  textarea{width:100%;min-height:150px;margin-top:10px;padding:14px;border:1px solid #e3c3a5;border-radius:12px;font:inherit;font-size:17px;background:#fffdf9;color:#6b4a3f;resize:vertical}
+  textarea:focus{outline:2px solid #e58aa8;border-color:transparent}
+  .hint{font-size:14px;color:#a3806e;margin:8px 0 0;font-style:italic}
+  button{font-family:system-ui,sans-serif;cursor:pointer;border:0;border-radius:999px;font-weight:700}
+  .make{width:100%;margin-top:16px;padding:15px;background:linear-gradient(135deg,#c2547a,#a34a68);color:#fff;font-size:16px;letter-spacing:.5px}
+  .make:active{transform:scale(.99)}
+  #list{margin-top:22px;display:grid;gap:12px}
+  .guest{background:#fffdf9;border:1px solid #eed9c4;border-radius:14px;padding:14px 16px}
+  .guest b{font-size:18px;color:#7a3b52}
+  .guest .link{font-family:system-ui,sans-serif;font-size:12px;color:#b08a5a;word-break:break-all;margin:4px 0 10px}
+  .row{display:flex;flex-wrap:wrap;gap:8px}
+  .row button,.row a{font-family:system-ui,sans-serif;font-size:13px;font-weight:700;padding:9px 16px;border-radius:999px;text-decoration:none}
+  .wa{background:#25d366;color:#fff}
+  .copy{background:#f3e3d3;color:#7a3b52}
+  .view{background:#fdf0ec;color:#a34a68;border:1px solid #eec9d4}
+  .all{margin-top:14px;width:100%;padding:13px;background:#f3e3d3;color:#7a3b52;font-size:14px}
+  .empty{text-align:center;color:#a3806e;font-style:italic;margin-top:18px}
+  footer{text-align:center;padding:34px 16px 8px;font-family:system-ui,sans-serif}
+  footer .want{font-family:Georgia,serif;font-style:italic;font-size:17px;color:#8a6a5c;margin:0 0 12px}
+  footer .btns{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-bottom:16px}
+  footer .btns a{font-size:14px;font-weight:700;padding:11px 20px;border-radius:999px;text-decoration:none}
+  footer .fwa{background:#25d366;color:#fff}
+  footer .fcall{background:#fff;color:#a34a68;border:1px solid #e3c3a5}
+  footer .powered{font-size:12px;letter-spacing:1.5px;color:#b08a5a;margin:0}
+  footer .powered b{color:#a34a68}
+  .toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%) translateY(20px);background:#7a3b52;color:#fff;font-family:system-ui,sans-serif;font-size:14px;font-weight:600;padding:12px 22px;border-radius:999px;opacity:0;pointer-events:none;transition:.3s;z-index:9}
+  .toast.show{opacity:1;transform:translateX(-50%)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Guest Invitation Links</h1>
+  <p class="sub" id="sub">Write your guest family names below. Every family gets its own invitation link with their name on the card.</p>
+
+  <div class="card">
+    <label for="names">Guest family names — one per line</label>
+    <textarea id="names" placeholder="Sharma Family&#10;Verma Family&#10;Meena Bua Ji&#10;Ramesh Uncle Family"></textarea>
+    <p class="hint">You can paste your full guest list at once — 200 or 300 names is fine.</p>
+    <button class="make" id="make" type="button">Make Guest Links</button>
+  </div>
+
+  <div id="list"></div>
+  <button class="all" id="copyAll" type="button" hidden>Copy All Links</button>
+
+  <footer>
+    <p class="want">Want a wedding invitation like this for your family?</p>
+    <div class="btns">
+      <a class="fwa" href="https://wa.me/917665219980?text=Hello%20Yashh%2C%20I%20saw%20a%20wedding%20invitation%20made%20by%20you.%20I%20want%20one%20for%20our%20family." target="_blank" rel="noopener">WhatsApp Yashh</a>
+      <a class="fcall" href="tel:+917665219980">Call +91 76652 19980</a>
+    </div>
+    <p class="powered">Powered by <b>Yashh</b> · TapSpot.in</p>
+  </footer>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+(function () {
+  "use strict";
+  var params = new URLSearchParams(location.search);
+  var clientId = (params.get("c") || params.get("id") || "").trim().toUpperCase();
+  var design = (params.get("design") || "").toLowerCase();
+  var couple = { bride: "", groom: "", dateText: "" };
+
+  function $(id) { return document.getElementById(id); }
+  function toast(msg) {
+    var t = $("toast"); t.textContent = msg; t.classList.add("show");
+    setTimeout(function () { t.classList.remove("show"); }, 2200);
+  }
+  function copy(text, msg) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () { toast(msg); },
+        function () { prompt("Copy this:", text); });
+    } else prompt("Copy this:", text);
+  }
+  function guestParam(name) {
+    return name.trim().replace(/\s+/g, "-");
+  }
+  function guestLink(name) {
+    var q = [];
+    if (clientId) q.push("c=" + encodeURIComponent(clientId));
+    if (design === "envelope" || design === "2") q.push("design=envelope");
+    q.push("guest=" + encodeURIComponent(guestParam(name)));
+    return "https://tapspot.in/shaadi/?" + q.join("&");
+  }
+  function message(name) {
+    var who = (couple.bride && couple.groom)
+      ? couple.bride + " weds " + couple.groom
+      : "our wedding";
+    var when = couple.dateText ? " on " + couple.dateText : "";
+    return "Dear " + name + ",\n\n" +
+      "You are cordially invited to " + who + when + ".\n" +
+      "Your personal invitation card is here:\n" + guestLink(name) + "\n\n" +
+      "Your presence and blessings will make our celebration complete.";
+  }
+
+  /* Personalise heading/message from the saved client, if given. */
+  if (clientId && /^[A-Z0-9_-]{3,24}$/.test(clientId)) {
+    fetch("https://tapspot-api.tapspot.workers.dev/api/card/" + encodeURIComponent(clientId))
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (card) {
+        var d = null;
+        if (card && card.shaadiData) {
+          try { d = typeof card.shaadiData === "string" ? JSON.parse(card.shaadiData) : card.shaadiData; } catch (e) {}
+        }
+        if (d && (d.bride || d.groom)) {
+          couple.bride = d.bride || ""; couple.groom = d.groom || "";
+          if (d.date) {
+            var m = String(d.date).match(/^(\d{4})-(\d{2})-(\d{2})/);
+            if (m) {
+              var months = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+              couple.dateText = (+m[3]) + " " + months[+m[2] - 1] + " " + m[1];
+            }
+          }
+          if (!design && d.design === "envelope") design = "envelope";
+          $("sub").textContent = "Invitation links for " + couple.bride + " weds " + couple.groom +
+            ". Write your guest family names below — every family gets its own link with their name on the card.";
+          document.title = couple.bride + " weds " + couple.groom + " — Guest Links";
+        }
+      })
+      .catch(function () {});
+  }
+
+  var made = [];
+  $("make").addEventListener("click", function () {
+    var names = $("names").value.split("\n").map(function (x) { return x.trim(); }).filter(Boolean);
+    var seen = {}, uniq = [];
+    names.forEach(function (n) {
+      var k = n.toLowerCase();
+      if (!seen[k]) { seen[k] = 1; uniq.push(n.slice(0, 60)); }
+    });
+    var list = $("list"); list.innerHTML = ""; made = uniq;
+    if (!uniq.length) {
+      list.innerHTML = '<p class="empty">Write at least one guest family name above.</p>';
+      $("copyAll").hidden = true; return;
+    }
+    uniq.forEach(function (name) {
+      var box = document.createElement("div"); box.className = "guest";
+      var b = document.createElement("b"); b.textContent = "Dear " + name;
+      var link = document.createElement("div"); link.className = "link"; link.textContent = guestLink(name);
+      var row = document.createElement("div"); row.className = "row";
+      var wa = document.createElement("a");
+      wa.className = "wa"; wa.textContent = "Send on WhatsApp"; wa.target = "_blank"; wa.rel = "noopener";
+      wa.href = "https://wa.me/?text=" + encodeURIComponent(message(name));
+      var cp = document.createElement("button");
+      cp.type = "button"; cp.className = "copy"; cp.textContent = "Copy Invitation";
+      cp.addEventListener("click", function () { copy(message(name), "Invitation copied for " + name); });
+      var cl = document.createElement("button");
+      cl.type = "button"; cl.className = "copy"; cl.textContent = "Copy Link";
+      cl.addEventListener("click", function () { copy(guestLink(name), "Link copied for " + name); });
+      var view = document.createElement("a");
+      view.className = "view"; view.textContent = "View Card"; view.target = "_blank"; view.rel = "noopener";
+      view.href = guestLink(name);
+      row.appendChild(wa); row.appendChild(cp); row.appendChild(cl); row.appendChild(view);
+      box.appendChild(b); box.appendChild(link); box.appendChild(row);
+      list.appendChild(box);
+    });
+    $("copyAll").hidden = false;
+    toast(uniq.length + (uniq.length === 1 ? " guest link" : " guest links") + " ready");
+  });
+
+  $("copyAll").addEventListener("click", function () {
+    if (!made.length) return;
+    copy(made.map(function (n) { return n + " — " + guestLink(n); }).join("\n"),
+      "All " + made.length + " links copied");
+  });
+})();
+</script>
+</body>
+</html>
